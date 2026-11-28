@@ -18,7 +18,7 @@ This matches the reference, which gives 20 as the maximum.
 
 ## Rate limits
 
-Observed: 16 calls at a spacing of at least 5.5 seconds, from 2026-11-28. No call answered HTTP 429, 500 or 503. So a wait of at least 5 seconds works, as the reference says.
+Observed: 16 calls at a spacing of at least 5.5 seconds, from 2026-11-28. No call answered HTTP 429, 500 or 503. So a wait of 5.5 seconds works. The reference gives 5 seconds as the wait that works; 5 seconds was not tried.
 
 Not observed: a burst of calls with no wait. The owner ruled out a burst, to keep the owner's token safe. So the number of fast calls after which BGG throttles is unknown. The reference says that too many requests give HTTP 500 or 503.
 
@@ -67,4 +67,7 @@ None of them has a request in the collection.
 - The reference does not describe tokens. XML API2 answers HTTP 401 without a valid bearer token (2026-11-28).
 - The reference says a `thing` call takes at most 20 ids. A call with 21 ids answers HTTP 400 `Cannot load more than 20 items`. A `type` filter that removes some of the 20 ids lowers the number of items in the answer.
 - An unknown user name on `user` answers HTTP 404 with an HTML page. The same name on `collection` answers HTTP 200 with an XML error `Invalid username specified`.
-- `guild` with `members=1` returned 25 members on page 1, which matches the reference's page size of 25.
+
+## Other observations
+
+- `guild?id=1191&members=1&sort=username&page=1` answered HTTP 200 with 25 members (2026-11-28). The reference gives a page size of 25 for `guild`.

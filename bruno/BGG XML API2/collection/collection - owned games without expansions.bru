@@ -19,7 +19,7 @@ params:query {
   ~subtype: boardgame
   ~id: 13
   ~brief: 1
-  ~collid: COLLECTION_ITEM_ID
+  ~collid: {{collectionItemId}}
   ~modifiedsince: 2026-01-01
   ~rated: 1
   ~played: 1
@@ -45,7 +45,7 @@ params:query {
 docs {
   Returns the games the user of `BGG_USERNAME` owns, without expansions, with statistics.
 
-  The request turns on `own`, `excludesubtype` and `stats`. The other parameters are in the request and turned off. Turn one on to use it. Replace `COLLECTION_ITEM_ID` with a collection item id before you turn `collid` on.
+  The request turns on `own`, `excludesubtype` and `stats`. The other parameters are in the request and turned off. Turn one on to use it. The value of `collid` is the variable `collectionItemId`, which comes from `BGG_COLLECTION_ITEM_ID` in `bruno/.env`. Set it before you turn `collid` on.
 
   Parameters:
 
