@@ -1,0 +1,56 @@
+meta {
+  name: add game from BGG
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/games/from-bgg
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Action Test",
+    "year": 2001,
+    "description": "An example game.",
+    "minPlayers": 2,
+    "maxPlayers": 4,
+    "playTimeMinutes": 45,
+    "minPlayTimeMinutes": 30,
+    "maxPlayTimeMinutes": 60,
+    "bggRating": 7.5,
+    "bggWeight": 2.5,
+    "minAge": 10,
+    "bestPlayerCountMin": 3,
+    "bestPlayerCountMax": 4,
+    "coverImageUrl": null,
+    "categories": ["Card Game"],
+    "mechanics": ["Hand Management"],
+    "designers": ["Example Designer"],
+    "artists": ["Example Artist"],
+    "publishers": ["Example Publisher"],
+    "subdomains": ["Family Games"],
+    "bggId": 3179,
+    "parentGameId": null
+  }
+}
+
+docs {
+  Adds a game with its BGG id. The `bgg` request `BGG game preview` returns a ready body for this request.
+
+  Success: HTTP 201 with the result of the add. HTTP 409 with a refusal when a remove of the same game from the BGG collection is not finished.
+
+  Body fields:
+
+  - `name`: the game name. Required.
+  - `year`, `minPlayers`, `maxPlayers`, `playTimeMinutes`, `minPlayTimeMinutes`, `maxPlayTimeMinutes`, `minAge`, `bestPlayerCountMin`, `bestPlayerCountMax`: whole numbers. Optional.
+  - `bggRating`, `bggWeight`: decimal numbers. Optional.
+  - `description`, `coverImageUrl`: text. Optional.
+  - `categories`, `mechanics`, `designers`, `artists`, `publishers`, `subdomains`: lists of text. Optional.
+  - `bggId`: the BGG id of the game. Required.
+  - `parentGameId`: the id of the base game when the new game is an expansion. Optional.
+
+  On the dev stack and the prod stack this request changes the real collection. It also queues a write to the real BGG collection of the owner's account.
+}

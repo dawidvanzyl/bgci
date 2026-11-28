@@ -1,0 +1,17 @@
+meta {
+  name: BGG game by id
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/bgg/game/3179
+  body: none
+  auth: none
+}
+
+docs {
+  Returns the details of one BGG game.
+
+  Success: HTTP 200 with the details. HTTP 404 when BGG has no such game. HTTP 503 when BGG is unavailable.
+}

@@ -1,0 +1,17 @@
+meta {
+  name: list games
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/games
+  body: none
+  auth: none
+}
+
+docs {
+  Returns the list of collected games.
+
+  Success: HTTP 200.
+}

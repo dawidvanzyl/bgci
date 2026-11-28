@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "bgci",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

@@ -1,0 +1,27 @@
+meta {
+  name: search - board games
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/search?query=catan&type=boardgame
+  body: none
+  auth: inherit
+}
+
+params:query {
+  query: catan
+  type: boardgame
+  ~exact: 1
+}
+
+docs {
+  Returns the items whose name matches the query.
+
+  Parameters:
+
+  - `query`: the text to search for.
+  - `type`: a comma list of `rpgitem`, `videogame`, `boardgame`, `boardgameaccessory`, `boardgameexpansion`, `boardgamedesigner`.
+  - `exact`: 1 returns exact name matches only.
+}

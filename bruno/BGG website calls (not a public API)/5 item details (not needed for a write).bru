@@ -1,0 +1,21 @@
+meta {
+  name: 5 item details (not needed for a write)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{geekdoUrl}}/api/collections
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  Reads item details from `api.geekdo.com`.
+
+  The add drawer of the website makes this call. It is not needed to add or remove a game. The request carries only the method, the endpoint and the `Accept` header. Nothing records its query fields or its answer.
+}

@@ -1,0 +1,17 @@
+meta {
+  name: known expansions of a game
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/bgg/game/13/expansions
+  body: none
+  auth: none
+}
+
+docs {
+  Returns the known expansions of one BGG game.
+
+  Success: HTTP 200 with the list. HTTP 503 when BGG is unavailable.
+}

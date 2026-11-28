@@ -1,0 +1,17 @@
+meta {
+  name: Project API
+  seq: 3
+}
+
+auth {
+  mode: none
+}
+
+docs {
+  The HTTP API of this project.
+
+  - Pick the environment `Project API dev`, `Project API QA` or `Project API prod`.
+  - The QA stack calls a mock BGG and keeps its data in memory.
+  - On the dev stack and the prod stack, a request that changes data changes the real collection.
+  - The API has no authentication.
+}

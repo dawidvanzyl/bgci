@@ -1,0 +1,21 @@
+meta {
+  name: remove game
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/games/{{gameId}}
+  body: none
+  auth: none
+}
+
+docs {
+  Removes one game. It uses `gameId` from the request that adds a game by hand.
+
+  Success: HTTP 204. HTTP 404 when the id is unknown.
+
+  When the game came from BGG, the removal also queues a remove from the real BGG collection of the owner's account.
+
+  On the dev stack and the prod stack this request changes the real collection. It also queues a write to the real BGG collection of the owner's account.
+}

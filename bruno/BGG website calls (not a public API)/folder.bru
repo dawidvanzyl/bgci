@@ -1,0 +1,17 @@
+meta {
+  name: BGG website calls (not a public API)
+  seq: 2
+}
+
+auth {
+  mode: none
+}
+
+docs {
+  These are the calls the BoardGameGeek website makes. They were captured on 2026-11-09. They are not part of XML API2 and they are not a public API. BGG can change them at any time.
+
+  - These calls change the real collection of the signed-in account.
+  - Use them only with the environment `BGG website calls (test account)`. It signs in as the BGG test account. Never use the account of the owner.
+  - Run them in this order: login, add, lookup, remove.
+  - After the remove, clear the cookies for `boardgamegeek.com` in Bruno. Bruno's cookie jar keeps the session cookies of the test account and sends them to every call to that host, the XML API2 calls included.
+}

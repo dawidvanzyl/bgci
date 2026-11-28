@@ -1,0 +1,34 @@
+meta {
+  name: thing - rating comments
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/thing?id=13&ratingcomments=1&page=1&pagesize=100
+  body: none
+  auth: inherit
+}
+
+params:query {
+  id: 13
+  ratingcomments: 1
+  page: 1
+  pagesize: 100
+  ~comments: 1
+}
+
+docs {
+  Returns the rating comments of the game with id 13, 100 per page, sorted by rating with the lowest first.
+  Turn `comments` on to see that it wins over `ratingcomments`.
+
+  Parameters:
+
+  - `id`: a comma list of item ids. At most 20 ids.
+  - `type`: one of `boardgame`, `boardgameexpansion`, `boardgameaccessory`, `videogame`, `rpgitem`, `rpgissue`.
+  - `versions`, `videos`, `stats`, `marketplace`: 1 adds that data to the answer.
+  - `comments`: 1 adds the comments. `ratingcomments`: 1 adds the rating comments. Both fill the same comments node. When you send both, `comments` wins. `ratingcomments` results are sorted by rating, lowest first.
+  - `page`: the page of comments.
+  - `pagesize`: the page size of comments. 10 to 100.
+  - Not supported: `historical`, `from`, `to`.
+}

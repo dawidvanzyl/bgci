@@ -1,0 +1,32 @@
+meta {
+  name: user - profile
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/user?name={{username}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  name: {{username}}
+  ~buddies: 1
+  ~guilds: 1
+  ~hot: 1
+  ~top: 1
+  ~domain: boardgame
+  ~page: 1
+}
+
+docs {
+  Returns the profile of one user. The request uses the user name of `BGG_USERNAME`.
+
+  Parameters:
+
+  - `name`: one user name. The endpoint takes one user only.
+  - `buddies`, `guilds`, `hot`, `top`: 1 adds that list to the answer.
+  - `domain`: one of `boardgame`, `rpg`, `videogame`. It applies to `hot` and `top`.
+  - `page`: the page of the buddies and guilds lists. The documented page size is 100 records, but the real size looks like 1000.
+}
