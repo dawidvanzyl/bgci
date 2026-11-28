@@ -6,14 +6,15 @@
 #
 # The qa profile is the stack the Playwright suite runs against. Its PostgreSQL service keeps
 # its data in memory, so every `up` starts with an empty database, and the profile replaces
-# BoardGameGeek with e2e/mock-bgg. It also runs the jobs service (Hangfire dashboard) and its own
-# jobs database, which keeps its data in memory too. Every value has a default, so
+# BoardGameGeek with e2e/mock-bgg. It also runs the jobs service (Hangfire dashboard), its own
+# jobs database, which keeps its data in memory too, and DbGate, a web database client with both
+# databases already connected. Every value has a default, so
 # --env-file is optional for qa:
 #   docker compose --env-file .env.qa --profile qa up --build -d
 #   docker compose --env-file .env.qa --profile qa down -v
 #
 # The dev profile runs the real stack against BoardGameGeek: database, API (which serves the web UI), and the jobs
-# service with its jobs database (in a named volume). It needs BGG_USERNAME, BGG_PASSWORD and BGG_BEARER_TOKEN in .env.dev. The jobs service uses BGG_PASSWORD to log in to BoardGameGeek, the API never sees it. Its database
+# service with its jobs database (in a named volume), and DbGate with both databases already connected. It needs BGG_USERNAME, BGG_PASSWORD and BGG_BEARER_TOKEN in .env.dev. The jobs service uses BGG_PASSWORD to log in to BoardGameGeek, the API never sees it. Its database
 # lives in a named volume until the profile is taken down with -v. To run only the database,
 # for running the API from source, name the service:
 #   docker compose --env-file .env.dev --profile dev up --build -d
@@ -26,11 +27,14 @@
 # Host ports. Each stack has its own block of 100, below the Windows dynamic port range
 # (49152 and up), so no port here clashes with Docker's random ports:
 #   prod  15000 web UI and API (published, BGCI_WEB_PORT), 15001 api, 15002 db,
-#         15003 jobs dashboard (published, 127.0.0.1 only)
+#         15003 jobs dashboard (published, 127.0.0.1 only),
+#         15004 DbGate (published, 127.0.0.1 only)
 #   qa    15100 web UI and API (published), 15101 api, 15102 db, 15103 mock BGG (published),
-#         15104 jobs dashboard (published, 127.0.0.1 only)
+#         15104 jobs dashboard (published, 127.0.0.1 only),
+#         15105 DbGate (published, 127.0.0.1 only)
 #   dev   15200 web UI and API (published), 15201 api, 15202 db (published, 127.0.0.1 only),
-#         15203 jobs dashboard (published, 127.0.0.1 only)
+#         15203 jobs dashboard (published, 127.0.0.1 only),
+#         15204 DbGate (published, 127.0.0.1 only)
 name: bgci-qa
 
 x-postgres: &postgres
@@ -159,6 +163,34 @@ services:
       mock-bgg:
         condition: service_healthy
 
+  bgci-dbgate:
+    image: dbgate/dbgate:7.3.6-alpine
+    profiles: [qa]
+    networks: [qa]
+    environment:
+      CONNECTIONS: collection,jobs
+      LABEL_collection: qa collection
+      ENGINE_collection: postgres@dbgate-plugin-postgres
+      SERVER_collection: bgci-db
+      PORT_collection: "5432"
+      USER_collection: ${DB_USER:-bgci}
+      PASSWORD_collection: ${DB_PASSWORD:-bgci}
+      DATABASE_collection: ${DB_NAME:-bgci}
+      LABEL_jobs: qa jobs
+      ENGINE_jobs: postgres@dbgate-plugin-postgres
+      SERVER_jobs: bgci-jobs-db
+      PORT_jobs: "5432"
+      USER_jobs: ${JOBS_DB_USER:-bgci_jobs}
+      PASSWORD_jobs: ${JOBS_DB_PASSWORD:-bgci_jobs}
+      DATABASE_jobs: ${JOBS_DB_NAME:-bgci_jobs}
+    ports:
+      - "127.0.0.1:${QA_DBGATE_PORT:-15105}:3000"
+    depends_on:
+      bgci-db:
+        condition: service_healthy
+      bgci-jobs-db:
+        condition: service_healthy
+
   # ---- dev profile: real BGG ----
 
   bgci-dev-db:
@@ -247,6 +279,34 @@ services:
         condition: service_healthy
       bgci-dev-jobs:
         condition: service_started
+
+  bgci-dev-dbgate:
+    image: dbgate/dbgate:7.3.6-alpine
+    profiles: [dev]
+    networks: [dev]
+    environment:
+      CONNECTIONS: collection,jobs
+      LABEL_collection: dev collection
+      ENGINE_collection: postgres@dbgate-plugin-postgres
+      SERVER_collection: bgci-dev-db
+      PORT_collection: "5432"
+      USER_collection: ${DB_USER:-bgci}
+      PASSWORD_collection: ${DB_PASSWORD:-bgci}
+      DATABASE_collection: ${DB_NAME:-bgci}
+      LABEL_jobs: dev jobs
+      ENGINE_jobs: postgres@dbgate-plugin-postgres
+      SERVER_jobs: bgci-dev-jobs-db
+      PORT_jobs: "5432"
+      USER_jobs: ${JOBS_DB_USER:-bgci_jobs}
+      PASSWORD_jobs: ${JOBS_DB_PASSWORD:-bgci_jobs}
+      DATABASE_jobs: ${JOBS_DB_NAME:-bgci_jobs}
+    ports:
+      - "127.0.0.1:${DEV_DBGATE_PORT:-15204}:3000"
+    depends_on:
+      bgci-dev-db:
+        condition: service_healthy
+      bgci-dev-jobs-db:
+        condition: service_healthy
 
 networks:
   qa:
