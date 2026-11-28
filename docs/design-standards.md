@@ -14,6 +14,13 @@ mockup governs that screen, and this document is updated afterwards.
 A dark, compact, card-based interface for a personal board game collection. The accent
 colour is blue. Surfaces are layered dark greys. Corners are rounded. There is one theme.
 
+The app is named `Box Dragon`. The logo appears in the header, left of the name, and as the
+browser tab icon. The source is `.design/box_dragon_logo.png`. The header logo is decorative
+(`alt=""`). The site serves derived copies from `frontend/public/`: an 80px header copy
+(`box-dragon-logo.png`) and 32px and 16px tab icons (`favicon-32.png`, `favicon-16.png`).
+The copies are resized only, and the transparent background stays. `.design/` is not
+committed, so the copies are the only committed form.
+
 ## 2. Colours
 
 All colours come from the CSS variables in `:root` of `style.css`. Do not add a colour
