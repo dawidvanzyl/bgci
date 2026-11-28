@@ -5,20 +5,20 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/family?id=FAMILY_ID&type=boardgamefamily
+  url: {{baseUrl}}/family?id=7481&type=boardgamefamily
   body: none
   auth: inherit
 }
 
 params:query {
-  id: FAMILY_ID
+  id: 7481
   type: boardgamefamily
 }
 
 docs {
   Returns the details of one family.
 
-  Replace `FAMILY_ID` with a family id. A `thing` answer lists the families of a game as `link` nodes of type `boardgamefamily`.
+  The example id 7481 is a family of the game with id 13. Use another family id when you need one. A `thing` answer lists the families of a game as `link` nodes of type `boardgamefamily`.
 
   Parameters:
 

@@ -5,13 +5,13 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/guild?id=GUILD_ID&members=1&sort=username&page=1
+  url: {{baseUrl}}/guild?id=1191&members=1&sort=username&page=1
   body: none
   auth: inherit
 }
 
 params:query {
-  id: GUILD_ID
+  id: 1191
   members: 1
   sort: username
   page: 1
@@ -20,7 +20,7 @@ params:query {
 docs {
   Returns a guild with one page of its members. A page holds 25 members.
 
-  Replace `GUILD_ID` with a guild id. The `user` request with `guilds=1` lists the guilds of a user.
+  The example id 1191 is a guild that a user of the thread of the `thread` request belongs to. The `user` request with `guilds=1` lists the guilds of a user.
 
   Parameters:
 

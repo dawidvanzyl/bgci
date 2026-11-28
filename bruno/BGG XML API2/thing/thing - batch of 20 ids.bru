@@ -16,7 +16,7 @@ params:query {
 }
 
 docs {
-  Returns the details of 20 items in one call. 20 is the documented maximum of `id`.
+  Returns the details of 20 ids in one call. 20 is the documented maximum of `id`. With `type=boardgame` the answer holds 17 items, because three of the ids are expansions. A call with 21 ids answers HTTP 400 "Cannot load more than 20 items".
 
   Parameters:
 

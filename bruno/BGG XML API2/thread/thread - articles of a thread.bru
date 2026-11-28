@@ -5,14 +5,14 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/thread?id=THREAD_ID
+  url: {{baseUrl}}/thread?id=471448
   body: none
   auth: inherit
 }
 
 params:query {
-  id: THREAD_ID
-  ~minarticleid: ARTICLE_ID
+  id: 471448
+  ~minarticleid: 4321216
   ~minarticledate: 2026-01-01
   ~count: 10
 }
@@ -20,7 +20,7 @@ params:query {
 docs {
   Returns the articles of a thread.
 
-  Replace `THREAD_ID` with a thread id from the `forum` request. Replace `ARTICLE_ID` with an article id from the answer of this request when you turn `minarticleid` on.
+  The example thread id 471448 is a thread of forum 297 (the `forum` request lists threads). The example article id 4321216 for `minarticleid` is an article of that thread.
 
   Parameters:
 
