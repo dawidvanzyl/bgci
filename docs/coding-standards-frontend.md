@@ -18,7 +18,10 @@ frontend/
 ├── public/
 │   ├── style.css       # All styles (design tokens as CSS variables)
 │   ├── config.js       # Runtime config (untracked); config.js.example is the template
-│   └── bgg-logo.svg
+│   ├── bgg-logo.svg
+│   ├── box-dragon-logo.png  # Header logo, 80px copy shown at 40px
+│   ├── favicon-32.png       # Tab icon
+│   └── favicon-16.png       # Tab icon
 └── src/
     ├── main.js         # Entry point: DOM wiring and event binding only
     ├── state.js        # Shared mutable state and its setters
