@@ -1,0 +1,36 @@
+meta {
+  name: plays - by item
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/plays
+  body: none
+  auth: inherit
+}
+
+params:query {
+  id: 13
+  type: thing
+  ~username: {{username}}
+  ~mindate: 2026-01-01
+  ~maxdate: 2026-12-31
+  ~subtype: boardgame
+  ~page: 1
+}
+
+docs {
+  Returns the plays of the game with id 13.
+
+  Parameters:
+
+  - `username`: the user whose plays to return.
+  - `id`: the id of an item or a family. It needs `type`.
+  - `type`: `thing` or `family`.
+  - `mindate`, `maxdate`: the date range of the plays.
+  - `subtype`: one of `boardgame` (the default), `boardgameexpansion`, `boardgameaccessory`, `boardgameintegration`, `boardgamecompilation`, `boardgameimplementation`, `rpg`, `rpgitem`, `videogame`.
+  - `page`: the page number. The page size is 100.
+
+  The endpoint needs `username`, or `id` together with `type`.
+}

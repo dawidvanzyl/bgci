@@ -1,0 +1,23 @@
+meta {
+  name: BGG XML API2
+  seq: 1
+}
+
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{bearerToken}}
+}
+
+docs {
+  BoardGameGeek's public XML API2. It is read only.
+
+  - Root: `https://boardgamegeek.com/xmlapi2/`. Never use the `www` host. It can break request authorization.
+  - Pick the environment `BGG XML API2`. It needs `BGG_BEARER_TOKEN` in `bruno/.env`. Every request here sends the token as a bearer token.
+  - Wait at least 5 seconds between requests. Faster calls give HTTP 500 or 503, and sometimes HTTP 429. See `docs/bgg-xml-api2-findings.md`.
+  - Follow BGG's XML API terms of use.
+  - Not in this folder: `geeklist`, and on `thing` the parameters `historical`, `from` and `to`, and on `thread` the parameter `username`. BGG does not support them in XML API2. `docs/bgg-xml-api2-findings.md` lists them.
+  - Cookies: after you run the login of the folder `BGG website calls (not a public API)`, Bruno's cookie jar sends the session cookies of the test account to every call to `boardgamegeek.com`. Clear the cookies for `boardgamegeek.com` in Bruno before you run these requests.
+}

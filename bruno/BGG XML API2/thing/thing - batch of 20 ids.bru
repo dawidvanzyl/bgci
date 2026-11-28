@@ -1,0 +1,30 @@
+meta {
+  name: thing - batch of 20 ids
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/thing
+  body: none
+  auth: inherit
+}
+
+params:query {
+  id: 13,230802,3179,325,926,27760,174430,169786,167791,224517,161936,266192,68448,36218,31260,9209,822,30549,12333,120677
+  type: boardgame
+}
+
+docs {
+  Returns the details of 20 items in one call. 20 is the documented maximum of `id`.
+
+  Parameters:
+
+  - `id`: a comma list of item ids. At most 20 ids.
+  - `type`: one of `boardgame`, `boardgameexpansion`, `boardgameaccessory`, `videogame`, `rpgitem`, `rpgissue`.
+  - `versions`, `videos`, `stats`, `marketplace`: 1 adds that data to the answer.
+  - `comments`: 1 adds the comments. `ratingcomments`: 1 adds the rating comments. Both fill the same comments node. When you send both, `comments` wins. `ratingcomments` results are sorted by rating, lowest first.
+  - `page`: the page of comments.
+  - `pagesize`: the page size of comments. 10 to 100.
+  - Not supported: `historical`, `from`, `to`.
+}

@@ -1,0 +1,19 @@
+docs {
+  # bgci API collection
+
+  This collection documents three APIs. Each top-level folder is one API and works with one kind of environment.
+
+  | Folder | API | Environment to pick |
+  |---|---|---|
+  | BGG XML API2 | BoardGameGeek's public XML API2. Read only. | BGG XML API2 |
+  | BGG website calls (not a public API) | The calls the BoardGameGeek website makes to add a game to a collection and to remove one. | BGG website calls (test account) |
+  | Project API | The HTTP API of this project. | Project API dev, Project API QA or Project API prod |
+
+  ## Setup
+
+  1. Copy `bruno/.env.example` to `bruno/.env`.
+  2. Fill in the values you need. The file `bruno/.env` is ignored by git.
+  3. Open the `bruno` folder as a collection in Bruno and pick the environment for the folder you use.
+
+  Nothing in the collection holds a secret. Every secret and every per-person value is a `{{process.env.NAME}}` reference to a variable of `bruno/.env`.
+}

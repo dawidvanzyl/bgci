@@ -1,0 +1,17 @@
+meta {
+  name: BGG game preview
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/bgg/game/3179/preview
+  body: none
+  auth: none
+}
+
+docs {
+  Returns a body that is ready to send to `add game from BGG`.
+
+  Success: HTTP 200 with the body. HTTP 404 when BGG has no such game. HTTP 503 when BGG is unavailable.
+}

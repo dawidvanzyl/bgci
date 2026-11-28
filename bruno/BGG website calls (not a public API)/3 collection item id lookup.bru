@@ -1,0 +1,39 @@
+meta {
+  name: 3 collection item id lookup
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/collections
+  body: none
+  auth: none
+}
+
+params:query {
+  objectid: {{objectId}}
+  objecttype: thing
+  userid: {{testUserId}}
+}
+
+headers {
+  Accept: application/json
+  X-KL-Ajax-Request: Ajax_Request
+}
+
+script:post-response {
+  if (res.body && res.body.items && res.body.items.length > 0) {
+    bru.setVar("collid", res.body.items[0].collid);
+  }
+}
+
+docs {
+  Looks up the collection item of a game in the collection of the signed-in account. The website makes this call after an add.
+
+  Success: HTTP 200 with JSON `{ "items": [ { "collid": "...", "objectid": "...", ... } ] }`. `items` is an empty list when the game is not in the collection. The `collid` is a string of digits.
+
+  Notes:
+
+  - The call needs the numeric BGG user id of the account. Set it as `BGG_TEST_USER_ID` in `bruno/.env`.
+  - A script after the response stores `items[0].collid` in the runtime variable `collid`. The next request uses it.
+}

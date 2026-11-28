@@ -1,0 +1,17 @@
+meta {
+  name: client configuration
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/config
+  body: none
+  auth: none
+}
+
+docs {
+  Returns the configuration the client reads.
+
+  Success: HTTP 200 with `version`, `bggConfigured`, `bggReachable`, `bggSearchEnabled`, `bggCollectionEnabled` and `bggSyncEnabled`.
+}

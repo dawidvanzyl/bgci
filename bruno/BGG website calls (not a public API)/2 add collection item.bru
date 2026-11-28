@@ -1,0 +1,44 @@
+meta {
+  name: 2 add collection item
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/collectionitem
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  X-KL-Ajax-Request: Ajax_Request
+}
+
+body:json {
+  {
+    "item": {
+      "collid": 0,
+      "pp_currency": "USD",
+      "cv_currency": "USD",
+      "objecttype": "thing",
+      "objectid": "{{objectId}}",
+      "status": { "own": true },
+      "objectname": "{{objectName}}",
+      "acquisitiondate": null,
+      "invdate": null
+    }
+  }
+}
+
+docs {
+  Adds a game to the collection of the signed-in account. The environment adds the game Action Test, BGG id 3179.
+
+  Success: HTTP 200 with the body `{"message":"Item saved"}`. The body has no `collid`.
+
+  Notes:
+
+  - `collid: 0` means a new item.
+  - The same call, sent twice, makes two collection items for the same game.
+}

@@ -1,0 +1,21 @@
+meta {
+  name: search BGG
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/bgg/search
+  body: none
+  auth: none
+}
+
+params:query {
+  query: catan
+}
+
+docs {
+  Searches BGG for games by name.
+
+  Success: HTTP 200 with the results. HTTP 400 when `query` is empty. HTTP 503 when BGG is unavailable.
+}

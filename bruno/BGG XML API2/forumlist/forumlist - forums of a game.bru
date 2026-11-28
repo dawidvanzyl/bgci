@@ -1,0 +1,25 @@
+meta {
+  name: forumlist - forums of a game
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/forumlist
+  body: none
+  auth: inherit
+}
+
+params:query {
+  id: 13
+  type: thing
+}
+
+docs {
+  Returns the forums of the game with id 13.
+
+  Parameters:
+
+  - `id`: the id of the item or the family.
+  - `type`: `thing` or `family`.
+}

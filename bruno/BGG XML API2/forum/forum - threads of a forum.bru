@@ -1,0 +1,27 @@
+meta {
+  name: forum - threads of a forum
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/forum
+  body: none
+  auth: inherit
+}
+
+params:query {
+  id: FORUM_ID
+  page: 1
+}
+
+docs {
+  Returns one page of the threads of a forum. A page holds 50 threads.
+
+  Replace `FORUM_ID` with a forum id from the `forumlist` request.
+
+  Parameters:
+
+  - `id`: the forum id.
+  - `page`: the page number. The page size is 50.
+}

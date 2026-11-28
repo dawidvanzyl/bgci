@@ -1,0 +1,36 @@
+meta {
+  name: 1 login
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/login/api/v1
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "credentials": {
+      "username": "{{testUsername}}",
+      "password": "{{testPassword}}"
+    }
+  }
+}
+
+docs {
+  Signs in as the BGG test account.
+
+  Success: HTTP 204 with no body.
+
+  Notes:
+
+  - The website sends only `Content-Type` and `Accept`. It sends no `X-KL-Ajax-Request` header and no `Origin` header.
+  - The session cookies are HttpOnly. Bruno's cookie jar keeps them for the later requests of the same Bruno session.
+}

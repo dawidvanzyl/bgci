@@ -1,0 +1,32 @@
+meta {
+  name: thread - articles of a thread
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/thread
+  body: none
+  auth: inherit
+}
+
+params:query {
+  id: THREAD_ID
+  ~minarticleid: ARTICLE_ID
+  ~minarticledate: 2026-01-01
+  ~count: 10
+}
+
+docs {
+  Returns the articles of a thread.
+
+  Replace `THREAD_ID` with a thread id from the `forum` request. Replace `ARTICLE_ID` with an article id from the answer of this request when you turn `minarticleid` on.
+
+  Parameters:
+
+  - `id`: the thread id.
+  - `minarticleid`: return only articles with an id from this value.
+  - `minarticledate`: return only articles from this date. A date, or a date and time.
+  - `count`: the number of articles. At most 1000.
+  - Not supported: `username`.
+}

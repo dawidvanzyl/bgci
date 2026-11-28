@@ -1,0 +1,37 @@
+meta {
+  name: thing - game details
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/thing
+  body: none
+  auth: inherit
+}
+
+params:query {
+  id: 13
+  type: boardgame
+  stats: 1
+  ~versions: 1
+  ~videos: 1
+  ~marketplace: 1
+  ~comments: 1
+  ~page: 1
+  ~pagesize: 10
+}
+
+docs {
+  Returns the details of the game with id 13 (Catan) as XML, with its statistics.
+
+  Parameters:
+
+  - `id`: a comma list of item ids. At most 20 ids.
+  - `type`: one of `boardgame`, `boardgameexpansion`, `boardgameaccessory`, `videogame`, `rpgitem`, `rpgissue`.
+  - `versions`, `videos`, `stats`, `marketplace`: 1 adds that data to the answer.
+  - `comments`: 1 adds the comments. `ratingcomments`: 1 adds the rating comments. Both fill the same comments node. When you send both, `comments` wins. `ratingcomments` results are sorted by rating, lowest first.
+  - `page`: the page of comments.
+  - `pagesize`: the page size of comments. 10 to 100.
+  - Not supported: `historical`, `from`, `to`.
+}

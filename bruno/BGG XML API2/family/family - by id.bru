@@ -1,0 +1,27 @@
+meta {
+  name: family - by id
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/family
+  body: none
+  auth: inherit
+}
+
+params:query {
+  id: FAMILY_ID
+  type: boardgamefamily
+}
+
+docs {
+  Returns the details of one family.
+
+  Replace `FAMILY_ID` with a family id. A `thing` answer lists the families of a game as `link` nodes of type `boardgamefamily`.
+
+  Parameters:
+
+  - `id`: a comma list of family ids.
+  - `type`: one of `rpg`, `rpgperiodical`, `boardgamefamily`.
+}

@@ -1,0 +1,52 @@
+meta {
+  name: update game
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/games/{{gameId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Example Game (updated)",
+    "year": 2020,
+    "description": "An example game.",
+    "minPlayers": 2,
+    "maxPlayers": 4,
+    "playTimeMinutes": 45,
+    "minPlayTimeMinutes": 30,
+    "maxPlayTimeMinutes": 60,
+    "bggRating": 7.5,
+    "bggWeight": 2.5,
+    "minAge": 10,
+    "bestPlayerCountMin": 3,
+    "bestPlayerCountMax": 4,
+    "coverImageUrl": null,
+    "categories": ["Card Game"],
+    "mechanics": ["Hand Management"],
+    "designers": ["Example Designer"],
+    "artists": ["Example Artist"],
+    "publishers": ["Example Publisher"],
+    "subdomains": ["Family Games"]
+  }
+}
+
+docs {
+  Replaces the fields of one game. It uses `gameId` from the request that adds a game by hand.
+
+  Success: HTTP 204. HTTP 404 when the id is unknown.
+
+  Body fields:
+
+  - `name`: the game name. Required.
+  - `year`, `minPlayers`, `maxPlayers`, `playTimeMinutes`, `minPlayTimeMinutes`, `maxPlayTimeMinutes`, `minAge`, `bestPlayerCountMin`, `bestPlayerCountMax`: whole numbers. Optional.
+  - `bggRating`, `bggWeight`: decimal numbers. Optional.
+  - `description`, `coverImageUrl`: text. Optional.
+  - `categories`, `mechanics`, `designers`, `artists`, `publishers`, `subdomains`: lists of text. Optional.
+
+  On the dev stack and the prod stack this request changes the real collection.
+}

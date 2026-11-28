@@ -1,0 +1,17 @@
+meta {
+  name: get game by id
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/games/{{gameId}}
+  body: none
+  auth: none
+}
+
+docs {
+  Returns one game. It uses `gameId` from the request that adds a game by hand.
+
+  Success: HTTP 200 with the game. HTTP 404 when the id is unknown.
+}
