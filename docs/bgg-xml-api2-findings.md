@@ -14,7 +14,7 @@ Not yet observed. The planned calls are one `thing` call with 20 ids, one with 2
 
 Not yet observed. The live run waits at least 5 seconds between calls. It stops at the first HTTP 429, 500 or 503 and records the call number.
 
-Not observed by design: a burst of calls with no wait. The owner ruled out a burst on 2026-11-28, to keep the owner's token safe. So the number of fast calls after which BGG throttles is unknown. The reference says that too many requests give HTTP 500 or 503, and that a wait of 5 seconds works.
+Not observed by design: a burst of calls with no wait. The owner ruled out a burst, to keep the owner's token safe. So the number of fast calls after which BGG throttles is unknown. The reference says that too many requests give HTTP 500 or 503, and that a wait of 5 seconds works.
 
 ## Authentication
 
