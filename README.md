@@ -129,6 +129,8 @@ Look for `0.0.0.0:15000->8080/tcp` under `bgci-api`. Then open `http://localhost
 
 The jobs dashboard is at `http://localhost:15003`. Set `BGCI_JOBS_DASHBOARD_PORT` in `.env` to use another port. This port listens on 127.0.0.1 only. The dashboard has no login, so only this machine can open it.
 
+DbGate, a web database client, is at `http://localhost:15004`. Set `BGCI_DBGATE_PORT` in `.env` to use another port. This port listens on 127.0.0.1 only. DbGate has no login, so only this machine can open it. It opens with the collection database and the jobs database already connected.
+
 **5. Stop the application**
 
 ```bash
@@ -176,6 +178,16 @@ The next version adds the jobs service and the jobs database. It also removes th
 7. No data is lost. The `bgci-pgdata` volume is not changed. Docker creates a new `bgci-jobs-pgdata` volume for the jobs database.
 8. Optional: run `docker image rm ghcr.io/dawidvanzyl/bgci-web` to free disk space.
 
+**Upgrading to 2.3.0**
+
+Version 2.3.0 adds DbGate, a web database client, as a new `bgci-dbgate` container.
+
+1. Replace `docker-compose.yml` with the file from the new release.
+2. Optional: set `BGCI_DBGATE_PORT` in `.env` to use a port other than 15004. Compare `.env` with the new `env.example`.
+3. Run `docker compose pull`. It fetches the DbGate image and the newer `:latest` app images. `docker compose up -d` does not fetch a newer `:latest` when a local copy exists.
+4. Run `docker compose up -d`. This starts the new `bgci-dbgate` container.
+5. No data is lost. The `bgci-pgdata` and `bgci-jobs-pgdata` volumes are not changed.
+
 ---
 
 ### Running the QA stack (for developers)
@@ -186,7 +198,7 @@ Requires Docker Desktop. The `qa` profile of the root `docker-compose.yml` build
 docker compose --env-file .env.qa --profile qa up --build -d
 ```
 
-Open `http://localhost:15100`. The jobs dashboard is at `http://localhost:15104` (`QA_JOBS_DASHBOARD_PORT` changes the port). To change ports, copy `.env.qa.example` to `.env.qa` and edit it. Every value has a default, so `--env-file .env.qa` is optional.
+Open `http://localhost:15100`. The jobs dashboard is at `http://localhost:15104` (`QA_JOBS_DASHBOARD_PORT` changes the port). DbGate is at `http://localhost:15105` (`QA_DBGATE_PORT` changes the port). To change ports, copy `.env.qa.example` to `.env.qa` and edit it. Every value has a default, so `--env-file .env.qa` is optional.
 
 ```bash
 docker compose --env-file .env.qa --profile qa down -v
@@ -212,6 +224,7 @@ docker compose --env-file .env.dev --profile dev up --build -d
 
 - Open `http://localhost:15200` (`DEV_WEB_PORT` changes the port).
 - The jobs dashboard is at `http://localhost:15203` (`DEV_JOBS_DASHBOARD_PORT` changes the port). It listens on 127.0.0.1 only.
+- DbGate is at `http://localhost:15204` (`DEV_DBGATE_PORT` changes the port). It listens on 127.0.0.1 only.
 - To run only the database, for running the API from source, name the service: `docker compose --env-file .env.dev --profile dev up -d bgci-dev-db`. It listens on host port `DEV_DB_PORT` (default 15202), on the loopback address 127.0.0.1 only, so other machines on your network cannot reach it.
 - Its data stays in the `bgci-dev-data` volume until you run `docker compose --env-file .env.dev --profile dev down -v`.
 - It is separate from the QA stack, so both can run at the same time.
