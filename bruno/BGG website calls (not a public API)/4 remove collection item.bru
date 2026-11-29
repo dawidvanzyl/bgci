@@ -1,0 +1,27 @@
+meta {
+  name: 4 remove collection item
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/api/collectionitem/{{collid}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  X-KL-Ajax-Request: Ajax_Request
+}
+
+docs {
+  Removes a collection item from the collection of the signed-in account.
+
+  Success: HTTP 200 with the body `{"message":"Item removed from collection"}`.
+
+  Notes:
+
+  - The call needs `collid` from request 3. Run request 3 first.
+  - The website makes this call after the user picks Edit, then Delete from Collection, then confirms.
+}

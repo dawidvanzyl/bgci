@@ -3,9 +3,10 @@
 #   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
 # DB_PASSWORD and JOBS_DB_PASSWORD must be set in the env file. The web UI is on host port
 # BGCI_WEB_PORT (default 15000). The jobs dashboard is on host port BGCI_JOBS_DASHBOARD_PORT
-# (default 15003), bound to 127.0.0.1.
+# (default 15003), bound to 127.0.0.1. DbGate, a web database client, is on host port
+# BGCI_DBGATE_PORT (default 15004), bound to 127.0.0.1.
 #
-# Each release attaches this file as docker-compose.yml and .env.prod.example as .env.example,
+# Each release attaches this file as docker-compose.yml and .env.prod.example as env.example,
 # so end users run a plain `docker compose up -d` with a `.env` file.
 name: bgci
 
@@ -109,6 +110,36 @@ services:
       bgci-jobs-db:
         condition: service_healthy
       bgci-db:
+        condition: service_healthy
+    networks:
+      - bgci-net
+
+  bgci-dbgate:
+    image: dbgate/dbgate:7.3.6-alpine
+    container_name: bgci-dbgate
+    restart: unless-stopped
+    environment:
+      - CONNECTIONS=collection,jobs
+      - LABEL_collection=prod collection
+      - ENGINE_collection=postgres@dbgate-plugin-postgres
+      - SERVER_collection=bgci-db
+      - PORT_collection=5432
+      - USER_collection=${DB_USER:-bgci}
+      - PASSWORD_collection=${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+      - DATABASE_collection=${DB_NAME:-bgci}
+      - LABEL_jobs=prod jobs
+      - ENGINE_jobs=postgres@dbgate-plugin-postgres
+      - SERVER_jobs=bgci-jobs-db
+      - PORT_jobs=5432
+      - USER_jobs=${JOBS_DB_USER:-bgci_jobs}
+      - PASSWORD_jobs=${JOBS_DB_PASSWORD:?JOBS_DB_PASSWORD must be set in .env}
+      - DATABASE_jobs=${JOBS_DB_NAME:-bgci_jobs}
+    ports:
+      - "127.0.0.1:${BGCI_DBGATE_PORT:-15004}:3000"
+    depends_on:
+      bgci-db:
+        condition: service_healthy
+      bgci-jobs-db:
         condition: service_healthy
     networks:
       - bgci-net

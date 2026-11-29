@@ -1,0 +1,27 @@
+meta {
+  name: forum - threads of a forum
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/forum?id=297&page=1
+  body: none
+  auth: inherit
+}
+
+params:query {
+  id: 297
+  page: 1
+}
+
+docs {
+  Returns one page of the threads of a forum. A page holds 50 threads.
+
+  The example id 297 is the Reviews forum of the game with id 13. The `forumlist` request lists other forum ids.
+
+  Parameters:
+
+  - `id`: the forum id.
+  - `page`: the page number. The page size is 50.
+}

@@ -1,0 +1,71 @@
+meta {
+  name: collection - owned games without expansions
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/collection?username={{username}}&own=1&excludesubtype=boardgameexpansion&stats=1
+  body: none
+  auth: inherit
+}
+
+params:query {
+  username: {{username}}
+  own: 1
+  excludesubtype: boardgameexpansion
+  stats: 1
+  ~version: 1
+  ~subtype: boardgame
+  ~id: 13
+  ~brief: 1
+  ~collid: {{collectionItemId}}
+  ~modifiedsince: 2026-01-01
+  ~rated: 1
+  ~played: 1
+  ~comment: 1
+  ~trade: 1
+  ~want: 1
+  ~wishlist: 1
+  ~preordered: 1
+  ~wanttoplay: 1
+  ~wanttobuy: 1
+  ~prevowned: 1
+  ~hasparts: 1
+  ~wantparts: 1
+  ~wishlistpriority: 1
+  ~minrating: 1
+  ~rating: 10
+  ~minbggrating: 1
+  ~bggrating: 10
+  ~minplays: 1
+  ~maxplays: 10
+}
+
+docs {
+  Returns the games the user of `BGG_USERNAME` owns, without expansions, with statistics.
+
+  The request turns on `own`, `excludesubtype` and `stats`. The other parameters are in the request and turned off. Turn one on to use it. The value of `collid` is the variable `collectionItemId`, which comes from `BGG_COLLECTION_ITEM_ID` in `bruno/.env`. Set it before you turn `collid` on.
+
+  Parameters:
+
+  - `username`: the owner of the collection.
+  - `version`: 1 adds the version of each item.
+  - `subtype`: the item type. The default `boardgame` returns games and expansions, and labels the expansions as `boardgame`.
+  - `excludesubtype`: removes one subtype from the answer. Use `boardgameexpansion` to get games without expansions.
+  - `id`: a comma list of item ids.
+  - `brief`: 1 returns a short answer.
+  - `stats`: 1 adds statistics.
+  - `collid`: the id of one collection item.
+  - `showprivate`: 1 adds the private data of the owner. It needs the login cookies of the owner.
+  - `modifiedsince`: a date, or a date and time.
+  - Status filters, each 0 or 1: `own`, `rated`, `played`, `comment`, `trade`, `want`, `wishlist`, `preordered`, `wanttoplay`, `wanttobuy`, `prevowned`, `hasparts`, `wantparts`.
+  - `wishlistpriority`: 1 to 5.
+  - `minrating`: 1 to 10.
+  - `rating`: 1 to 10. This is the maximum, not an exact rating.
+  - `minbggrating`: 1 to 10. 0 is ignored. -1 finds items with no BGG rating.
+  - `bggrating`: 1 to 10. This is the maximum, not an exact rating.
+  - `minplays`, `maxplays`: the lowest and highest number of plays. `maxplays` is a true maximum.
+
+  BGG answers HTTP 202 when it queued the request. Send the request again after a delay until the status is not 202.
+}

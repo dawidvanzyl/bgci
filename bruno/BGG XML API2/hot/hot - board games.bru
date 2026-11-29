@@ -1,0 +1,23 @@
+meta {
+  name: hot - board games
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/hot?type=boardgame
+  body: none
+  auth: inherit
+}
+
+params:query {
+  type: boardgame
+}
+
+docs {
+  Returns the hot list.
+
+  Parameters:
+
+  - `type`: one of `boardgame`, `rpg`, `videogame`, `boardgameperson`, `rpgperson`, `boardgamecompany`, `rpgcompany`, `videogamecompany`.
+}

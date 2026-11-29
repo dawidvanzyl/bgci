@@ -1,0 +1,56 @@
+meta {
+  name: collection - private data
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/collection?username={{username}}&showprivate=1
+  body: none
+  auth: inherit
+}
+
+params:query {
+  username: {{username}}
+  showprivate: 1
+}
+
+headers {
+  ~Cookie: {{ownerCookie}}
+}
+
+docs {
+  Returns the collection of the owner with the private data. `showprivate=1` needs the login cookies of the owner.
+
+  How the cookies are supplied:
+
+  1. Sign in to BoardGameGeek in a browser.
+  2. Copy the value of the `Cookie` header of a request to `boardgamegeek.com`.
+  3. Paste it as the value of `BGG_OWNER_COOKIE` in the ignored file `bruno/.env`.
+  4. Turn the `Cookie` header of this request on and send the request once.
+  5. Turn the `Cookie` header off again.
+
+  Never paste the cookie value into the request file. The request refers to it as `{{ownerCookie}}`.
+
+  Parameters:
+
+  - `username`: the owner of the collection.
+  - `version`: 1 adds the version of each item.
+  - `subtype`: the item type. The default `boardgame` returns games and expansions, and labels the expansions as `boardgame`.
+  - `excludesubtype`: removes one subtype from the answer. Use `boardgameexpansion` to get games without expansions.
+  - `id`: a comma list of item ids.
+  - `brief`: 1 returns a short answer.
+  - `stats`: 1 adds statistics.
+  - `collid`: the id of one collection item.
+  - `showprivate`: 1 adds the private data of the owner. It needs the login cookies of the owner.
+  - `modifiedsince`: a date, or a date and time.
+  - Status filters, each 0 or 1: `own`, `rated`, `played`, `comment`, `trade`, `want`, `wishlist`, `preordered`, `wanttoplay`, `wanttobuy`, `prevowned`, `hasparts`, `wantparts`.
+  - `wishlistpriority`: 1 to 5.
+  - `minrating`: 1 to 10.
+  - `rating`: 1 to 10. This is the maximum, not an exact rating.
+  - `minbggrating`: 1 to 10. 0 is ignored. -1 finds items with no BGG rating.
+  - `bggrating`: 1 to 10. This is the maximum, not an exact rating.
+  - `minplays`, `maxplays`: the lowest and highest number of plays. `maxplays` is a true maximum.
+
+  BGG answers HTTP 202 when it queued the request. Send the request again after a delay until the status is not 202.
+}

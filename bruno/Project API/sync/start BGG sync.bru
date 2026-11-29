@@ -1,0 +1,19 @@
+meta {
+  name: start BGG sync
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/sync/bgg
+  body: none
+  auth: none
+}
+
+docs {
+  Syncs the collection of the configured BGG user into the project.
+
+  Success: HTTP 204. HTTP 400 when no BGG user name is configured.
+
+  On the dev stack and the prod stack this request changes the real collection.
+}

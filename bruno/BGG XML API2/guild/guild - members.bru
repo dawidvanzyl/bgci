@@ -1,0 +1,31 @@
+meta {
+  name: guild - members
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/guild?id=1191&members=1&sort=username&page=1
+  body: none
+  auth: inherit
+}
+
+params:query {
+  id: 1191
+  members: 1
+  sort: username
+  page: 1
+}
+
+docs {
+  Returns a guild with one page of its members. A page holds 25 members.
+
+  The example id 1191 is a guild that a user of the thread of the `thread` request belongs to. The `user` request with `guilds=1` lists the guilds of a user.
+
+  Parameters:
+
+  - `id`: the guild id.
+  - `members`: 1 adds the members.
+  - `sort`: `username` or `date`.
+  - `page`: the page of members. The page size is 25.
+}
