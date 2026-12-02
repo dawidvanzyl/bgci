@@ -1,5 +1,6 @@
 using Hangfire;
 using Hangfire.Server;
+using Jobs.Application.Models;
 
 namespace Jobs.Worker.Jobs;
 
@@ -9,5 +10,5 @@ public interface IBggLiveTestJob
 	[Queue(BggLiveTestQueue.Name)]
 	[AutomaticRetry(Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Fail)]
 	[DisableConcurrentExecution(timeoutInSeconds: 60)]
-	Task RunAsync(PerformContext? context, CancellationToken cancellationToken);
+	Task<BggLiveTestResult> RunAsync(PerformContext? context, CancellationToken cancellationToken);
 }

@@ -1,5 +1,6 @@
 using Hangfire.Server;
 using Jobs.Application.Commands;
+using Jobs.Application.Models;
 using MediatR;
 
 namespace Jobs.Worker.Jobs;
@@ -13,6 +14,6 @@ public sealed class BggLiveTestJob : IBggLiveTestJob
 		_mediator = mediator;
 	}
 
-	public Task RunAsync(PerformContext? context, CancellationToken cancellationToken) =>
+	public Task<BggLiveTestResult> RunAsync(PerformContext? context, CancellationToken cancellationToken) =>
 		_mediator.Send(new RunBggLiveTestCommand(), cancellationToken);
 }
