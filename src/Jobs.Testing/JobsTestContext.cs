@@ -2,6 +2,7 @@ using GameCollection.Application.Commands;
 using GameCollection.Application.DTOs;
 using GameCollection.Application.Queries;
 using Jobs.Application.Abstractions;
+using Jobs.Application.LiveTest;
 using Jobs.Application.Models;
 using MediatR;
 using Microsoft.Extensions.Time.Testing;
@@ -67,6 +68,28 @@ public sealed class JobsTestContext
 			BggWriteRequestRepositoryMock
 				.Setup(r => r.StartAttemptAsync(request.Id, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
 				.ReturnsAsync(request.Attempts + 1);
+		}
+
+		public void IsNoLongerPending(Guid requestId)
+		{
+			BggWriteRequestRepositoryMock
+				.Setup(r => r.StartAttemptAsync(requestId, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
+				.ReturnsAsync((int?)null);
+		}
+
+		/// <summary>Makes the repository return <paramref name="request"/> when asked for its id, without any attempt to start.</summary>
+		public void Finds(BggWriteRequest request)
+		{
+			BggWriteRequestRepositoryMock
+				.Setup(r => r.GetAsync(request.Id, It.IsAny<CancellationToken>()))
+				.ReturnsAsync(request);
+		}
+
+		public void ErrorIs(Guid requestId, string error)
+		{
+			BggWriteRequestRepositoryMock
+				.Setup(r => r.GetErrorAsync(requestId, It.IsAny<CancellationToken>()))
+				.ReturnsAsync(error);
 		}
 
 		public void HasUnfinishedEarlierRequest(Guid requestId, bool value)
@@ -147,6 +170,44 @@ public sealed class JobsTestContext
 				.Setup(w => w.FindCollectionItemIdAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
 				.ReturnsAsync(collectionItemId);
 		}
+
+		public void LiveWritableGameIs(LiveTestGame game)
+		{
+			LiveWritableGamesMock
+				.Setup(g => g.Find(game.Id))
+				.Returns(game);
+		}
+
+		public void TestAccountRefuses(string reason)
+		{
+			BggTestAccountMock
+				.Setup(a => a.RefusalReason())
+				.Returns(reason);
+		}
+
+		public void TestQueueReturns(Guid addRequestId, IReadOnlyDictionary<long, Guid> removeRequestIds)
+		{
+			BggTestWriteQueueMock
+				.Setup(q => q.QueueAddAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+				.ReturnsAsync(addRequestId);
+			BggTestWriteQueueMock
+				.Setup(q => q.QueueRemoveAsync(It.IsAny<int>(), It.IsAny<long>(), It.IsAny<CancellationToken>()))
+				.ReturnsAsync((int _, long collectionItemId, CancellationToken _) => removeRequestIds[collectionItemId]);
+		}
+
+		/// <summary>Answers one test collection listing per entry, and an empty listing after the last one.</summary>
+		public void TestCollectionLists(params long[][] listings)
+		{
+			var remaining = new Queue<long[]>(listings);
+			BggTestCollectionReaderMock
+				.Setup(r => r.ListCollectionItemIdsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+				.ReturnsAsync(() => remaining.TryDequeue(out var listed) ? listed : []);
+		}
+
+		public IReadOnlyList<BggLiveTestRecord> LiveTestRecords() =>
+			BggLiveTestLogMock.Invocations
+				.Select(i => (BggLiveTestRecord)i.Arguments[0])
+				.ToList();
 
 		public void BggRemoveThrows(Exception exception)
 		{

@@ -45,6 +45,14 @@ public static class BggWriteRequestFactory
 			attempts);
 	}
 
+	public static BggWriteRequest CreateTestRemove(
+		Guid? id = null,
+		long collectionItemId = 555,
+		BggWriteRequestStatus status = BggWriteRequestStatus.Sent)
+	{
+		return CreateRemove(id: id, collectionItemId: collectionItemId, status: status) with { GameId = null, Account = "test" };
+	}
+
 	public static BggWriteRequest CreateRemove(
 		Guid? id = null,
 		Guid? gameId = null,

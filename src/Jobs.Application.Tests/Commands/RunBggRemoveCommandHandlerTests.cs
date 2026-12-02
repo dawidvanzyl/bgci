@@ -58,9 +58,9 @@ public sealed class RunBggRemoveCommandHandlerTests : IClassFixture<JobsTestFixt
 		var request = StoredRequest(bggId: 230802, collectionItemId: collectionItemId);
 		_context.Services.BggFindReturns(null);
 
-		var outcome = await _handler.Handle(new RunBggRemoveCommand(request.Id, 0), CancellationToken.None);
+		var run = await _handler.Handle(new RunBggRemoveCommand(request.Id, 0), CancellationToken.None);
 
-		outcome.ShouldBe(BggJobOutcome.Finished);
+		run.Outcome.ShouldBe(BggJobOutcome.Finished);
 		_context.Services.BggCollectionWriterMock.Verify(w => w.RemoveAsync(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
 		var completion = _context.Repositories.Completions().ShouldHaveSingleItem();
 		completion.Status.ShouldBe(BggWriteRequestStatus.Sent);
@@ -89,9 +89,9 @@ public sealed class RunBggRemoveCommandHandlerTests : IClassFixture<JobsTestFixt
 		var request = StoredRequest(collectionItemId: 777);
 		_context.Repositories.HasUnfinishedEarlierRequest(request.Id, true);
 
-		var outcome = await _handler.Handle(new RunBggRemoveCommand(request.Id, retryCount), CancellationToken.None);
+		var run = await _handler.Handle(new RunBggRemoveCommand(request.Id, retryCount), CancellationToken.None);
 
-		outcome.ShouldBe(BggJobOutcome.WaitingForEarlierRequest);
+		run.Outcome.ShouldBe(BggJobOutcome.WaitingForEarlierRequest);
 		_context.Services.BggCollectionWriterMock.VerifyNoOtherCalls();
 		_context.Repositories.BggWriteRequestRepositoryMock.Verify(
 			r => r.StartAttemptAsync(It.IsAny<Guid>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -104,9 +104,9 @@ public sealed class RunBggRemoveCommandHandlerTests : IClassFixture<JobsTestFixt
 	{
 		var request = StoredRequest(collectionItemId: 777, status: BggWriteRequestStatus.Cancelled);
 
-		var outcome = await _handler.Handle(new RunBggRemoveCommand(request.Id, 0), CancellationToken.None);
+		var run = await _handler.Handle(new RunBggRemoveCommand(request.Id, 0), CancellationToken.None);
 
-		outcome.ShouldBe(BggJobOutcome.Finished);
+		run.Outcome.ShouldBe(BggJobOutcome.Finished);
 		_context.Services.BggCollectionWriterMock.VerifyNoOtherCalls();
 		_context.Repositories.Completions().ShouldBeEmpty();
 	}
@@ -120,8 +120,11 @@ public sealed class RunBggRemoveCommandHandlerTests : IClassFixture<JobsTestFixt
 			.Setup(w => w.RemoveAsync(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<CancellationToken>()))
 			.ThrowsAsync(new InvalidOperationException("BGG down"));
 
-		await Should.ThrowAsync<InvalidOperationException>(
+		var exception = await Should.ThrowAsync<BggWriteAttemptException>(
 			() => _handler.Handle(new RunBggRemoveCommand(request.Id, 2), CancellationToken.None));
+
+		exception.ShouldNameTheAttempt<InvalidOperationException>(request, 1, "BGG down");
+		exception.Message.ShouldContain("collection item 777");
 
 		var completion = _context.Repositories.Completions().ShouldHaveSingleItem();
 		completion.Status.ShouldBe(BggWriteRequestStatus.Failed);
@@ -138,8 +141,10 @@ public sealed class RunBggRemoveCommandHandlerTests : IClassFixture<JobsTestFixt
 			.Setup(w => w.FindCollectionItemIdAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
 			.ThrowsAsync(new InvalidOperationException("BGG not ready"));
 
-		await Should.ThrowAsync<InvalidOperationException>(
+		var exception = await Should.ThrowAsync<BggWriteAttemptException>(
 			() => _handler.Handle(new RunBggRemoveCommand(request.Id, 2), CancellationToken.None));
+
+		exception.ShouldNameTheAttempt<InvalidOperationException>(request, 1, "BGG not ready");
 
 		_context.Repositories.Completions().ShouldHaveSingleItem().Status.ShouldBe(BggWriteRequestStatus.Failed);
 	}
@@ -153,8 +158,10 @@ public sealed class RunBggRemoveCommandHandlerTests : IClassFixture<JobsTestFixt
 			.Setup(r => r.StartAttemptAsync(request.Id, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
 			.ThrowsAsync(new InvalidOperationException("jobs database down"));
 
-		await Should.ThrowAsync<InvalidOperationException>(
+		var exception = await Should.ThrowAsync<BggWriteAttemptException>(
 			() => _handler.Handle(new RunBggRemoveCommand(request.Id, 2), CancellationToken.None));
+
+		exception.ShouldNameTheAttempt<InvalidOperationException>(request, 1, "jobs database down");
 
 		_context.Repositories.Completions().ShouldHaveSingleItem().Status.ShouldBe(BggWriteRequestStatus.Failed);
 		_context.Services.BggCollectionWriterMock.VerifyNoOtherCalls();
@@ -169,8 +176,10 @@ public sealed class RunBggRemoveCommandHandlerTests : IClassFixture<JobsTestFixt
 		var request = StoredRequest(collectionItemId: 777);
 		_context.Services.BggRemoveThrows(new InvalidOperationException("BGG down"));
 
-		await Should.ThrowAsync<InvalidOperationException>(
+		var exception = await Should.ThrowAsync<BggWriteAttemptException>(
 			() => _handler.Handle(new RunBggRemoveCommand(request.Id, retryCount), CancellationToken.None));
+
+		exception.ShouldNameTheAttempt<InvalidOperationException>(request, 1, "BGG down");
 
 		_context.Repositories.Completions().ShouldBeEmpty();
 	}
@@ -227,7 +236,7 @@ public sealed class RunBggRemoveCommandHandlerTests : IClassFixture<JobsTestFixt
 		var request = StoredRequest(collectionItemId: 777);
 		_context.Services.BggRemoveThrows(new InvalidOperationException("BGG remove failed with status 500: ***"));
 
-		await Should.ThrowAsync<InvalidOperationException>(
+		await Should.ThrowAsync<BggWriteAttemptException>(
 			() => _handler.Handle(new RunBggRemoveCommand(request.Id, 2), CancellationToken.None));
 
 		var completion = _context.Repositories.Completions().ShouldHaveSingleItem();
@@ -235,6 +244,139 @@ public sealed class RunBggRemoveCommandHandlerTests : IClassFixture<JobsTestFixt
 		completion.Error.ShouldBe("BGG remove failed with status 500: ***");
 		completion.Result.ShouldBeNull();
 	}
+
+	[Fact]
+	[Trait("AC", "136UC3")]
+	public async Task Handle_RequestMissing_ReturnsThatItWasNotFound()
+	{
+		var requestId = Guid.NewGuid();
+
+		var run = await _handler.Handle(new RunBggRemoveCommand(requestId, 0), CancellationToken.None);
+
+		run.Result.ShouldBe(new BggWriteJobResult(requestId, null, null, null, null, null, null, "request not found"));
+	}
+
+	[Theory]
+	[InlineData(BggWriteRequestStatus.Sent, "request already sent")]
+	[InlineData(BggWriteRequestStatus.Cancelled, "request cancelled")]
+	[Trait("AC", "136UC3")]
+	public async Task Handle_RequestAlreadyClosed_ReturnsWhyWithTheIdsOfTheRequest(BggWriteRequestStatus status, string outcome)
+	{
+		var request = StoredRequest(collectionItemId: 777, status: status);
+
+		var run = await _handler.Handle(new RunBggRemoveCommand(request.Id, 0), CancellationToken.None);
+
+		run.Result.ShouldBe(Result(request, 777, outcome));
+	}
+
+	[Fact]
+	[Trait("AC", "136UC3")]
+	public async Task Handle_RequestNoLongerPendingAtTheAttempt_ReturnsWhy()
+	{
+		var request = StoredRequest(collectionItemId: 777);
+		_context.Repositories.IsNoLongerPending(request.Id);
+
+		var run = await _handler.Handle(new RunBggRemoveCommand(request.Id, 0), CancellationToken.None);
+
+		run.Result.ShouldBe(Result(request, 777, "request no longer pending"));
+	}
+
+	[Theory]
+	[InlineData(777L, 777L)]
+	[InlineData(null, 888L)]
+	[Trait("AC", "136UC4")]
+	public async Task Handle_ItemRemoved_ReturnsTheSummaryOfTheRemove(long? storedItemId, long removedItemId)
+	{
+		var request = StoredRequest(collectionItemId: storedItemId);
+
+		var run = await _handler.Handle(new RunBggRemoveCommand(request.Id, 0), CancellationToken.None);
+
+		run.Result.ShouldBe(Result(request, removedItemId, $"removed collection item {removedItemId}"));
+		_context.Repositories.Completions().ShouldHaveSingleItem().Result.ShouldBe(run.Result!.Outcome);
+	}
+
+	[Fact]
+	[Trait("AC", "136UC5")]
+	public async Task Handle_BggNoLongerListsTheItem_ReturnsThatItWasAlreadyGone()
+	{
+		var request = StoredRequest(collectionItemId: 777);
+		_context.Services.BggFindReturns(null);
+
+		var run = await _handler.Handle(new RunBggRemoveCommand(request.Id, 0), CancellationToken.None);
+
+		run.Result.ShouldBe(Result(request, 777, "already gone from the BGG collection"));
+	}
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(1)]
+	[Trait("AC", "136UC6")]
+	public async Task Handle_WriterThrowsBeforeTheFinalAttempt_NamesTheIdsAndTheAttempt(int retryCount)
+	{
+		var request = StoredRequest(collectionItemId: 777, attempts: retryCount);
+		var error = new InvalidOperationException("BGG down");
+		_context.Services.BggRemoveThrows(error);
+
+		var exception = await Should.ThrowAsync<BggWriteAttemptException>(
+			() => _handler.Handle(new RunBggRemoveCommand(request.Id, retryCount), CancellationToken.None));
+
+		exception.Message.ShouldBe(FailureMessage(request, retryCount + 1, "BGG down"));
+		exception.InnerException.ShouldBeSameAs(error);
+		_context.Repositories.Completions().ShouldBeEmpty();
+	}
+
+	[Fact]
+	[Trait("AC", "136UC6")]
+	public async Task Handle_WriterEndsTheAttemptsEarly_KeepsTheFinalAttemptExceptionType()
+	{
+		var request = StoredRequest(collectionItemId: 777);
+		var error = new BggFinalAttemptException("BGG login failed", new InvalidOperationException("rejected"));
+		_context.Services.BggRemoveThrows(error);
+
+		var exception = await Should.ThrowAsync<BggFinalAttemptException>(
+			() => _handler.Handle(new RunBggRemoveCommand(request.Id, 0), CancellationToken.None));
+
+		exception.Message.ShouldBe(FailureMessage(request, 1, "BGG login failed"));
+		exception.InnerException.ShouldBeSameAs(error);
+		_context.Repositories.Completions().ShouldHaveSingleItem().Error.ShouldBe("BGG login failed");
+	}
+
+	[Fact]
+	[Trait("AC", "136UC7")]
+	public async Task Handle_WriterThrowsOnTheFinalAttempt_NamesTheIdsAndRecordsTheOriginalError()
+	{
+		var request = StoredRequest(collectionItemId: 777, attempts: 2);
+		_context.Services.BggRemoveThrows(new InvalidOperationException("BGG down"));
+
+		var exception = await Should.ThrowAsync<BggWriteAttemptException>(
+			() => _handler.Handle(new RunBggRemoveCommand(request.Id, 2), CancellationToken.None));
+
+		exception.Message.ShouldBe(FailureMessage(request, 3, "BGG down"));
+		_context.Repositories.Completions().ShouldHaveSingleItem().Error.ShouldBe("BGG down");
+	}
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(2)]
+	[Trait("AC", "136UC11")]
+	public async Task Handle_WriterErrorRepeatsTheAccountValues_ThrownMessageHoldsNone(int retryCount)
+	{
+		var request = StoredRequest(collectionItemId: 777);
+		_context.Services.BggRemoveThrows(new InvalidOperationException($"BGG remove failed: {_context.Secrets.Echoed()}"));
+
+		var exception = await Should.ThrowAsync<BggWriteAttemptException>(
+			() => _handler.Handle(new RunBggRemoveCommand(request.Id, retryCount), CancellationToken.None));
+
+		exception.Message.ShouldEndWith("BGG remove failed: *** *** *** *** *** ***");
+		foreach (var value in _context.Secrets.All())
+			exception.Message.ShouldNotContain(value, Case.Insensitive);
+	}
+
+	private static BggWriteJobResult Result(BggWriteRequest request, long collectionItemId, string outcome) =>
+		new(request.Id, "remove", request.GameId, request.BggId, request.Name, collectionItemId, request.Account, outcome);
+
+	private static string FailureMessage(BggWriteRequest request, int attempt, string error) =>
+		$"Write request {request.Id} (game {request.GameId}, BGG id {request.BggId}, collection item {request.CollectionItemId}) failed on attempt {attempt}: {error}";
 
 	private BggWriteRequest StoredRequest(
 		int bggId = BggWriteRequestFactory.DefaultBggId,

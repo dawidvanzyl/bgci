@@ -380,6 +380,39 @@ public sealed class BggWriteHttpClientTests
 		exception.Message.ShouldContain("***");
 	}
 
+	[Fact]
+	[Trait("AC", "136UC11")]
+	public async Task Failures_BodiesRepeatTheAccount_MessagesHoldNoUsernameTokenPasswordOrCookie()
+	{
+		const string sessionValue = "sess-token-xyz";
+		string[] secrets = [_username, _username.ToUpperInvariant(), _password, _bearerToken, sessionValue];
+		var leak = string.Join(' ', secrets);
+		// A rejected login leaves no session cookie, so its answer can repeat only the configured values
+		var loginLeak = string.Join(' ', secrets.Where(secret => secret != sessionValue));
+		var exceptions = new List<Exception>();
+		_handler.Script("login", Login($"SessionID={sessionValue}; path=/"));
+		_handler.Script("add", Json(HttpStatusCode.InternalServerError, leak));
+		_handler.Script("remove", Answer(HttpStatusCode.InternalServerError, $"<html>failed {leak}</html>"));
+		_handler.Script("lookup", Json(HttpStatusCode.InternalServerError, leak));
+		var client = CreateClient();
+
+		exceptions.Add(await Should.ThrowAsync<BggWriteException>(() => client.AddToCollectionAsync(13, "Wingspan", Token)));
+		exceptions.Add(await Should.ThrowAsync<BggWriteException>(() => client.RemoveFromCollectionAsync(555, Token)));
+		_handler.Script("add", Json(HttpStatusCode.OK, "Item saved"));
+		exceptions.Add(await Should.ThrowAsync<BggWriteException>(() => client.AddToCollectionAsync(13, "Wingspan", Token)));
+
+		var rejectingHandler = new FakeBggHandler();
+		rejectingHandler.Script("login", Json(HttpStatusCode.BadRequest, loginLeak));
+		exceptions.Add(await Should.ThrowAsync<BggWriteException>(
+			() => CreateClient(rejectingHandler).AddToCollectionAsync(13, "Wingspan", Token)));
+
+		foreach (var exception in exceptions)
+		{
+			exception.Message.ShouldContain("***");
+			AssertHoldsNoSecret(exception.ToString(), secrets);
+		}
+	}
+
 	private static void AssertHoldsNoSecret(string text, string[] secrets)
 	{
 		foreach (var secret in secrets)

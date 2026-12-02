@@ -45,10 +45,9 @@ public class RunBggRemoveCommandHandler : IRequestHandler<RunBggRemoveCommand, B
 		try
 		{
 			started = await _requests.StartAttemptAsync(request.Id, startedAt, cancellationToken);
-			if (started is not { } attempts)
-				return BggJobRun.Finished(BggWriteResults.Of(request, "request no longer pending"));
-
-			return BggJobRun.Finished(await RemoveAsync(request, attempts, startedAt, cancellationToken));
+			return BggJobRun.Finished(started is { } attempts
+				? await RemoveAsync(request, attempts, startedAt, cancellationToken)
+				: BggWriteResults.Of(request, "request no longer pending"));
 		}
 		catch (Exception ex) when (!IsCancelled(ex, cancellationToken))
 		{
