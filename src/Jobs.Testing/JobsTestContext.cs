@@ -25,9 +25,34 @@ public sealed class JobsTestContext
 
 	public ServiceMocks Services { get; } = new();
 
+	public SecretValues Secrets { get; } = new();
+
 	public FakeTimeProvider Time { get; } = new();
 
 	public IServiceProvider ServiceProvider { get; }
+
+	/// <summary>The configured account values that the redactor of this context masks.</summary>
+	public sealed class SecretValues
+	{
+		public string OwnerUsername { get; } = "CardboardOwner";
+
+		public string OwnerPassword { get; } = "owner-pass-4711";
+
+		public string OwnerBearerToken { get; } = "owner-token-4712";
+
+		public string TestUsername { get; } = "MeepleTester";
+
+		public string TestPassword { get; } = "tester-pass-4713";
+
+		public string TestBearerToken { get; } = "tester-token-4714";
+
+		public IReadOnlyList<string> All() =>
+			[OwnerUsername, OwnerPassword, OwnerBearerToken, TestUsername, TestPassword, TestBearerToken];
+
+		/// <summary>A text that repeats every value, with the usernames in another case.</summary>
+		public string Echoed() =>
+			string.Join(' ', OwnerUsername.ToUpperInvariant(), OwnerPassword, OwnerBearerToken, TestUsername.ToLowerInvariant(), TestPassword, TestBearerToken);
+	}
 
 	public sealed class RepositoryMocks
 	{

@@ -1,3 +1,5 @@
+using Jobs.Application;
+using Jobs.Application.Abstractions;
 using Jobs.Application.Commands;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -49,6 +51,9 @@ public sealed class JobsTestFixture
 		services.AddTransient(_ => context.Services.LiveWritableGamesMock.Object);
 		services.AddTransient(_ => context.Services.BggLiveTestLogMock.Object);
 		services.AddSingleton<TimeProvider>(context.Time);
+		services.AddSingleton<IBggSecretRedactor>(new BggSecretRedactor(
+			[context.Secrets.OwnerPassword, context.Secrets.OwnerBearerToken, context.Secrets.TestPassword, context.Secrets.TestBearerToken],
+			[context.Secrets.OwnerUsername, context.Secrets.TestUsername]));
 	}
 
 	private static void RegisterHandlers(ServiceCollection services)
