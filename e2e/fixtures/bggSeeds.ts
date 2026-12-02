@@ -40,6 +40,16 @@ export async function waitForBggStatus(request: APIRequestContext, name: string,
 		.toBe(status);
 }
 
+/** The id that the API gives the named game. */
+export async function gameIdOf(request: APIRequestContext, name: string): Promise<string> {
+	const games = (await (await request.get('/api/games')).json()) as { id: string; name: string }[];
+	const game = games.find((entry) => entry.name === name);
+	if (!game) {
+		throw new Error(`The API lists no game "${name}"`);
+	}
+	return game.id;
+}
+
 /** Runs the sync and waits until the game is listed. The sync imports the game with the status sent. */
 export async function importBySync(collection: CollectionPage, name: string): Promise<void> {
 	await collection.sync();

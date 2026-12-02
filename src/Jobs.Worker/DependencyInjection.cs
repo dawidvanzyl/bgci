@@ -1,6 +1,7 @@
 using BggIntegration.Domain.Models;
 using BggIntegration.Infrastructure.Http;
 using Hangfire;
+using Jobs.Application;
 using Jobs.Application.Abstractions;
 using Jobs.Infrastructure;
 using Jobs.Infrastructure.Jobs;
@@ -64,6 +65,9 @@ public static class DependencyInjection
 		services.AddSingleton(allowlist);
 		services.AddSingleton<IBggTestAccount>(new BggTestAccount(ownerSettings, testSettings, allowlist));
 		services.AddSingleton<ILiveWritableGames>(LiveWritableGames.Load(AppContext.BaseDirectory));
+		services.AddSingleton<IBggSecretRedactor>(new BggSecretRedactor(
+			[ownerSettings.Password, ownerSettings.BearerToken, testSettings.Password, testSettings.BearerToken],
+			[ownerSettings.Username, testSettings.Username]));
 
 		var bggBaseAddress = ResolveBggBaseAddress(configuration["Bgg:BaseUrl"]);
 		services.AddHttpClient(BggAccountClients.BggWriteClientName, client =>

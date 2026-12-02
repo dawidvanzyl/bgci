@@ -17,13 +17,14 @@ public sealed class BggRemoveJob : IBggRemoveJob
 		_runningJobs = runningJobs;
 	}
 
-	public async Task RunAsync(Guid requestId, PerformContext? context, CancellationToken cancellationToken)
+	public async Task<BggWriteJobResult> RunAsync(Guid requestId, PerformContext? context, CancellationToken cancellationToken)
 	{
 		using (_runningJobs.Enter())
 		{
-			var outcome = await _mediator.Send(new RunBggRemoveCommand(requestId, RetryCount.Of(context)), cancellationToken);
-			if (outcome == BggJobOutcome.WaitingForEarlierRequest)
-				throw new WaitForEarlierRequestException(requestId);
+			var run = await _mediator.Send(new RunBggRemoveCommand(requestId, RetryCount.Of(context)), cancellationToken);
+			return run.Outcome == BggJobOutcome.WaitingForEarlierRequest
+				? throw new WaitForEarlierRequestException(requestId)
+				: run.Result!;
 		}
 	}
 }

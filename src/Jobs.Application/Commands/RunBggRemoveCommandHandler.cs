@@ -4,70 +4,81 @@ using MediatR;
 
 namespace Jobs.Application.Commands;
 
-public class RunBggRemoveCommandHandler : IRequestHandler<RunBggRemoveCommand, BggJobOutcome>
+public class RunBggRemoveCommandHandler : IRequestHandler<RunBggRemoveCommand, BggJobRun>
 {
 	public const string JobType = "BGG remove";
 
 	private readonly IBggWriteRequestRepository _requests;
 	private readonly IBggCollectionWriter _writer;
+	private readonly IBggSecretRedactor _redactor;
 	private readonly TimeProvider _timeProvider;
 
 	public RunBggRemoveCommandHandler(
 		IBggWriteRequestRepository requests,
 		IBggCollectionWriter writer,
+		IBggSecretRedactor redactor,
 		TimeProvider timeProvider)
 	{
 		_requests = requests;
 		_writer = writer;
+		_redactor = redactor;
 		_timeProvider = timeProvider;
 	}
 
-	public async Task<BggJobOutcome> Handle(RunBggRemoveCommand command, CancellationToken cancellationToken)
+	public async Task<BggJobRun> Handle(RunBggRemoveCommand command, CancellationToken cancellationToken)
 	{
 		var request = await _requests.GetAsync(command.RequestId, cancellationToken);
-		if (request is null || request.Status is BggWriteRequestStatus.Sent or BggWriteRequestStatus.Cancelled)
-			return BggJobOutcome.Finished;
+		if (request is null)
+			return BggJobRun.Finished(BggWriteResults.RequestNotFound(command.RequestId));
+
+		if (request.Status is BggWriteRequestStatus.Sent)
+			return BggJobRun.Finished(BggWriteResults.Of(request, "request already sent"));
+
+		if (request.Status is BggWriteRequestStatus.Cancelled)
+			return BggJobRun.Finished(BggWriteResults.Of(request, "request cancelled"));
 
 		if (await _requests.HasUnfinishedEarlierRequestAsync(request.Id, cancellationToken))
-			return BggJobOutcome.WaitingForEarlierRequest;
+			return BggJobRun.Waiting();
 
 		var startedAt = _timeProvider.GetUtcNow();
-		var attempts = request.Attempts;
+		int? started = null;
 		try
 		{
-			var started = await _requests.StartAttemptAsync(request.Id, startedAt, cancellationToken);
-			if (started is null)
-				return BggJobOutcome.Finished;
-
-			attempts = started.Value;
-			await RemoveAsync(request, attempts, startedAt, cancellationToken);
-			return BggJobOutcome.Finished;
+			started = await _requests.StartAttemptAsync(request.Id, startedAt, cancellationToken);
+			return BggJobRun.Finished(started is { } attempts
+				? await RemoveAsync(request, attempts, startedAt, cancellationToken)
+				: BggWriteResults.Of(request, "request no longer pending"));
 		}
-		catch (Exception ex) when ((BggJobPolicy.IsFinalAttempt(command.RetryCount) || ex is BggFinalAttemptException) && !IsCancelled(ex, cancellationToken))
+		catch (Exception ex) when (!IsCancelled(ex, cancellationToken))
 		{
-			await _requests.CompleteAsync(
-				BggWriteCompletions.Failed(request, JobType, ex.Message, attempts, startedAt, _timeProvider.GetUtcNow()),
-				cancellationToken);
-			throw;
+			if (BggJobPolicy.IsFinalAttempt(command.RetryCount) || ex is BggFinalAttemptException)
+			{
+				await _requests.CompleteAsync(
+					BggWriteCompletions.Failed(request, JobType, ex.Message, started ?? request.Attempts, startedAt, _timeProvider.GetUtcNow()),
+					cancellationToken);
+			}
+
+			throw BggWriteFailures.Wrap(request, started ?? (request.Attempts + 1), ex, _redactor);
 		}
 	}
 
-	private async Task RemoveAsync(BggWriteRequest request, int attempts, DateTimeOffset startedAt, CancellationToken cancellationToken)
+	private async Task<BggWriteJobResult> RemoveAsync(BggWriteRequest request, int attempts, DateTimeOffset startedAt, CancellationToken cancellationToken)
 	{
 		var listedItemId = await _writer.FindCollectionItemIdAsync(request.Account, request.BggId, cancellationToken);
 		if (listedItemId is null)
-		{
-			await _requests.CompleteAsync(
-				BggWriteCompletions.Sent(request, JobType, request.CollectionItemId, "already gone from the BGG collection", attempts, startedAt, _timeProvider.GetUtcNow()),
-				cancellationToken);
-			return;
-		}
+			return await CompleteSentAsync(request, request.CollectionItemId, "already gone from the BGG collection", attempts, startedAt, cancellationToken);
 
 		var collectionItemId = request.CollectionItemId ?? listedItemId.Value;
 		await _writer.RemoveAsync(request.Account, collectionItemId, cancellationToken);
+		return await CompleteSentAsync(request, collectionItemId, $"removed collection item {collectionItemId}", attempts, startedAt, cancellationToken);
+	}
+
+	private async Task<BggWriteJobResult> CompleteSentAsync(BggWriteRequest request, long? collectionItemId, string outcome, int attempts, DateTimeOffset startedAt, CancellationToken cancellationToken)
+	{
 		await _requests.CompleteAsync(
-			BggWriteCompletions.Sent(request, JobType, collectionItemId, $"removed collection item {collectionItemId}", attempts, startedAt, _timeProvider.GetUtcNow()),
+			BggWriteCompletions.Sent(request, JobType, collectionItemId, outcome, attempts, startedAt, _timeProvider.GetUtcNow()),
 			cancellationToken);
+		return BggWriteResults.Of(request, outcome, collectionItemId);
 	}
 
 	private static bool IsCancelled(Exception exception, CancellationToken cancellationToken) =>

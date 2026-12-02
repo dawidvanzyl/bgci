@@ -14,9 +14,11 @@ internal sealed class BggLiveTestRun
 
 	public Guid? AddRequestId { get; set; }
 
+	public long? AddedCollectionItemId { get; set; }
+
 	public List<Guid> RequestIds { get; } = [];
 
-	public HashSet<long> Removed { get; } = [];
+	public List<long> Removed { get; } = [];
 
 	public List<BggLiveTestFailure> Failures { get; } = [];
 

@@ -20,7 +20,7 @@ public sealed class BggJobTests
 	{
 		_mediator
 			.Setup(m => m.Send(It.IsAny<RunBggAddCommand>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(BggJobOutcome.WaitingForEarlierRequest);
+			.ReturnsAsync(BggJobRun.Waiting());
 
 		await Should.ThrowAsync<WaitForEarlierRequestException>(
 			() => new BggAddJob(_mediator.Object, _runningJobs).RunAsync(Guid.NewGuid(), null, CancellationToken.None));
@@ -32,7 +32,7 @@ public sealed class BggJobTests
 	{
 		_mediator
 			.Setup(m => m.Send(It.IsAny<RunBggRemoveCommand>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(BggJobOutcome.WaitingForEarlierRequest);
+			.ReturnsAsync(BggJobRun.Waiting());
 
 		await Should.ThrowAsync<WaitForEarlierRequestException>(
 			() => new BggRemoveJob(_mediator.Object, _runningJobs).RunAsync(Guid.NewGuid(), null, CancellationToken.None));
@@ -42,14 +42,19 @@ public sealed class BggJobTests
 	[Trait("AC", "112UC6")]
 	public async Task RunAsync_BothJobsFinish_ReturnWithoutThrowing()
 	{
+		var added = Result("add");
+		var removed = Result("remove");
 		_mediator
 			.Setup(m => m.Send(It.IsAny<RunBggAddCommand>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(BggJobOutcome.Finished);
+			.ReturnsAsync(BggJobRun.Finished(added));
 		_mediator
 			.Setup(m => m.Send(It.IsAny<RunBggRemoveCommand>(), It.IsAny<CancellationToken>()))
-			.ReturnsAsync(BggJobOutcome.Finished);
+			.ReturnsAsync(BggJobRun.Finished(removed));
 
-		await new BggAddJob(_mediator.Object, _runningJobs).RunAsync(Guid.NewGuid(), null, CancellationToken.None);
-		await new BggRemoveJob(_mediator.Object, _runningJobs).RunAsync(Guid.NewGuid(), null, CancellationToken.None);
+		(await new BggAddJob(_mediator.Object, _runningJobs).RunAsync(Guid.NewGuid(), null, CancellationToken.None)).ShouldBeSameAs(added);
+		(await new BggRemoveJob(_mediator.Object, _runningJobs).RunAsync(Guid.NewGuid(), null, CancellationToken.None)).ShouldBeSameAs(removed);
 	}
+
+	private static BggWriteJobResult Result(string kind) =>
+		new(Guid.NewGuid(), kind, Guid.NewGuid(), 13, "Catan", 555, "owner", "done");
 }

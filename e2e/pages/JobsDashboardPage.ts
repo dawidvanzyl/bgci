@@ -4,6 +4,19 @@ import { jobsUrl } from '../fixtures/urls';
 
 export type JobName = 'BGG add' | 'BGG remove';
 
+/** The result of a BGG add or remove job, as the Succeeded card shows it. A property the job left out is undefined. */
+export interface BggJobResult {
+	/** The whole text of the Result block. */
+	text: string;
+	requestId?: string;
+	gameId?: string;
+	bggId?: number;
+	name?: string;
+	collectionItemId?: number;
+	account?: string;
+	outcome?: string;
+}
+
 const listTimeoutMs = 30_000;
 
 /** The Hangfire dashboard of the jobs service. Every Hangfire selector of the suite is here. */
@@ -141,6 +154,51 @@ export class JobsDashboardPage {
 	/** The state card of the job whose details are open, for one state such as `Enqueued`. */
 	stateCard(state: string): Locator {
 		return this.stateHistory.filter({ has: this.page.locator('.state-card-title', { hasText: state }) });
+	}
+
+	/** The write request id of the job whose details are open: the first argument of `RunAsync` in the job's call. */
+	async jobRequestId(): Promise<string> {
+		const call = (await this.page.locator('.job-snippet-code').textContent()) ?? '';
+		const match = /RunAsync\([^,]*?([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/i.exec(call);
+		if (!match) {
+			throw new Error(`The job call shows no request id: ${call}`);
+		}
+		return match[1];
+	}
+
+	/** The Result block of the Succeeded card of the job whose details are open. */
+	get resultBlock(): Locator {
+		return this.stateCard('Succeeded').locator('dt:text-is("Result:") + dd');
+	}
+
+	/** Waits for the Result block and reads its JSON. The property names are matched without regard to case. */
+	async jobResult(): Promise<BggJobResult> {
+		await expect(this.resultBlock, 'The Succeeded card shows a Result block').toBeVisible();
+		const text = ((await this.resultBlock.textContent()) ?? '').trim();
+		const properties = new Map(
+			Object.entries(JSON.parse(text) as Record<string, unknown>).map(([key, value]) => [key.toLowerCase(), value])
+		);
+		const read = <T>(name: string): T | undefined => properties.get(name.toLowerCase()) as T | undefined;
+		return {
+			text,
+			requestId: read<string>('RequestId'),
+			gameId: read<string>('GameId'),
+			bggId: read<number>('BggId'),
+			name: read<string>('Name'),
+			collectionItemId: read<number>('CollectionItemId'),
+			account: read<string>('Account'),
+			outcome: read<string>('Outcome'),
+		};
+	}
+
+	/** The exception message of each Failed card of the job whose details are open, in the order the page shows them. */
+	get failureMessages(): Locator {
+		return this.stateCard('Failed').locator('.state-card-body > p.text-muted');
+	}
+
+	/** The state cards whose reason is a retry of Hangfire. Hangfire cuts the error text in that reason. */
+	get retryCards(): Locator {
+		return this.stateHistory.filter({ has: this.page.locator('.state-card-text', { hasText: /^\s*Retry attempt/ }) });
 	}
 
 	async requeue(): Promise<void> {
