@@ -6,7 +6,7 @@ using System.Text.Json;
 
 namespace Jobs.Application.Commands;
 
-public class RunBggLiveTestCommandHandler : IRequestHandler<RunBggLiveTestCommand>
+public class RunBggLiveTestCommandHandler : IRequestHandler<RunBggLiveTestCommand, BggLiveTestResult>
 {
 	public const string JobType = "BGG live test";
 
@@ -25,6 +25,7 @@ public class RunBggLiveTestCommandHandler : IRequestHandler<RunBggLiveTestComman
 	private readonly IBggTestAccount _account;
 	private readonly ILiveWritableGames _games;
 	private readonly IBggLiveTestLog _log;
+	private readonly IBggSecretRedactor _redactor;
 	private readonly TimeProvider _timeProvider;
 
 	public RunBggLiveTestCommandHandler(
@@ -34,6 +35,7 @@ public class RunBggLiveTestCommandHandler : IRequestHandler<RunBggLiveTestComman
 		IBggTestAccount account,
 		ILiveWritableGames games,
 		IBggLiveTestLog log,
+		IBggSecretRedactor redactor,
 		TimeProvider timeProvider)
 	{
 		_queue = queue;
@@ -42,10 +44,11 @@ public class RunBggLiveTestCommandHandler : IRequestHandler<RunBggLiveTestComman
 		_account = account;
 		_games = games;
 		_log = log;
+		_redactor = redactor;
 		_timeProvider = timeProvider;
 	}
 
-	public async Task Handle(RunBggLiveTestCommand command, CancellationToken cancellationToken)
+	public async Task<BggLiveTestResult> Handle(RunBggLiveTestCommand command, CancellationToken cancellationToken)
 	{
 		var startedAt = _timeProvider.GetUtcNow();
 		var run = new BggLiveTestRun();
@@ -57,7 +60,7 @@ public class RunBggLiveTestCommandHandler : IRequestHandler<RunBggLiveTestComman
 			await CleanUpAfterAsync(run, game, cancellationToken);
 		}
 
-		await FinishAsync(run, startedAt, cancellationToken);
+		return await FinishAsync(run, game, startedAt, cancellationToken);
 	}
 
 	private LiveTestGame? CheckGuards(BggLiveTestRun run)
@@ -111,6 +114,7 @@ public class RunBggLiveTestCommandHandler : IRequestHandler<RunBggLiveTestComman
 		var added = await WaitForSentAsync(run, addRequestId, cancellationToken);
 		var collectionItemId = added.CollectionItemId
 			?? throw Fail(BggLiveTestSteps.Add, BggLiveTestFailureKind.WriteRefused, "The add request finished without a collection item id.");
+		run.AddedCollectionItemId = collectionItemId;
 
 		if (!await WaitUntilAsync(listed => listed.Contains(collectionItemId), cancellationToken))
 			throw Fail(BggLiveTestSteps.Lookup, BggLiveTestFailureKind.LookupFailed, $"{game.Name} was not listed after the add.");
@@ -245,16 +249,34 @@ public class RunBggLiveTestCommandHandler : IRequestHandler<RunBggLiveTestComman
 		return false;
 	}
 
-	private async Task FinishAsync(BggLiveTestRun run, DateTimeOffset startedAt, CancellationToken cancellationToken)
+	private async Task<BggLiveTestResult> FinishAsync(BggLiveTestRun run, LiveTestGame? game, DateTimeOffset startedAt, CancellationToken cancellationToken)
 	{
-		var message = run.Message is { } failure ? _account.Redact(failure) : null;
+		var message = run.Message is { } failure ? _redactor.Redact(failure) : null;
 		var payload = JsonSerializer.Serialize(new { runId = run.Id, bggId = _bggId, requestIds = run.RequestIds });
 		await _log.RecordAsync(
 			new BggLiveTestRecord(JobType, _testAccount, payload, message is null ? "passed" : null, message, startedAt, _timeProvider.GetUtcNow()),
 			cancellationToken);
 
-		if (message is not null)
-			throw new BggLiveTestFailedException(message);
+		return run.Failed
+			? throw new BggLiveTestFailedException(_redactor.Redact($"{DescribeRun(run)}: {run.Message}"))
+			: new BggLiveTestResult(run.Id, _bggId, game!.Name, run.AddedCollectionItemId!.Value, run.Removed.ToList(), run.RequestIds.ToList());
+	}
+
+	private static string DescribeRun(BggLiveTestRun run)
+	{
+		var parts = new List<string> { $"Run {run.Id}", $"BGG id {_bggId}" };
+		if (run.Failures.Count > 0)
+			parts.Add($"step {run.Failures[0].Step}");
+
+		if (run.RequestIds.Count > 0)
+			parts.Add($"write requests {string.Join(", ", run.RequestIds)}");
+
+		long[] added = run.AddedCollectionItemId is { } addedId ? [addedId] : [];
+		var collectionItemIds = added.Union(run.Removed).ToList();
+		if (collectionItemIds.Count > 0)
+			parts.Add($"collection items {string.Join(", ", collectionItemIds)}");
+
+		return string.Join(", ", parts);
 	}
 
 	private static BggLiveTestStepFailedException Fail(string step, BggLiveTestFailureKind kind, string detail) =>

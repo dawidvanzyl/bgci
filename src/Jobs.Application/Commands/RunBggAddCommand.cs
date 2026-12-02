@@ -3,4 +3,4 @@ using MediatR;
 
 namespace Jobs.Application.Commands;
 
-public record RunBggAddCommand(Guid RequestId, int RetryCount) : IRequest<BggJobOutcome>;
+public record RunBggAddCommand(Guid RequestId, int RetryCount) : IRequest<BggJobRun>;
