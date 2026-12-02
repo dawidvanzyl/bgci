@@ -390,15 +390,14 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 			}
 		}
 
-		foreach (var secret in secrets.OrderByDescending(s => s.Length))
-		{
-			text = text.Replace(secret, Redacted, StringComparison.Ordinal);
-		}
-
 		// BGG usernames are not case-sensitive, so an echoed username can differ in case
-		foreach (var username in WithTrimmed(_settings.Username).OrderByDescending(s => s.Length))
+		var masked = secrets.Select(value => (Value: value, Comparison: StringComparison.Ordinal))
+			.Concat(WithTrimmed(_settings.Username).Select(value => (Value: value, Comparison: StringComparison.OrdinalIgnoreCase)));
+
+		// Longest first, so a value that holds a shorter one is masked whole
+		foreach (var (value, comparison) in masked.OrderByDescending(m => m.Value.Length))
 		{
-			text = text.Replace(username, Redacted, StringComparison.OrdinalIgnoreCase);
+			text = text.Replace(value, Redacted, comparison);
 		}
 
 		return text;

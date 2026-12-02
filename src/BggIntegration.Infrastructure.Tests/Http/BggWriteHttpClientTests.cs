@@ -413,6 +413,24 @@ public sealed class BggWriteHttpClientTests
 		}
 	}
 
+	[Fact]
+	[Trait("AC", "136UC11")]
+	public async Task Failure_UsernameHoldsThePassword_MasksTheUsernameWhole()
+	{
+		var username = $"meeple-{_password}-fan";
+		var client = new BggWriteHttpClient(
+			new HttpClient(_handler) { BaseAddress = new Uri("http://bgg.test/") },
+			new BggSession(),
+			Options.Create(new BggSettings { Username = username, Password = _password, BearerToken = _bearerToken }),
+			_time,
+			_logger);
+		_handler.Script("lookup", Json(HttpStatusCode.InternalServerError, username));
+
+		var exception = await Should.ThrowAsync<BggWriteException>(() => client.FindCollectionItemIdAsync(13, Token));
+
+		exception.Message.ShouldEndWith(": ***");
+	}
+
 	private static void AssertHoldsNoSecret(string text, string[] secrets)
 	{
 		foreach (var secret in secrets)
