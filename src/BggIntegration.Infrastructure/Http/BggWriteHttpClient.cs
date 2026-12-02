@@ -375,10 +375,8 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 	private string Redact(string text, string? cookie)
 	{
 		var secrets = new List<string>();
-		if (!string.IsNullOrEmpty(_settings.Password))
-		{
-			secrets.Add(_settings.Password);
-		}
+		secrets.AddRange(WithTrimmed(_settings.Password));
+		secrets.AddRange(WithTrimmed(_settings.BearerToken));
 
 		if (cookie is not null)
 		{
@@ -397,8 +395,17 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 			text = text.Replace(secret, Redacted, StringComparison.Ordinal);
 		}
 
+		// BGG usernames are not case-sensitive, so an echoed username can differ in case
+		foreach (var username in WithTrimmed(_settings.Username).OrderByDescending(s => s.Length))
+		{
+			text = text.Replace(username, Redacted, StringComparison.OrdinalIgnoreCase);
+		}
+
 		return text;
 	}
+
+	private static IEnumerable<string> WithTrimmed(string value) =>
+		new[] { value, value.Trim() }.Where(form => form.Length > 0);
 
 	private sealed record StepResult(HttpStatusCode Status, string Body, IReadOnlyList<string> SetCookies);
 }
