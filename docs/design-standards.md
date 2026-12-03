@@ -2,7 +2,7 @@
 
 The visual and wording rules for the bgci frontend. This document describes the existing
 UI (`frontend/public/style.css` and `frontend/index.html`) and turns it into rules. A
-mockup in `.design/` follows this document. Where a mockup and this document disagree, the
+mockup follows this document. Where a mockup and this document disagree, the
 mockup governs that screen, and this document is updated afterwards.
 
 > Code rules: `coding-standards-frontend.md`. Workflow rules: `coding-standards.md`.
@@ -15,11 +15,10 @@ A dark, compact, card-based interface for a personal board game collection. The 
 colour is blue. Surfaces are layered dark greys. Corners are rounded. There is one theme.
 
 The app is named `Box Dragon`. The logo appears in the header, left of the name, and as the
-browser tab icon. The source is `.design/box_dragon_logo.png`. The header logo is decorative
-(`alt=""`). The site serves derived copies from `frontend/public/`: an 80px header copy
-(`box-dragon-logo.png`) and 32px and 16px tab icons (`favicon-32.png`, `favicon-16.png`).
-The copies are resized only, and the transparent background stays. `.design/` is not
-committed, so the copies are the only committed form.
+browser tab icon. The header logo is decorative (`alt=""`). The site serves the logo from
+`frontend/public/`: an 80px header copy (`box-dragon-logo.png`) and 32px and 16px tab icons
+(`favicon-32.png`, `favicon-16.png`). The copies are resized only, and the transparent
+background stays.
 
 ## 2. Colours
 
@@ -118,8 +117,7 @@ Rules:
 ### 6.7 BGG status and inline warning
 
 The BGG badge shows the status of the BGG write for a game or expansion that came from BGG. A
-game or expansion added by hand has no BGG badge and no status. Mockup:
-`.design/bgg_write_status_02/Main.dc.html`.
+game or expansion added by hand has no BGG badge and no status.
 
 - The status mark sits inside the BGG badge, after the logo. `sent` has no mark. `pending`
   shows the glyph `…` and the word `Pending` in the colours of a plain badge. `failed` shows
@@ -143,8 +141,6 @@ game or expansion added by hand has no BGG badge and no status. Mockup:
   Known BGG expansions row, or the BGG search row. It has no close button and leaves after
   5 seconds. The BGG search row shows every error in this box, in place of the browser alert.
   Other errors on the modal and on the Known BGG expansions row keep the plain inline error.
-  Mockup: `.design/bgg_remove_not_finished_03/bgg_remove_not_finished.html`.
-
 ## 7. Wording
 
 - Use sentence case for labels and messages. Use Title Case only for the app title.
