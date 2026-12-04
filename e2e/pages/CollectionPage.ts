@@ -69,6 +69,8 @@ export class CollectionPage {
 	readonly cards: Locator;
 	readonly cardTitles: Locator;
 	readonly infoPanel: Locator;
+	/** The title, rating and badges above the tabs of the Info dialog. */
+	readonly infoHero: Locator;
 	readonly expansionsTab: Locator;
 	readonly bggResults: Locator;
 	readonly knownExpansionOptions: Locator;
@@ -99,6 +101,7 @@ export class CollectionPage {
 		this.cards = page.locator('.game-card');
 		this.cardTitles = page.locator('.game-card-title');
 		this.infoPanel = page.locator('#game-info-panel');
+		this.infoHero = page.locator('#modal-info-hero');
 		this.expansionsTab = page.locator('#expansions-tab-content');
 		this.bggResults = page.locator('#bgg-search-results');
 		this.knownExpansionOptions = page.locator('.exp-known-select option:not([value=""])');
@@ -160,6 +163,11 @@ export class CollectionPage {
 	/** Chooses a view mode through its button. */
 	async setView(mode: ViewMode): Promise<void> {
 		await this.page.getByRole('button', { name: mode, exact: true }).click();
+	}
+
+	/** The rating on the owned expansion row. */
+	ownedExpansionRating(name: string): Locator {
+		return this.ownedExpansionRow(name).locator('.badge-rating');
 	}
 
 	/** The BGG badge on the owned expansion row. */
