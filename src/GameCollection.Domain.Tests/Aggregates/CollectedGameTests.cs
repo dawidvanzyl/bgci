@@ -1,6 +1,7 @@
 using GameCollection.Domain.Aggregates;
 using GameCollection.Domain.Events;
 using GameCollection.Domain.ValueObjects;
+using GameCollection.Testing.Factories;
 using Shouldly;
 using Xunit;
 
@@ -105,5 +106,28 @@ public sealed class CollectedGameTests
 	public void MarkBggFailed_ManualGame_Throws()
 	{
 		Should.Throw<InvalidOperationException>(() => CollectedGame.Create(new GameName("Catan")).MarkBggFailed());
+	}
+
+	[Fact]
+	[Trait("AC", "144UC3")]
+	public void TakeMetricSnapshot_GameFromBgg_HoldsTheFourValuesAndTheGivenTime()
+	{
+		var game = CollectedGameFactory.CreateStoredBgg(ratingCount: 52900, rank: 512);
+		var takenAt = new DateTime(2026, 12, 3, 4, 30, 0, DateTimeKind.Utc);
+
+		var snapshot = game.TakeMetricSnapshot(takenAt);
+
+		snapshot.GameId.ShouldBe(game.Id);
+		snapshot.TakenAt.ShouldBe(takenAt);
+		snapshot.Metrics.ShouldBe(new BggMetrics(new BggRating(7.1m), new BggWeight(2.3m), new BggRatingCount(52900), new BggRank(512)));
+	}
+
+	[Fact]
+	[Trait("AC", "144UC3")]
+	public void TakeMetricSnapshot_ManualGame_Throws()
+	{
+		var game = CollectedGameFactory.CreateManual();
+
+		Should.Throw<InvalidOperationException>(() => game.TakeMetricSnapshot(DateTime.UtcNow));
 	}
 }
