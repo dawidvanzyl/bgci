@@ -68,7 +68,8 @@ export class JobsDashboardPage {
 		await checkbox.check();
 		const triggered = this.page.waitForResponse((response) => response.url().includes('/recurring/trigger'));
 		const reloaded = this.page.waitForEvent('load');
-		await this.page.getByRole('button', { name: /^\s*Trigger now/ }).click();
+		// The name of the button also holds the character of its icon, so the match is not anchored.
+		await this.page.getByRole('button', { name: /Trigger now/ }).click();
 		await triggered;
 		// Hangfire reloads the page after the trigger. The wait stops that reload from cutting off the next step.
 		await reloaded;
@@ -228,7 +229,12 @@ export class JobsDashboardPage {
 	}
 
 	async requeue(): Promise<void> {
+		const requeued = this.page.waitForResponse((response) => response.url().includes('/jobs/actions/requeue/'));
+		const reloaded = this.page.waitForEvent('load');
 		await this.page.getByRole('button', { name: /^\s*Requeue/ }).click();
+		await requeued;
+		// Hangfire reloads the details page after the requeue. The wait stops that reload from cutting off the next step.
+		await reloaded;
 	}
 
 	/** Deletes the job whose details are open and accepts the confirmation. */
