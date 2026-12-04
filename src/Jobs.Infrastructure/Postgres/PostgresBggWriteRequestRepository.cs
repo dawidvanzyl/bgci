@@ -1,3 +1,6 @@
+using BggIntegration.Application.Abstractions;
+using BggIntegration.Application.Commands;
+using BggIntegration.Application.Models;
 using Dapper;
 using Jobs.Application.Abstractions;
 using Jobs.Application.LiveTest;
@@ -5,11 +8,14 @@ using Jobs.Application.Models;
 using Jobs.Infrastructure.Models;
 using Npgsql;
 using System.Data;
+using System.Text.Json;
 
 namespace Jobs.Infrastructure.Postgres;
 
-public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestRepository, IBggLiveTestLog, IBggWriteRequestReset
+public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestRepository, IBggLiveTestLog, IBggSyncRunLog, IBggWriteRequestReset
 {
+	private static readonly JsonSerializerOptions _payloadOptions = new(JsonSerializerDefaults.Web);
+
 	private readonly string _connectionString;
 
 	public PostgresBggWriteRequestRepository(string connectionString)
@@ -171,6 +177,31 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 		await connection.ExecuteAsync(Call("record_bgg_live_test_run", parameters, cancellationToken));
 	}
 
+	public async Task RecordAsync(BggSyncRunRecord record, CancellationToken cancellationToken = default)
+	{
+		await using var connection = new NpgsqlConnection(_connectionString);
+		var payload = new BggSyncRunPayload(ToText(record.Trigger), record.Added, record.Removed, record.FailedBggIds);
+		var parameters = new DynamicParameters();
+		parameters.Add("p_job_type", record.JobType);
+		parameters.Add("p_account", record.Account);
+		parameters.Add("p_payload", JsonSerializer.Serialize(payload, _payloadOptions));
+		parameters.Add("p_result", ToText(record.Result));
+		parameters.Add("p_error", record.Error);
+		parameters.Add("p_started_at", record.StartedAt);
+		parameters.Add("p_ended_at", record.EndedAt);
+		await connection.ExecuteAsync(Call("record_bgg_sync_run", parameters, cancellationToken));
+	}
+
+	public async Task<BggSyncRunRecord?> GetLatestAsync(CancellationToken cancellationToken = default)
+	{
+		await using var connection = new NpgsqlConnection(_connectionString);
+		var parameters = new DynamicParameters();
+		parameters.Add("p_job_type", RunBggSyncCommandHandler.JobType);
+		var row = await connection.QuerySingleOrDefaultAsync<BggSyncRunRow>(
+			Call("get_latest_bgg_sync_run", parameters, cancellationToken));
+		return row is null ? null : MapToModel(row);
+	}
+
 	public async Task ResetAsync(CancellationToken cancellationToken = default)
 	{
 		await using var connection = new NpgsqlConnection(_connectionString);
@@ -195,6 +226,49 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 		BggWriteRequestStatus.Cancelled => "cancelled",
 		_ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
 	};
+
+	private static string ToText(BggSyncTrigger trigger) => trigger switch
+	{
+		BggSyncTrigger.Manual => "manual",
+		BggSyncTrigger.Scheduled => "scheduled",
+		_ => throw new ArgumentOutOfRangeException(nameof(trigger), trigger, null)
+	};
+
+	private static string ToText(BggSyncRunResult result) => result switch
+	{
+		BggSyncRunResult.Succeeded => "succeeded",
+		BggSyncRunResult.Failed => "failed",
+		BggSyncRunResult.Stopped => "stopped",
+		_ => throw new ArgumentOutOfRangeException(nameof(result), result, null)
+	};
+
+	private static BggSyncRunRecord MapToModel(BggSyncRunRow row)
+	{
+		var payload = JsonSerializer.Deserialize<BggSyncRunPayload>(row.Payload, _payloadOptions)
+			?? throw new InvalidOperationException("A BGG sync run has an empty payload.");
+		return new BggSyncRunRecord(
+			RunBggSyncCommandHandler.JobType,
+			RunBggSyncCommandHandler.Account,
+			payload.Trigger switch
+			{
+				"manual" => BggSyncTrigger.Manual,
+				"scheduled" => BggSyncTrigger.Scheduled,
+				_ => throw new InvalidOperationException($"Unknown BGG sync trigger '{payload.Trigger}'.")
+			},
+			payload.Added,
+			payload.Removed,
+			payload.FailedBggIds,
+			row.Result switch
+			{
+				"succeeded" => BggSyncRunResult.Succeeded,
+				"failed" => BggSyncRunResult.Failed,
+				"stopped" => BggSyncRunResult.Stopped,
+				_ => throw new InvalidOperationException($"Unknown BGG sync result '{row.Result}'.")
+			},
+			row.Error,
+			new DateTimeOffset(DateTime.SpecifyKind(row.StartedAt, DateTimeKind.Utc)),
+			new DateTimeOffset(DateTime.SpecifyKind(row.EndedAt, DateTimeKind.Utc)));
+	}
 
 	private static BggWriteRequest MapToModel(BggWriteRequestRow row) =>
 		new(

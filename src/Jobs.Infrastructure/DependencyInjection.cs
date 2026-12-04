@@ -1,3 +1,4 @@
+using BggIntegration.Application.Abstractions;
 using GameCollection.Application.Abstractions;
 using Hangfire;
 using Hangfire.PostgreSql;
@@ -35,6 +36,9 @@ public static class DependencyInjection
 		services.AddScoped(_ => new PostgresBggWriteRequestRepository(connectionString));
 		services.AddScoped<IBggWriteRequestRepository>(provider => provider.GetRequiredService<PostgresBggWriteRequestRepository>());
 		services.AddScoped<IBggLiveTestLog>(provider => provider.GetRequiredService<PostgresBggWriteRequestRepository>());
+		services.AddScoped<IBggSyncRunLog>(provider => provider.GetRequiredService<PostgresBggWriteRequestRepository>());
+		services.AddScoped<IBggSyncQueue, HangfireBggSyncQueue>();
+		services.AddScoped<IBggSyncJobStates, HangfireBggSyncJobStates>();
 		services.AddScoped<IBggTestWriteQueue, HangfireBggTestWriteQueue>();
 		services.AddScoped<IBggWriteRequestReset>(provider => provider.GetRequiredService<PostgresBggWriteRequestRepository>());
 		services.AddScoped<IBggWriteQueue, HangfireBggWriteQueue>();
