@@ -1,3 +1,4 @@
+using BggIntegration.Application.Models;
 using GameCollection.Testing.Postgres;
 using Jobs.Application.Models;
 using Shouldly;
@@ -16,6 +17,62 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 	{
 		_postgres = postgres;
 	}
+
+	[Fact]
+	[Trait("AC", "141UC6")]
+	public async Task RecordAsync_SyncRun_WritesOneLogRowWithoutARequest()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var run = SyncRun(BggSyncRunResult.Stopped, "BGG was unavailable: No answer from BGG.");
+
+		await database.Repository.RecordAsync(run, TestContext.Current.CancellationToken);
+
+		var row = (await database.LogAsync()).ShouldHaveSingleItem();
+		row.RequestId.ShouldBeNull();
+		row.JobType.ShouldBe("BGG sync");
+		row.Account.ShouldBe("owner");
+		row.Result.ShouldBe("stopped");
+		row.Error.ShouldBe(run.Error);
+		row.Attempts.ShouldBe(1);
+		row.StartedAt.ShouldBe(run.StartedAt.UtcDateTime);
+		row.EndedAt.ShouldBe(run.EndedAt.UtcDateTime);
+		using var payload = JsonDocument.Parse(row.Payload);
+		payload.RootElement.GetProperty("trigger").GetString().ShouldBe("scheduled");
+		payload.RootElement.GetProperty("added").GetInt32().ShouldBe(2);
+		payload.RootElement.GetProperty("removed").GetInt32().ShouldBe(1);
+		payload.RootElement.GetProperty("failedBggIds").EnumerateArray().Select(id => id.GetInt32()).ShouldBe([13, 3179]);
+	}
+
+	[Fact]
+	[Trait("AC", "141UC7")]
+	public async Task GetLatestAsync_SeveralRows_ReturnsTheNewestSyncRun()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		await database.Repository.RecordAsync(SyncRun(BggSyncRunResult.Failed, "older"), TestContext.Current.CancellationToken);
+		var newest = SyncRun(BggSyncRunResult.Succeeded, null);
+		await database.Repository.RecordAsync(newest, TestContext.Current.CancellationToken);
+		await database.Repository.RecordAsync(
+			SyncRun(BggSyncRunResult.Failed, "other job") with { JobType = "BGG live test" },
+			TestContext.Current.CancellationToken);
+
+		var latest = await database.Repository.GetLatestAsync(TestContext.Current.CancellationToken);
+
+		latest.ShouldNotBeNull();
+		latest.FailedBggIds.ShouldBe(newest.FailedBggIds);
+		(latest with { FailedBggIds = newest.FailedBggIds }).ShouldBe(newest);
+	}
+
+	[Fact]
+	[Trait("AC", "141UC7")]
+	public async Task GetLatestAsync_NoSyncRun_ReturnsNull()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+
+		(await database.Repository.GetLatestAsync(TestContext.Current.CancellationToken)).ShouldBeNull();
+	}
+
+	private static BggSyncRunRecord SyncRun(BggSyncRunResult result, string? error) =>
+		new("BGG sync", "owner", BggSyncTrigger.Scheduled, 2, 1, [13, 3179], result, error, _createdAt, _createdAt.AddSeconds(9));
 
 	[Fact]
 	[Trait("AC", "111UC5")]

@@ -7,7 +7,8 @@ import {
 	setDeleteTargetId,
 	allGames,
 } from './state.js';
-import { loadConfig, loadGames, syncBgg } from './api.js';
+import { loadConfig, loadGames, syncBgg, fetchSyncStatus } from './api.js';
+import { syncFailureMessage, waitForSyncEnd } from './syncStatus.js';
 import { setButtonLoading, clearButtonLoading, showSyncError } from './helpers.js';
 import { applyBggAvailability } from './bgg.js';
 import { renderGames } from './render.js';
@@ -140,7 +141,10 @@ function bindEvents(config) {
 		setButtonLoading(syncBtn, 'Syncing\u2026');
 		try {
 			await syncBgg();
+			const status = await waitForSyncEnd(fetchSyncStatus);
 			await loadGames(refreshGames);
+			const message = syncFailureMessage(status);
+			if (message) showSyncError(message);
 		} catch (err) {
 			showSyncError(err.message || 'Sync failed.');
 		} finally {

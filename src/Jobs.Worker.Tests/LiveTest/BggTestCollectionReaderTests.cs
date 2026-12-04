@@ -156,7 +156,7 @@ public sealed class BggTestCollectionReaderTests
 		accounts.Setup(a => a.Get(BggAccounts.Test))
 			.Returns(new BggAccountClient(Mock.Of<IBggWriteClient>(), new BggSettings { Username = "tester", BearerToken = "token" }));
 
-		return new BggTestCollectionReader(factory.Object, accounts.Object, _time);
+		return new BggTestCollectionReader(factory.Object, accounts.Object, _time, new BggCallLock());
 	}
 
 	private sealed class StubHandler(BggTestCollectionReaderTests owner) : HttpMessageHandler

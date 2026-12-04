@@ -1,7 +1,11 @@
+using BggIntegration.Application.Abstractions;
+using BggIntegration.Application.Models;
 using BggIntegration.Domain.Interfaces;
+using BggIntegration.Domain.Models;
 using GameCollection.Application.DTOs;
 using GameCollection.Application.Queries;
 using MediatR;
+using Microsoft.Extensions.Time.Testing;
 using Moq;
 
 namespace BggIntegration.Testing;
@@ -24,14 +28,73 @@ public sealed class BggIntegrationTestContext
 
 	public IServiceProvider ServiceProvider { get; }
 
+	public FakeTimeProvider Time { get; } = new();
+
+	/// <summary>The configured BGG username. Set it before you resolve the system under test.</summary>
+	public string BggUsername { get; set; } = "owner";
+
 	public sealed class ClientMocks
 	{
 		public Mock<IBggClient> BggClientMock { get; } = new();
+
+		public void HasCollection(params BggCollectionItem[] items)
+		{
+			BggClientMock
+				.Setup(c => c.GetCollectionAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+				.ReturnsAsync(items);
+		}
+
+		public void HasExpansionCollection(params BggCollectionItem[] items)
+		{
+			BggClientMock
+				.Setup(c => c.GetExpansionCollectionAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+				.ReturnsAsync(items);
+		}
+
+		public void HasGameDetails(params BggGameDetails[] details)
+		{
+			foreach (var game in details)
+			{
+				BggClientMock
+					.Setup(c => c.GetGameDetailsAsync(game.BggId, It.IsAny<CancellationToken>()))
+					.ReturnsAsync(game);
+			}
+		}
 	}
 
 	public sealed class ServiceMocks
 	{
 		public Mock<IMediator> MediatorMock { get; } = new();
+
+		public Mock<IBggSyncQueue> SyncQueueMock { get; } = new();
+
+		public Mock<IBggSyncJobStates> SyncJobStatesMock { get; } = new();
+
+		public Mock<IBggSyncRunLog> SyncRunLogMock { get; } = new();
+
+		public List<BggSyncRunRecord> CaptureSyncRuns()
+		{
+			var runs = new List<BggSyncRunRecord>();
+			SyncRunLogMock
+				.Setup(l => l.RecordAsync(It.IsAny<BggSyncRunRecord>(), It.IsAny<CancellationToken>()))
+				.Callback<BggSyncRunRecord, CancellationToken>((run, _) => runs.Add(run))
+				.Returns(Task.CompletedTask);
+			return runs;
+		}
+
+		public void HasActiveSyncJob(BggSyncActiveJob job)
+		{
+			SyncJobStatesMock
+				.Setup(s => s.GetActiveAsync(It.IsAny<CancellationToken>()))
+				.ReturnsAsync(job);
+		}
+
+		public void HasLatestSyncRun(BggSyncRunRecord run)
+		{
+			SyncRunLogMock
+				.Setup(l => l.GetLatestAsync(It.IsAny<CancellationToken>()))
+				.ReturnsAsync(run);
+		}
 
 		public void HasLocalGames(params CollectedGameDto[] games)
 		{

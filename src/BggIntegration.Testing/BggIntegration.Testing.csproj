@@ -3,4 +3,7 @@
 		<ProjectReference Include="..\BggIntegration.Application\BggIntegration.Application.csproj" />
 		<ProjectReference Include="..\BggIntegration.Domain\BggIntegration.Domain.csproj" />
 	</ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.4.0" />
+	</ItemGroup>
 </Project>

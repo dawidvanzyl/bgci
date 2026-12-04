@@ -21,6 +21,12 @@ export interface BggAttempt {
 	endedAt: number | null;
 }
 
+/** One full read of the collection, not the item lookup. The time is in the clock of the attempts. */
+export interface BggCollectionRead {
+	subtype: 'boardgame' | 'boardgameexpansion';
+	at: number;
+}
+
 export interface BggReport {
 	attempts: BggAttempt[];
 	maxConcurrentWrites: number;
@@ -28,6 +34,8 @@ export interface BggReport {
 	acceptedLogins: number;
 	rejectedLogins: number;
 	rejectedWrites: number;
+	/** Every full collection read that mock BGG answered, in order. */
+	collectionReads: BggCollectionRead[];
 }
 
 export interface MockCollectionItem {
