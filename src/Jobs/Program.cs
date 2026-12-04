@@ -29,5 +29,6 @@ app.UseQaResetControl();
 app.UseJobsDashboard();
 app.UseBggLiveTestSchedule();
 app.UseBggSyncSchedule();
+app.UseBggRefreshSchedule();
 
 app.Run();

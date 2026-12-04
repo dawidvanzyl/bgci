@@ -26,6 +26,8 @@ public static class DependencyInjection
 	private const string _defaultLiveTestSchedule = "0 3 * * *";
 	private const string _syncJobId = "bgg-sync";
 	private const string _defaultSyncSchedule = "0 4 * * *";
+	private const string _refreshJobId = "bgg-refresh";
+	private const string _defaultRefreshSchedule = "30 4 * * *";
 
 	public static IServiceCollection AddJobsWorker(
 		this IServiceCollection services,
@@ -59,6 +61,7 @@ public static class DependencyInjection
 		services.AddSingleton<IRunningJobs, RunningJobs>();
 		services.AddSingleton<IBggCallLock, BggCallLock>();
 		services.AddScoped<IBggSyncJob, BggSyncJob>();
+		services.AddScoped<IBggRefreshJob, BggRefreshJob>();
 		services.AddScoped<IBggAddJob, BggAddJob>();
 		services.AddScoped<IBggRemoveJob, BggRemoveJob>();
 		services.AddScoped<IJobsReset, JobsReset>();
@@ -136,6 +139,27 @@ public static class DependencyInjection
 			_syncJobId,
 			BggQueue.Name,
 			job => job.RunAsync(BggSyncTrigger.Scheduled, null, CancellationToken.None),
+			cron,
+			new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc, MisfireHandling = MisfireHandlingMode.Relaxed });
+		return app;
+	}
+
+	public static IApplicationBuilder UseBggRefreshSchedule(this IApplicationBuilder app)
+	{
+		var configuration = app.ApplicationServices.GetRequiredService<IConfiguration>();
+		var recurringJobs = app.ApplicationServices.GetRequiredService<IRecurringJobManager>();
+		if (string.IsNullOrWhiteSpace(configuration["Bgg:BearerToken"]))
+		{
+			recurringJobs.RemoveIfExists(_refreshJobId);
+			return app;
+		}
+
+		var schedule = configuration["Refresh:Schedule"];
+		var cron = string.IsNullOrWhiteSpace(schedule) ? _defaultRefreshSchedule : schedule.Trim();
+		recurringJobs.AddOrUpdate<IBggRefreshJob>(
+			_refreshJobId,
+			BggQueue.Name,
+			job => job.RunAsync(null, CancellationToken.None),
 			cron,
 			new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc, MisfireHandling = MisfireHandlingMode.Relaxed });
 		return app;

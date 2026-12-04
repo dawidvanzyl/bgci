@@ -37,6 +37,7 @@ public static class DependencyInjection
 		services.AddScoped<IBggWriteRequestRepository>(provider => provider.GetRequiredService<PostgresBggWriteRequestRepository>());
 		services.AddScoped<IBggLiveTestLog>(provider => provider.GetRequiredService<PostgresBggWriteRequestRepository>());
 		services.AddScoped<IBggSyncRunLog>(provider => provider.GetRequiredService<PostgresBggWriteRequestRepository>());
+		services.AddScoped<IBggRefreshRunLog>(provider => provider.GetRequiredService<PostgresBggWriteRequestRepository>());
 		services.AddScoped<IBggSyncQueue, HangfireBggSyncQueue>();
 		services.AddScoped<IBggSyncJobStates, HangfireBggSyncJobStates>();
 		services.AddScoped<IBggTestWriteQueue, HangfireBggTestWriteQueue>();
