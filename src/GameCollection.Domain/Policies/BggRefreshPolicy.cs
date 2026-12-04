@@ -3,9 +3,6 @@ using GameCollection.Domain.ValueObjects;
 
 namespace GameCollection.Domain.Policies;
 
-/// <summary>
-/// Decides which stored BGG games a refresh reads, and in what order.
-/// </summary>
 public static class BggRefreshPolicy
 {
 	public const int RecentYears = 2;

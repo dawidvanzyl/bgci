@@ -185,7 +185,6 @@ public class RunBggRefreshCommandHandler : IRequestHandler<RunBggRefreshCommand>
 
 		public IReadOnlyList<int> FailedBggIds => _failedBggIds;
 
-		/// <summary>Lists a BGG id once. Returns <c>false</c> when the run already lists it.</summary>
 		public bool AddFailed(int bggId)
 		{
 			if (_failedBggIds.Contains(bggId))

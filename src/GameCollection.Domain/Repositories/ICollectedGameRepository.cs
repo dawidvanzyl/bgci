@@ -17,7 +17,6 @@ public interface ICollectedGameRepository
 
 	Task UpdateBggStatusAsync(CollectedGame game, CancellationToken cancellationToken = default);
 
-	/// <summary>Writes the values that a BGG refresh changes, and the refresh times, of one game.</summary>
 	Task UpdateRefreshedAsync(CollectedGame game, CancellationToken cancellationToken = default);
 
 	/// <summary>Moves only the last-refresh time of the given games.</summary>
