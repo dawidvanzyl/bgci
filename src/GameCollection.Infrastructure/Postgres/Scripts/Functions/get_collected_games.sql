@@ -27,6 +27,8 @@ RETURNS TABLE (
 	bgg_status text,
 	added_at timestamptz,
 	updated_at timestamptz,
+	last_refreshed_at timestamptz,
+	last_changed_at timestamptz,
 	expansion_count integer
 )
 LANGUAGE sql
@@ -60,6 +62,8 @@ AS $body$
 		g.bgg_status,
 		g.added_at,
 		g.updated_at,
+		g.last_refreshed_at,
+		g.last_changed_at,
 		(SELECT count(*)::integer FROM collected_games e WHERE e.parent_game_id = g.id)
 	FROM collected_games g
 	ORDER BY g.added_at DESC

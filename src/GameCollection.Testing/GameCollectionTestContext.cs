@@ -1,6 +1,7 @@
 using GameCollection.Application.Abstractions;
 using GameCollection.Domain.Aggregates;
 using GameCollection.Domain.Repositories;
+using GameCollection.Domain.ValueObjects;
 using Moq;
 
 namespace GameCollection.Testing;
@@ -26,6 +27,17 @@ public sealed class GameCollectionTestContext
 	public sealed class RepositoryMocks
 	{
 		public Mock<ICollectedGameRepository> CollectedGameRepositoryMock { get; } = new();
+
+		/// <summary>Makes the repository hold exactly <paramref name="games"/> for the reads of many games.</summary>
+		public void HasCollection(params CollectedGame[] games)
+		{
+			CollectedGameRepositoryMock
+				.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+				.ReturnsAsync(games);
+			CollectedGameRepositoryMock
+				.Setup(r => r.GetByIdsAsync(It.IsAny<IReadOnlyCollection<GameId>>(), It.IsAny<CancellationToken>()))
+				.ReturnsAsync((IReadOnlyCollection<GameId> ids, CancellationToken _) => games.Where(g => ids.Contains(g.Id)).ToList());
+		}
 
 		/// <summary>Makes the repository return <paramref name="game"/> when asked for its id.</summary>
 		public void HasStored(CollectedGame game)

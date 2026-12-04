@@ -30,4 +30,6 @@ internal class GameRow
 	public int ExpansionCount { get; set; }
 	public DateTime AddedAt { get; set; }
 	public DateTime UpdatedAt { get; set; }
+	public DateTime? LastRefreshedAt { get; set; }
+	public DateTime? LastChangedAt { get; set; }
 }

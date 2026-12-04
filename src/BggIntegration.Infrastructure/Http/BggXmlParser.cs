@@ -29,11 +29,28 @@ public static class BggXmlParser
 	public static BggGameDetails? ParseGameDetails(XDocument doc, int bggId)
 	{
 		var item = doc.Descendants("item").FirstOrDefault();
-		if (item is null)
+		return item is null ? null : ParseItem(item, bggId);
+	}
+
+	/// <summary>
+	/// Parses a <c>thing</c> XML response with several items. An item without a usable id is skipped.
+	/// </summary>
+	public static IReadOnlyDictionary<int, BggGameDetails> ParseGameDetailsBatch(XDocument doc)
+	{
+		var details = new Dictionary<int, BggGameDetails>();
+		foreach (var item in doc.Root?.Elements("item") ?? [])
 		{
-			return null;
+			if (int.TryParse(item.Attribute("id")?.Value, out var bggId) && bggId > 0 && !details.ContainsKey(bggId))
+			{
+				details.Add(bggId, ParseItem(item, bggId));
+			}
 		}
 
+		return details;
+	}
+
+	private static BggGameDetails ParseItem(XElement item, int bggId)
+	{
 		var name = item
 			.Elements("name")
 			.FirstOrDefault(n => n.Attribute("type")?.Value == "primary")

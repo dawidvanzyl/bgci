@@ -13,6 +13,9 @@ namespace BggIntegration.Infrastructure.Http;
 
 public class BggHttpClient : IBggClient
 {
+	// BGG answers 400 for more ids in one thing call
+	private const int _maxIdsPerThingCall = 20;
+
 	private readonly HttpClient _http;
 
 	// BGG returns HTTP 202 when the request is queued — retry with exponential backoff until 200
@@ -51,6 +54,15 @@ public class BggHttpClient : IBggClient
 		var url = string.Format(BggApiEndpoints.GameDetail, bggId);
 		var xml = await FetchXmlAsync(url, cancellationToken);
 		return BggXmlParser.ParseGameDetails(xml, bggId);
+	}
+
+	public async Task<IReadOnlyDictionary<int, BggGameDetails>> GetGameDetailsBatchAsync(IReadOnlyCollection<int> bggIds, CancellationToken cancellationToken = default)
+	{
+		ArgumentOutOfRangeException.ThrowIfZero(bggIds.Count, nameof(bggIds));
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(bggIds.Count, _maxIdsPerThingCall, nameof(bggIds));
+		var url = string.Format(BggApiEndpoints.GameDetail, string.Join(',', bggIds));
+		var xml = await FetchXmlAsync(url, cancellationToken);
+		return BggXmlParser.ParseGameDetailsBatch(xml);
 	}
 
 	public async Task<IReadOnlyList<BggCollectionItem>> GetCollectionAsync(string username, CancellationToken cancellationToken = default)

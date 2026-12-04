@@ -55,10 +55,40 @@ public sealed class BggHttpClientTests
 			() => client.GetCollectionAsync("owner", TestContext.Current.CancellationToken));
 	}
 
+	[Fact]
+	[Trait("AC", "142UC7")]
+	public async Task GetGameDetailsBatchAsync_SeveralIds_AsksForThemInOneCallWithStatisticsAndNoType()
+	{
+		var handler = new FakeBggHandler();
+		handler.Script("GET /xmlapi2/thing", FakeBggHandler.Answer(HttpStatusCode.OK, """<items><item id="13"/><item id="325"/></items>"""));
+
+		var details = await CreateClient(handler).GetGameDetailsBatchAsync([13, 325], TestContext.Current.CancellationToken);
+
+		details.Keys.ShouldBe([13, 325]);
+		handler.Requests.ShouldHaveSingleItem().Query.ShouldBe("?id=13,325&stats=1");
+	}
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(21)]
+	[Trait("AC", "142UC7")]
+	public async Task GetGameDetailsBatchAsync_NoIdOrMoreThanTwenty_ThrowsWithoutACall(int count)
+	{
+		var handler = new FakeBggHandler();
+
+		await Should.ThrowAsync<ArgumentOutOfRangeException>(
+			() => CreateClient(handler).GetGameDetailsBatchAsync(Enumerable.Range(1, count).ToList(), TestContext.Current.CancellationToken));
+
+		handler.Requests.ShouldBeEmpty();
+	}
+
 	private static BggHttpClient CreateClient(Func<HttpResponseMessage> answer)
 	{
 		var handler = new FakeBggHandler();
 		handler.Script("lookup", answer);
-		return new BggHttpClient(new HttpClient(handler) { BaseAddress = new Uri("https://boardgamegeek.com/") });
+		return CreateClient(handler);
 	}
+
+	private static BggHttpClient CreateClient(FakeBggHandler handler) =>
+		new(new HttpClient(handler) { BaseAddress = new Uri("https://boardgamegeek.com/") });
 }

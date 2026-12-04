@@ -102,11 +102,21 @@ The jobs service logs in with `Bgg__Username` and `Bgg__Password`. Tests never c
   the rejected writes. `mockBgg.acceptedWrites()` returns only the accepted adds and removes, in order.
 - `report().collectionReads` lists every full collection read (not the item lookup) that mock BGG answered, with
   its `subtype` and its time `at`, in the clock of `attempts`.
+- `xmlapi2/thing` takes a comma-separated list of up to 20 ids and answers one item for each id it knows. 21 or more ids
+  answer HTTP 400. `type=boardgame` leaves out the entries with `expansionOf`, and an expansion item has
+  `type="boardgameexpansion"`. A game with a best player count has a `suggested_numplayers` poll whose `Best` winners
+  give that count.
+- A refresh run against an unavailable mock BGG takes about 14 s for each attempt in the jobs service, because the
+  BGG client retries inside the call.
 - Steer it from a spec through the `mockBgg` fixture: `setAvailable(false)`,
   `setCollection([...])`, `setLoginsRejected(true)`, `expireSessions()`, `reset()`.
   `setLoginsRejected(true)` makes every login answer 400 and every add and remove answer 401.
   `expireSessions()` makes the next add or remove with an old session answer 401, while a new login works.
   `reset()` clears both controls and every control listed below.
+  - `setGameMetrics(bggId, metrics)` replaces data-set values in every later `thing` answer. `metrics` may hold `rating`,
+    `weight`, `bestPlayerCountMin`, `bestPlayerCountMax`, `playTime`, `minPlayTime`, `maxPlayTime`, `minAge`,
+    `description`, `categories` and `mechanics`. `reset()` restores the data-set values.
+  - `omitFromThing(bggId)` leaves the id out of every later `thing` answer. `reset()` clears it.
 - It also holds, fails and records writes. A write is an add or a remove. Logins and the collection item lookup are not writes.
   - `holdWrites('all')` makes every write with a valid session wait until `releaseWrites()`. `holdWrites('next')` holds only the next one.
     `releaseWrites()` answers every held write as it would have been answered without the hold, and turns the hold off.

@@ -124,6 +124,10 @@ public class GamesController : ControllerBase
 		{
 			return NotFound();
 		}
+		catch (BggGameReadOnlyException)
+		{
+			return Conflict(new UpdateGameRefusal(UpdateGameRefusal.BggGameReadOnly));
+		}
 	}
 
 	[HttpDelete("{id:guid}")]

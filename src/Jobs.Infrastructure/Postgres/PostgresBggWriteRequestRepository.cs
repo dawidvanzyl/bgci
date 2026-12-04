@@ -12,7 +12,7 @@ using System.Text.Json;
 
 namespace Jobs.Infrastructure.Postgres;
 
-public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestRepository, IBggLiveTestLog, IBggSyncRunLog, IBggWriteRequestReset
+public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestRepository, IBggLiveTestLog, IBggSyncRunLog, IBggRefreshRunLog, IBggWriteRequestReset
 {
 	private static readonly JsonSerializerOptions _payloadOptions = new(JsonSerializerDefaults.Web);
 
@@ -181,6 +181,21 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 	{
 		await using var connection = new NpgsqlConnection(_connectionString);
 		var payload = new BggSyncRunPayload(ToText(record.Trigger), record.Added, record.Removed, record.FailedBggIds);
+		var parameters = new DynamicParameters();
+		parameters.Add("p_job_type", record.JobType);
+		parameters.Add("p_account", record.Account);
+		parameters.Add("p_payload", JsonSerializer.Serialize(payload, _payloadOptions));
+		parameters.Add("p_result", ToText(record.Result));
+		parameters.Add("p_error", record.Error);
+		parameters.Add("p_started_at", record.StartedAt);
+		parameters.Add("p_ended_at", record.EndedAt);
+		await connection.ExecuteAsync(Call("record_bgg_sync_run", parameters, cancellationToken));
+	}
+
+	public async Task RecordAsync(BggRefreshRunRecord record, CancellationToken cancellationToken = default)
+	{
+		await using var connection = new NpgsqlConnection(_connectionString);
+		var payload = new BggRefreshRunPayload(record.Refreshed, record.Changed, record.FailedBggIds.Count, record.FailedBggIds);
 		var parameters = new DynamicParameters();
 		parameters.Add("p_job_type", record.JobType);
 		parameters.Add("p_account", record.Account);

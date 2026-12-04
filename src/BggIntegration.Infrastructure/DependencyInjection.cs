@@ -1,3 +1,4 @@
+using BggIntegration.Application.Models;
 using BggIntegration.Application.Services;
 using BggIntegration.Domain.Interfaces;
 using BggIntegration.Domain.Models;
@@ -18,6 +19,7 @@ public static class DependencyInjection
 		bool runAvailabilityProbe = true)
 	{
 		services.Configure<BggSettings>(configuration.GetSection("Bgg"));
+		services.Configure<BggRefreshSettings>(configuration.GetSection("Refresh"));
 
 		var bearerToken = configuration["Bgg:BearerToken"];
 		var bggBaseAddress = ResolveBggBaseAddress(configuration["Bgg:BaseUrl"]);

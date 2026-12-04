@@ -14,7 +14,36 @@ export function searchXml(matches) {
 	return `<?xml version="1.0" encoding="utf-8"?><items total="${matches.length}">${items}</items>`;
 }
 
-export function thingXml(game, imageBaseUrl) {
+/**
+ * The suggested_numplayers poll that gives the best player count: the min and the max tie for the most Best votes.
+ * A game without a best player count has no poll.
+ */
+function bestPlayerCountPoll({ bestPlayerCountMin: min, bestPlayerCountMax: max }) {
+	if (!min) {
+		return '';
+	}
+	const winners = max && max !== min ? [min, max] : [min];
+	const highest = winners[winners.length - 1];
+	const counts = Array.from({ length: highest + 1 }, (_, index) => index + 1);
+	const results = counts
+		.map((count) => {
+			const best = winners.includes(count) ? 20 : 2;
+			return (
+				`<results numplayers="${count}"><result value="Best" numvotes="${best}"/>` +
+				`<result value="Recommended" numvotes="5"/><result value="Not Recommended" numvotes="1"/></results>`
+			);
+		})
+		.join('');
+	const totalVotes = 26 * counts.length;
+	return `<poll name="suggested_numplayers" title="User Suggested Number of Players" totalvotes="${totalVotes}">${results}</poll>`;
+}
+
+export function thingXml(games, imageBaseUrl) {
+	const items = games.map((game) => thingItemXml(game, imageBaseUrl)).join('');
+	return `<?xml version="1.0" encoding="utf-8"?><items>${items}</items>`;
+}
+
+function thingItemXml(game, imageBaseUrl) {
 	const links = [
 		...game.categories.map((c) => link('boardgamecategory', c)),
 		...game.mechanics.map((m) => link('boardgamemechanic', m)),
@@ -29,7 +58,7 @@ export function thingXml(game, imageBaseUrl) {
 	].join('');
 
 	return (
-		`<?xml version="1.0" encoding="utf-8"?><items><item type="boardgame" id="${game.id}">` +
+		`<item type="${game.type}" id="${game.id}">` +
 		`<thumbnail>${imageBaseUrl}/images/${game.id}.svg</thumbnail>` +
 		`<image>${imageBaseUrl}/images/${game.id}.svg</image>` +
 		`<name type="primary" sortindex="1" value="${escapeXml(game.name)}"/>` +
@@ -38,10 +67,11 @@ export function thingXml(game, imageBaseUrl) {
 		`<minplayers value="${game.minPlayers}"/><maxplayers value="${game.maxPlayers}"/>` +
 		`<playingtime value="${game.playTime}"/><minplaytime value="${game.minPlayTime}"/>` +
 		`<maxplaytime value="${game.maxPlayTime}"/><minage value="${game.minAge}"/>` +
+		bestPlayerCountPoll(game) +
 		links +
 		`<statistics><ratings><average value="${game.rating}"/>` +
 		`<averageweight value="${game.weight}"/></ratings></statistics>` +
-		`</item></items>`
+		`</item>`
 	);
 }
 

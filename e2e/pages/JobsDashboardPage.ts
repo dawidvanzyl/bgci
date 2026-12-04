@@ -2,7 +2,12 @@ import { type Locator, type Page } from '@playwright/test';
 import { expect } from '../fixtures/expect';
 import { jobsUrl } from '../fixtures/urls';
 
-export type JobName = 'BGG add' | 'BGG remove';
+export type JobName = 'BGG add' | 'BGG remove' | 'BGG refresh';
+
+export interface WaitOptions {
+	/** The longest wait in milliseconds. */
+	timeout?: number;
+}
 
 /** The result of a BGG add or remove job, as the Succeeded card shows it. A property the job left out is undefined. */
 export interface BggJobResult {
@@ -51,6 +56,25 @@ export class JobsDashboardPage {
 		await this.page.goto(`${jobsUrl}/jobs/failed`);
 	}
 
+	async openRecurring(): Promise<void> {
+		await this.page.goto(`${jobsUrl}/recurring`);
+	}
+
+	/** Runs the recurring job with the id at once, as the owner does with Trigger now on the Recurring Jobs page. */
+	async triggerRecurringJob(id: string): Promise<void> {
+		await this.openRecurring();
+		const checkbox = this.page.locator(`input[name="jobs[]"][value="${id}"]`);
+		await expect(checkbox, `The Recurring Jobs page lists the job "${id}"`).toBeVisible();
+		await checkbox.check();
+		const triggered = this.page.waitForResponse((response) => response.url().includes('/recurring/trigger'));
+		const reloaded = this.page.waitForEvent('load');
+		// The name of the button also holds the character of its icon, so the match is not anchored.
+		await this.page.getByRole('button', { name: /Trigger now/ }).click();
+		await triggered;
+		// Hangfire reloads the page after the trigger. The wait stops that reload from cutting off the next step.
+		await reloaded;
+	}
+
 	/** Opens the Enqueued page and follows the link of the queue to its job list. */
 	async openEnqueuedQueue(queue: string): Promise<void> {
 		await this.page.goto(`${jobsUrl}/jobs/enqueued`);
@@ -86,29 +110,32 @@ export class JobsDashboardPage {
 	}
 
 	/** Reloads the Failed list until it holds a job with the display name. */
-	async waitUntilFailed(name: JobName): Promise<void> {
+	async waitUntilFailed(name: JobName, { timeout = listTimeoutMs }: WaitOptions = {}): Promise<void> {
 		await expect
 			.poll(
 				async () => {
 					await this.openFailed();
 					return this.jobRows(name).count();
 				},
-				{ message: `A "${name}" job reaches the Failed list`, timeout: listTimeoutMs }
+				{ message: `A "${name}" job reaches the Failed list`, timeout }
 			)
 			.toBeGreaterThan(0);
 	}
 
 	/** Reloads the Succeeded list until it holds at least `count` jobs with the display name that are newer than the baseline. */
-	async waitUntilSucceeded(name: JobName, count = 1): Promise<void> {
+	async waitUntilSucceeded(name: JobName, count = 1, { timeout = listTimeoutMs }: WaitOptions = {}): Promise<void> {
 		await expect
-			.poll(
-				async () => {
-					await this.openSucceeded();
-					return (await this.listedJobIds(name)).filter((id) => id > this.succeededBaseline).length;
-				},
-				{ message: `At least ${count} "${name}" job reaches the Succeeded list`, timeout: listTimeoutMs }
-			)
+			.poll(() => this.succeededCount(name), {
+				message: `At least ${count} "${name}" job reaches the Succeeded list`,
+				timeout,
+			})
 			.toBeGreaterThanOrEqual(count);
+	}
+
+	/** Opens the Succeeded list and counts the jobs with the display name that are newer than the baseline. */
+	async succeededCount(name: JobName): Promise<number> {
+		await this.openSucceeded();
+		return (await this.listedJobIds(name)).filter((id) => id > this.succeededBaseline).length;
 	}
 
 	/** Opens the first Failed job with the display name and requeues it, as the owner does. */
@@ -202,7 +229,12 @@ export class JobsDashboardPage {
 	}
 
 	async requeue(): Promise<void> {
+		const requeued = this.page.waitForResponse((response) => response.url().includes('/jobs/actions/requeue/'));
+		const reloaded = this.page.waitForEvent('load');
 		await this.page.getByRole('button', { name: /^\s*Requeue/ }).click();
+		await requeued;
+		// Hangfire reloads the details page after the requeue. The wait stops that reload from cutting off the next step.
+		await reloaded;
 	}
 
 	/** Deletes the job whose details are open and accepts the confirmation. */

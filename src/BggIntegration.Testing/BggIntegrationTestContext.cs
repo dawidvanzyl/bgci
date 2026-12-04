@@ -2,6 +2,8 @@ using BggIntegration.Application.Abstractions;
 using BggIntegration.Application.Models;
 using BggIntegration.Domain.Interfaces;
 using BggIntegration.Domain.Models;
+using BggIntegration.Testing.Factories;
+using GameCollection.Application.Commands;
 using GameCollection.Application.DTOs;
 using GameCollection.Application.Queries;
 using MediatR;
@@ -33,6 +35,9 @@ public sealed class BggIntegrationTestContext
 	/// <summary>The configured BGG username. Set it before you resolve the system under test.</summary>
 	public string BggUsername { get; set; } = "owner";
 
+	/// <summary>The wait between two BGG batch reads. Set it before you resolve the system under test.</summary>
+	public double BatchDelaySeconds { get; set; }
+
 	public sealed class ClientMocks
 	{
 		public Mock<IBggClient> BggClientMock { get; } = new();
@@ -49,6 +54,21 @@ public sealed class BggIntegrationTestContext
 			BggClientMock
 				.Setup(c => c.GetExpansionCollectionAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
 				.ReturnsAsync(items);
+		}
+
+		/// <summary>
+		/// Answers each batch read with details of the asked ids, without <paramref name="leftOut"/>.
+		/// Returns the id lists that were asked for.
+		/// </summary>
+		public List<int[]> AnswersBatches(params int[] leftOut)
+		{
+			var batches = new List<int[]>();
+			BggClientMock
+				.Setup(c => c.GetGameDetailsBatchAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
+				.Callback<IReadOnlyCollection<int>, CancellationToken>((ids, _) => batches.Add(ids.ToArray()))
+				.ReturnsAsync((IReadOnlyCollection<int> ids, CancellationToken _) =>
+					ids.Except(leftOut).ToDictionary(id => id, id => BggGameDetailsFactory.Create(bggId: id)));
+			return batches;
 		}
 
 		public void HasGameDetails(params BggGameDetails[] details)
@@ -71,6 +91,44 @@ public sealed class BggIntegrationTestContext
 		public Mock<IBggSyncJobStates> SyncJobStatesMock { get; } = new();
 
 		public Mock<IBggSyncRunLog> SyncRunLogMock { get; } = new();
+
+		public Mock<IBggRefreshRunLog> RefreshRunLogMock { get; } = new();
+
+		public List<BggRefreshRunRecord> CaptureRefreshRuns()
+		{
+			var runs = new List<BggRefreshRunRecord>();
+			RefreshRunLogMock
+				.Setup(l => l.RecordAsync(It.IsAny<BggRefreshRunRecord>(), It.IsAny<CancellationToken>()))
+				.Callback<BggRefreshRunRecord, CancellationToken>((run, _) => runs.Add(run))
+				.Returns(Task.CompletedTask);
+			return runs;
+		}
+
+		public void HasDueGames(params BggRefreshCandidateDto[] candidates)
+		{
+			MediatorMock
+				.Setup(m => m.Send(It.IsAny<GetGamesDueForBggRefreshQuery>(), It.IsAny<CancellationToken>()))
+				.ReturnsAsync(candidates);
+		}
+
+		/// <summary>
+		/// Applies every refresh command as a change of each of its games, except the games in
+		/// <paramref name="refused"/>. Returns the commands that were sent.
+		/// </summary>
+		public List<RefreshGamesFromBggCommand> AppliesRefreshes(params Guid[] refused)
+		{
+			var commands = new List<RefreshGamesFromBggCommand>();
+			MediatorMock
+				.Setup(m => m.Send(It.IsAny<RefreshGamesFromBggCommand>(), It.IsAny<CancellationToken>()))
+				.Callback<IRequest<RefreshGamesFromBggResult>, CancellationToken>((command, _) => commands.Add((RefreshGamesFromBggCommand)command))
+				.ReturnsAsync((IRequest<RefreshGamesFromBggResult> request, CancellationToken _) =>
+				{
+					var games = ((RefreshGamesFromBggCommand)request).Games;
+					var failed = games.Select(g => g.GameId).Intersect(refused).ToList();
+					return new RefreshGamesFromBggResult(games.Count - failed.Count, games.Count - failed.Count, failed);
+				});
+			return commands;
+		}
 
 		public List<BggSyncRunRecord> CaptureSyncRuns()
 		{
