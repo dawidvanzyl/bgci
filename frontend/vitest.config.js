@@ -16,6 +16,8 @@ export default defineConfig({
 				name: '112UC7',
 				description: 'A refused add from BGG becomes a refusal error with the game name and the exact message',
 			},
+			{ name: '141UC8', description: 'A queued or running sync status counts as not finished' },
+			{ name: '141UC9', description: 'A failed or stopped sync status maps to a message that says what to do' },
 		],
 	},
 });
