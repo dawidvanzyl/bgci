@@ -1,4 +1,5 @@
 using BggIntegration.Application.Commands;
+using BggIntegration.Application.Models;
 using BggIntegration.Application.Queries;
 using BggIntegration.Domain.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,7 +49,9 @@ public sealed class BggIntegrationTestFixture
 		services.AddTransient(_ => context.Services.SyncQueueMock.Object);
 		services.AddTransient(_ => context.Services.SyncJobStatesMock.Object);
 		services.AddTransient(_ => context.Services.SyncRunLogMock.Object);
+		services.AddTransient(_ => context.Services.RefreshRunLogMock.Object);
 		services.AddTransient(_ => Options.Create(new BggSettings { Username = context.BggUsername }));
+		services.AddTransient(_ => Options.Create(new BggRefreshSettings { BatchDelaySeconds = context.BatchDelaySeconds }));
 		services.AddTransient<TimeProvider>(_ => context.Time);
 	}
 
@@ -58,6 +61,7 @@ public sealed class BggIntegrationTestFixture
 		services.AddTransient<GetBggSyncStatusQueryHandler>();
 		services.AddTransient<RequestBggSyncCommandHandler>();
 		services.AddTransient<RunBggSyncCommandHandler>();
+		services.AddTransient<RunBggRefreshCommandHandler>();
 		services.AddTransient<GetBggExpansionsQueryHandler>();
 		services.AddTransient<GetBggGameDetailsQueryHandler>();
 		services.AddTransient<SearchBggQueryHandler>();

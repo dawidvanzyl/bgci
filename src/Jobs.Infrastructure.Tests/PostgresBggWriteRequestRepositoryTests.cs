@@ -1,4 +1,5 @@
 using BggIntegration.Application.Models;
+using BggIntegration.Testing.Factories;
 using GameCollection.Testing.Postgres;
 using Jobs.Application.Models;
 using Shouldly;
@@ -69,6 +70,30 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 		var database = await JobsTestDatabase.CreateAsync(_postgres);
 
 		(await database.Repository.GetLatestAsync(TestContext.Current.CancellationToken)).ShouldBeNull();
+	}
+
+	[Fact]
+	[Trait("AC", "142UC11")]
+	public async Task RecordAsync_RefreshRun_WritesOneLogRowWithItsCounts()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var run = BggRefreshRunRecordFactory.Create(refreshed: 4, changed: 2, failedBggIds: [13, 3179]);
+
+		await database.Repository.RecordAsync(run, TestContext.Current.CancellationToken);
+
+		var row = (await database.LogAsync()).ShouldHaveSingleItem();
+		row.RequestId.ShouldBeNull();
+		row.JobType.ShouldBe("BGG refresh");
+		row.Account.ShouldBe("owner");
+		row.Result.ShouldBe("succeeded");
+		row.Error.ShouldBeNull();
+		row.StartedAt.ShouldBe(run.StartedAt.UtcDateTime);
+		row.EndedAt.ShouldBe(run.EndedAt.UtcDateTime);
+		using var payload = JsonDocument.Parse(row.Payload);
+		payload.RootElement.GetProperty("refreshed").GetInt32().ShouldBe(4);
+		payload.RootElement.GetProperty("changed").GetInt32().ShouldBe(2);
+		payload.RootElement.GetProperty("failed").GetInt32().ShouldBe(2);
+		payload.RootElement.GetProperty("failedBggIds").EnumerateArray().Select(id => id.GetInt32()).ShouldBe([13, 3179]);
 	}
 
 	private static BggSyncRunRecord SyncRun(BggSyncRunResult result, string? error) =>
