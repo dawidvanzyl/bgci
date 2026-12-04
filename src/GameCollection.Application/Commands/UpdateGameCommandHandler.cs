@@ -18,6 +18,11 @@ public class UpdateGameCommandHandler : IRequestHandler<UpdateGameCommand>
 		var game = await _repository.GetByIdAsync(GameId.From(request.Id), cancellationToken)
 			?? throw new KeyNotFoundException($"Game with ID {request.Id} not found.");
 
+		if (game.IsBggSourced)
+		{
+			throw new BggGameReadOnlyException(request.Id);
+		}
+
 		game.UpdateDetails(
 			name: new GameName(request.Name),
 			year: request.Year,
