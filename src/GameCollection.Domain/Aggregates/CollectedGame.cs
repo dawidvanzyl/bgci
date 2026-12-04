@@ -40,6 +40,8 @@ public class CollectedGame
 	public int ExpansionCount { get; private set; }
 	public DateTime AddedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
+	public DateTime? LastRefreshedAt { get; private set; }
+	public DateTime? LastChangedAt { get; private set; }
 
 	public IReadOnlyList<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -182,6 +184,62 @@ public class CollectedGame
 		_domainEvents.Add(new GameDetailsUpdated(Id, Name));
 	}
 
+	/// <summary>
+	/// Applies the values BGG reports for this game. Returns <c>true</c> when a value changed.
+	/// </summary>
+	public bool RefreshFromBgg(
+		BggRating? bggRating,
+		BggWeight? bggWeight,
+		int? bestPlayerCountMin,
+		int? bestPlayerCountMax,
+		PlayTime? playTime,
+		int? minPlayTimeMinutes,
+		int? maxPlayTimeMinutes,
+		int? minAge,
+		string? description,
+		IEnumerable<string> categories,
+		IEnumerable<string> mechanics,
+		DateTime refreshedAt)
+	{
+		EnsureBggSourced();
+		var newCategories = categories.ToList();
+		var newMechanics = mechanics.ToList();
+		var changed = BggRating != bggRating
+			|| BggWeight != bggWeight
+			|| BestPlayerCountMin != bestPlayerCountMin
+			|| BestPlayerCountMax != bestPlayerCountMax
+			|| PlayTime != playTime
+			|| MinPlayTimeMinutes != minPlayTimeMinutes
+			|| MaxPlayTimeMinutes != maxPlayTimeMinutes
+			|| MinAge != minAge
+			|| !string.Equals(Description, description, StringComparison.Ordinal)
+			|| !_categories.SequenceEqual(newCategories, StringComparer.Ordinal)
+			|| !_mechanics.SequenceEqual(newMechanics, StringComparer.Ordinal);
+
+		if (changed)
+		{
+			BggRating = bggRating;
+			BggWeight = bggWeight;
+			BestPlayerCountMin = bestPlayerCountMin;
+			BestPlayerCountMax = bestPlayerCountMax;
+			PlayTime = playTime;
+			MinPlayTimeMinutes = minPlayTimeMinutes;
+			MaxPlayTimeMinutes = maxPlayTimeMinutes;
+			MinAge = minAge;
+			Description = description;
+			_categories.Clear();
+			_categories.AddRange(newCategories);
+			_mechanics.Clear();
+			_mechanics.AddRange(newMechanics);
+			UpdatedAt = refreshedAt;
+			LastChangedAt = refreshedAt;
+			_domainEvents.Add(new GameDetailsUpdated(Id, Name));
+		}
+
+		LastRefreshedAt = refreshedAt;
+		return changed;
+	}
+
 	public void MarkBggSent(long bggCollId)
 	{
 		EnsureBggSourced();
@@ -199,7 +257,7 @@ public class CollectedGame
 	private void EnsureBggSourced()
 	{
 		if (!IsBggSourced)
-			throw new InvalidOperationException("Only a game from BGG has a BGG status.");
+			throw new InvalidOperationException("The game is not from BGG.");
 	}
 
 	public void ClearDomainEvents() => _domainEvents.Clear();
@@ -234,7 +292,9 @@ public class CollectedGame
 		BggStatus? bggStatus,
 		GameId? parentGameId,
 		DateTime addedAt,
-		DateTime updatedAt)
+		DateTime updatedAt,
+		DateTime? lastRefreshedAt,
+		DateTime? lastChangedAt)
 	{
 		var game = new CollectedGame
 		{
@@ -257,7 +317,9 @@ public class CollectedGame
 			BggStatus = bggStatus,
 			ParentGameId = parentGameId,
 			AddedAt = addedAt,
-			UpdatedAt = updatedAt
+			UpdatedAt = updatedAt,
+			LastRefreshedAt = lastRefreshedAt,
+			LastChangedAt = lastChangedAt
 		};
 		game._categories.AddRange(categories);
 		game._mechanics.AddRange(mechanics);
