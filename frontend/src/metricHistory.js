@@ -128,7 +128,7 @@ export function chartModel(snapshots, metric) {
 		lastDate,
 		rangeText: `top ${chart.format(best)} · bottom ${chart.format(worst)}`,
 		points: chartPoints(values, { invert: chart.invert }),
-		showPoints: values.length <= MAX_POINTS_SHOWN,
+		showPoints: snapshots.length <= MAX_POINTS_SHOWN,
 	};
 }
 

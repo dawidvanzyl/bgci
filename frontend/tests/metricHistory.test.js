@@ -218,8 +218,19 @@ describe('chartModel', () => {
 	it.each([
 		[10, true],
 		[11, false],
-	])('with %i values shows every point: %s', (count, showPoints) => {
+	])('with %i snapshots shows every point: %s', (count, showPoints) => {
 		expect(chartModel(createHistory(count), 'rating').showPoints).toBe(showPoints);
+	});
+
+	it('shows only the last point in a long history, even for a chart with fewer values', () => {
+		const snapshots = createHistory(11).map((snapshot, index) =>
+			index < 9 ? snapshot : { ...snapshot, bggRank: null }
+		);
+
+		const chart = chartModel(snapshots, 'rank');
+
+		expect(chart.points).toHaveLength(9);
+		expect(chart.showPoints).toBe(false);
 	});
 
 	it('keeps its name and an empty plot when no snapshot has the value', () => {
