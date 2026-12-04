@@ -1039,6 +1039,10 @@ label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
   color: var(--text-muted);
   margin-left: 4px;
 }
+.info-hero-updated {
+  font-size: 11px;
+  color: var(--text-muted);
+}
 .info-hero-badges {
   display: flex;
   flex-wrap: wrap;
