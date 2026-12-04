@@ -21,6 +21,8 @@ export const seafarersItem: MockCollectionItem = {
 	expansion: true,
 };
 
+export const actionTestItem: MockCollectionItem = { bggId: actionTestBggId, collId: 5003, name: 'Action Test' };
+
 export const catanSeafarersName = 'Catan: Seafarers';
 
 export const jobTimeoutMs = 30_000;
@@ -156,6 +158,16 @@ export async function acceptedAddCollId(mockBgg: MockBgg, bggId: number): Promis
 	const adds = (await mockBgg.acceptedWrites()).filter((write) => write.action === 'add' && write.bggId === bggId);
 	expect(adds).toHaveLength(1);
 	return adds[0].collId;
+}
+
+/**
+ * Holds the next add at mock BGG and adds Action Test from a BGG search. The wait ends when the add is held, so the one
+ * BGG queue worker stays busy until the spec releases the write.
+ */
+export async function holdActionTestAdd(collection: CollectionPage, mockBgg: MockBgg): Promise<void> {
+	await mockBgg.holdWrites('next');
+	await addActionTestFromBgg(collection);
+	await waitUntilWriteHeld(mockBgg, 'add', isAddOf(actionTestBggId));
 }
 
 /** Polls mock BGG until a write of the kind has started and has no end time, which means it is held. */

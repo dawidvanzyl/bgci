@@ -319,6 +319,47 @@ export class CollectionPage {
 		await this.syncButton.click();
 	}
 
+	/**
+	 * Clicks Sync BGG, waits until the sync request has answered, and then until the page takes its next step: a second
+	 * status check, or a reload of the games. So a check that follows sees what the page does after the answer.
+	 */
+	async clickSyncBggAndAwaitNextStep(): Promise<void> {
+		let answered = false;
+		let statusChecks = 0;
+		const nextStep = this.page.waitForResponse((response) => {
+			const { pathname } = new URL(response.url());
+			if (pathname === '/api/sync/bgg') {
+				answered = true;
+				return false;
+			}
+			if (!answered) {
+				return false;
+			}
+			if (pathname === '/api/sync/bgg/status') {
+				statusChecks++;
+				return statusChecks === 2;
+			}
+			return pathname === '/api/games';
+		});
+		await this.syncButton.click();
+		await (await nextStep).finished();
+		// Two frames let the page handle the answer and draw the result.
+		await this.page.evaluate(
+			() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+		);
+	}
+
+	/** The sync button shows its progress label and takes no click. */
+	async expectSyncRunning(): Promise<void> {
+		await Promise.all([expect(this.syncButton).toHaveText('Syncing…'), expect(this.syncButton).toBeDisabled()]);
+	}
+
+	/** The sync button is back to its idle label and takes a click again. */
+	async expectSyncIdle(): Promise<void> {
+		await expect(this.syncButton).toHaveText('↻ Sync BGG');
+		await expect(this.syncButton).toBeEnabled();
+	}
+
 	async sync(): Promise<void> {
 		const finished = this.page.waitForResponse((response) => response.url().endsWith('/api/sync/bgg'));
 		await this.syncButton.click();
