@@ -71,6 +71,13 @@ export class CollectionPage {
 	readonly infoPanel: Locator;
 	/** The title, rating and badges above the tabs of the Info dialog. */
 	readonly infoHero: Locator;
+	readonly infoHeroTitle: Locator;
+	readonly infoHeroRating: Locator;
+	/** The line with the rating count and the last change, under the hero title. */
+	readonly infoHeroUpdated: Locator;
+	readonly infoHeroBadges: Locator;
+	/** The open Add, Edit or Info dialog. */
+	readonly dialog: Locator;
 	readonly expansionsTab: Locator;
 	readonly bggResults: Locator;
 	readonly knownExpansionOptions: Locator;
@@ -102,6 +109,11 @@ export class CollectionPage {
 		this.cardTitles = page.locator('.game-card-title');
 		this.infoPanel = page.locator('#game-info-panel');
 		this.infoHero = page.locator('#modal-info-hero');
+		this.infoHeroTitle = this.infoHero.locator('.info-hero-title');
+		this.infoHeroRating = this.infoHero.locator('.info-hero-rating');
+		this.infoHeroUpdated = this.infoHero.locator('.info-hero-updated');
+		this.infoHeroBadges = this.infoHero.locator('.info-hero-badges');
+		this.dialog = page.locator('#modal-overlay .modal');
 		this.expansionsTab = page.locator('#expansions-tab-content');
 		this.bggResults = page.locator('#bgg-search-results');
 		this.knownExpansionOptions = page.locator('.exp-known-select option:not([value=""])');
@@ -148,6 +160,11 @@ export class CollectionPage {
 		return this.page.locator('.game-card', {
 			has: this.page.locator('.game-card-title, .list-row-title', { hasText: exactTitle }),
 		});
+	}
+
+	/** The rating badge of the game, in any view mode. */
+	ratingBadge(name: string): Locator {
+		return this.card(name).locator('.badge-rating');
 	}
 
 	/** The BGG badge of the game, in any view mode. */
