@@ -23,6 +23,8 @@ public class CollectedGame
 	public int? MaxPlayTimeMinutes { get; private set; }
 	public BggRating? BggRating { get; private set; }
 	public BggWeight? BggWeight { get; private set; }
+	public BggRatingCount? BggRatingCount { get; private set; }
+	public BggRank? BggRank { get; private set; }
 	public int? MinAge { get; private set; }
 	public int? BestPlayerCountMin { get; private set; }
 	public int? BestPlayerCountMax { get; private set; }
@@ -75,7 +77,9 @@ public class CollectedGame
 		BggGameId? bggId = null,
 		long? bggCollId = null,
 		GameId? parentGameId = null,
-		BggStatus? bggStatus = null)
+		BggStatus? bggStatus = null,
+		BggRatingCount? bggRatingCount = null,
+		BggRank? bggRank = null)
 	{
 		if ((bggId is null) != (bggStatus is null))
 			throw new ArgumentException("A game has a BGG status exactly when it has a BGG id.", nameof(bggStatus));
@@ -99,6 +103,8 @@ public class CollectedGame
 			BggId = bggId,
 			BggCollId = bggCollId,
 			BggStatus = bggStatus,
+			BggRatingCount = bggRatingCount,
+			BggRank = bggRank,
 			ParentGameId = parentGameId,
 			AddedAt = DateTime.UtcNow,
 			UpdatedAt = DateTime.UtcNow
@@ -199,6 +205,8 @@ public class CollectedGame
 		string? description,
 		IEnumerable<string> categories,
 		IEnumerable<string> mechanics,
+		BggRatingCount? bggRatingCount,
+		BggRank? bggRank,
 		DateTime refreshedAt)
 	{
 		EnsureBggSourced();
@@ -206,6 +214,8 @@ public class CollectedGame
 		var newMechanics = mechanics.ToList();
 		var changed = BggRating != bggRating
 			|| BggWeight != bggWeight
+			|| BggRatingCount != bggRatingCount
+			|| BggRank != bggRank
 			|| BestPlayerCountMin != bestPlayerCountMin
 			|| BestPlayerCountMax != bestPlayerCountMax
 			|| PlayTime != playTime
@@ -220,6 +230,8 @@ public class CollectedGame
 		{
 			BggRating = bggRating;
 			BggWeight = bggWeight;
+			BggRatingCount = bggRatingCount;
+			BggRank = bggRank;
 			BestPlayerCountMin = bestPlayerCountMin;
 			BestPlayerCountMax = bestPlayerCountMax;
 			PlayTime = playTime;
@@ -294,7 +306,9 @@ public class CollectedGame
 		DateTime addedAt,
 		DateTime updatedAt,
 		DateTime? lastRefreshedAt,
-		DateTime? lastChangedAt)
+		DateTime? lastChangedAt,
+		BggRatingCount? bggRatingCount,
+		BggRank? bggRank)
 	{
 		var game = new CollectedGame
 		{
@@ -319,7 +333,9 @@ public class CollectedGame
 			AddedAt = addedAt,
 			UpdatedAt = updatedAt,
 			LastRefreshedAt = lastRefreshedAt,
-			LastChangedAt = lastChangedAt
+			LastChangedAt = lastChangedAt,
+			BggRatingCount = bggRatingCount,
+			BggRank = bggRank
 		};
 		game._categories.AddRange(categories);
 		game._mechanics.AddRange(mechanics);

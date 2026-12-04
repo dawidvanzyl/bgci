@@ -73,7 +73,9 @@ public class GamesController : ControllerBase
 			request.Subdomains,
 			request.BggId,
 			SkipBggWrite: false,
-			ParentGameId: request.ParentGameId);
+			ParentGameId: request.ParentGameId,
+			BggRatingCount: request.BggRatingCount,
+			BggRank: request.BggRank);
 		try
 		{
 			var result = await _mediator.Send(command, cancellationToken);

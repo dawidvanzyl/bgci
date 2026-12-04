@@ -35,7 +35,9 @@ public static class CollectedGameMappings
 			IsBggSourced: game.IsBggSourced,
 			ParentGameId: game.ParentGameId?.Value,
 			ExpansionCount: game.ExpansionCount,
-			BggStatus: game.BggStatus?.ToText()
+			BggStatus: game.BggStatus?.ToText(),
+			BggRatingCount: game.BggRatingCount?.Value,
+			LastChangedAt: game.LastChangedAt
 		);
 
 	public static string ToText(this BggStatus status) => status switch
