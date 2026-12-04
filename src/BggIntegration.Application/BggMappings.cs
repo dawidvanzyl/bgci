@@ -30,6 +30,8 @@ public static class BggMappings
 			Artists: details.Artists,
 			Publishers: details.Publishers,
 			Subdomains: details.Subdomains,
-			BggId: details.BggId
+			BggId: details.BggId,
+			BggRatingCount: details.RatingCount,
+			BggRank: details.Rank
 		);
 }
