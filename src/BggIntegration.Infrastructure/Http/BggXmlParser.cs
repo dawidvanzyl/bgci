@@ -90,6 +90,15 @@ public static class BggXmlParser
 			? w
 			: null;
 
+		var ratingCountStr = ratings?.Element("usersrated")?.Attribute("value")?.Value;
+		var ratingCount = int.TryParse(ratingCountStr, out var rc) && rc >= 0 ? rc : (int?)null;
+
+		var rankStr = ratings?.Element("ranks")?.Elements("rank")
+			.FirstOrDefault(e => e.Attribute("type")?.Value == "subtype" && e.Attribute("name")?.Value == "boardgame")
+			?.Attribute("value")
+			?.Value;
+		var rank = int.TryParse(rankStr, out var rk) && rk >= 1 ? rk : (int?)null;
+
 		var thumbnail = item.Element("thumbnail")?.Value?.Trim();
 		var image = item.Element("image")?.Value?.Trim();
 
@@ -205,7 +214,9 @@ public static class BggXmlParser
 			Artists: artists,
 			Publishers: publishers,
 			Subdomains: subdomains,
-			ParentBggIds: parentBggIds
+			ParentBggIds: parentBggIds,
+			RatingCount: ratingCount,
+			Rank: rank
 		);
 	}
 

@@ -11,6 +11,7 @@ import {
 import { BggAddRefusedError, refusedAddMessage } from './bggRefusal.js';
 import { saveGame, saveGameFromBgg, deleteGame } from './api.js';
 import { renderExpansionsTab } from './expansions.js';
+import { infoHeroUpdatedParts } from './ratingCount.js';
 
 // ── DOM refs ───────────────────────────────────────────────
 const modalOverlay = document.getElementById('modal-overlay');
@@ -102,6 +103,13 @@ function recommendedPlayersBadgeHtml(bestMin, bestMax) {
 	return `<span class="badge badge-best-players">&#9733; Best ${range}</span>`;
 }
 
+function updatedLineHtml(game) {
+	const parts = infoHeroUpdatedParts(game, new Date());
+	if (!parts) return '';
+	const texts = [parts.countText, parts.updatedText].filter(Boolean).map(esc);
+	return `<div class="info-hero-updated">${texts.join(' <span class="sep-dot">&middot;</span> ')}</div>`;
+}
+
 // Hero block shown above the tab bar (cover + title + badges)
 function buildInfoHero(game) {
 	const coverHtml = game.coverImageUrl
@@ -136,6 +144,7 @@ function buildInfoHero(game) {
 			${coverHtml}
 			<div class="info-hero-body">
 				<div class="info-hero-title">${esc(game.name)}${game.year ? ` <span class="info-hero-year">(${game.year})</span>` : ''}${game.bggRating ? ` <span class="info-hero-rating">&#9733; ${Number(game.bggRating).toFixed(1)}</span>` : ''}</div>
+				${updatedLineHtml(game)}
 				<div class="info-hero-badges">
 					${playersBadge}${timeBadge}${ageBadge}${diffBadge}${bestPlayersBadge}${expansionsBadge}
 				</div>
@@ -214,6 +223,8 @@ export function openModal(gameId = null, readOnly = false, bggPreview = null, { 
 	gameForm.reset();
 	document.getElementById('form-id').value = '';
 	document.getElementById('form-bgg-id').value = '';
+	document.getElementById('form-bgg-rating-count').value = '';
+	document.getElementById('form-bgg-rank').value = '';
 	updateCoverPreview('');
 
 	// Reset state
@@ -290,6 +301,8 @@ export function openModal(gameId = null, readOnly = false, bggPreview = null, { 
 	} else if (bggPreview) {
 		modalTitle.textContent = 'Add from BGG';
 		document.getElementById('form-bgg-id').value = bggPreview.bggId ?? '';
+		document.getElementById('form-bgg-rating-count').value = bggPreview.bggRatingCount ?? '';
+		document.getElementById('form-bgg-rank').value = bggPreview.bggRank ?? '';
 		document.getElementById('form-name').value = bggPreview.name ?? '';
 		document.getElementById('form-year').value = bggPreview.year ?? '';
 		document.getElementById('form-bgg-rating').value = bggPreview.bggRating ?? '';
@@ -395,7 +408,12 @@ export async function handleFormSubmit(e, { onSaved } = {}) {
 		if (id) {
 			await saveGame(payload, id);
 		} else if (bggId) {
-			await saveGameFromBgg({ ...payload, bggId });
+			await saveGameFromBgg({
+				...payload,
+				bggId,
+				bggRatingCount: intOrNull('form-bgg-rating-count'),
+				bggRank: intOrNull('form-bgg-rank'),
+			});
 		} else {
 			await saveGame(payload, null);
 		}

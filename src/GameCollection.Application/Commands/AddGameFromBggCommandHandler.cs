@@ -58,7 +58,13 @@ public class AddGameFromBggCommandHandler : IRequestHandler<AddGameFromBggComman
 			parentGameId: request.ParentGameId.HasValue
 				? GameId.From(request.ParentGameId.Value)
 				: null,
-			bggStatus: request.SkipBggWrite ? BggStatus.Sent : BggStatus.Pending
+			bggStatus: request.SkipBggWrite ? BggStatus.Sent : BggStatus.Pending,
+			bggRatingCount: request.BggRatingCount.HasValue
+				? new BggRatingCount(request.BggRatingCount.Value)
+				: null,
+			bggRank: request.BggRank.HasValue
+				? new BggRank(request.BggRank.Value)
+				: null
 		);
 
 		await _repository.AddAsync(game, cancellationToken);

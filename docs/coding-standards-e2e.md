@@ -71,6 +71,8 @@ The jobs service logs in with `Bgg__Username` and `Bgg__Password`. Tests never c
   | `minAge` | integer | Minimum age. |
   | `rating` | number | BGG average rating. It is a community value, not a user rating. |
   | `weight` | number | BGG average weight. It is a community value, not a user weight vote. |
+  | `ratingCount` | integer, optional | Number of BGG users who rated the game. Without it, mock BGG serves no `usersrated`. |
+  | `rank` | integer, optional | BGG board game rank. Without it, mock BGG serves the board game rank as `Not Ranked`. |
   | `categories`, `mechanics`, `designers`, `artists`, `publishers`, `subdomains` | string[] | Link names. May be empty. |
   | `expansions` | `{ "id": integer, "name": string }[]` | Expansions of this game. May be empty. |
   | `expansionOf` | integer, optional | Only on an expansion entry: the BGG id of its parent game. |
@@ -114,8 +116,8 @@ The jobs service logs in with `Bgg__Username` and `Bgg__Password`. Tests never c
   `expireSessions()` makes the next add or remove with an old session answer 401, while a new login works.
   `reset()` clears both controls and every control listed below.
   - `setGameMetrics(bggId, metrics)` replaces data-set values in every later `thing` answer. `metrics` may hold `rating`,
-    `weight`, `bestPlayerCountMin`, `bestPlayerCountMax`, `playTime`, `minPlayTime`, `maxPlayTime`, `minAge`,
-    `description`, `categories` and `mechanics`. `reset()` restores the data-set values.
+    `ratingCount`, `rank`, `weight`, `bestPlayerCountMin`, `bestPlayerCountMax`, `playTime`, `minPlayTime`, `maxPlayTime`,
+    `minAge`, `description`, `categories` and `mechanics`. `reset()` restores the data-set values.
   - `omitFromThing(bggId)` leaves the id out of every later `thing` answer. `reset()` clears it.
 - It also holds, fails and records writes. A write is an add or a remove. Logins and the collection item lookup are not writes.
   - `holdWrites('all')` makes every write with a valid session wait until `releaseWrites()`. `holdWrites('next')` holds only the next one.

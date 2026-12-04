@@ -198,6 +198,19 @@ public sealed class RunBggRefreshCommandHandlerTests : IClassFixture<BggIntegrat
 	}
 
 	[Fact]
+	[Trait("AC", "143UC4")]
+	public async Task Handle_BggReportsARatingCountAndRank_PassesBothToTheRefresh()
+	{
+		_context.Services.HasDueGames(BggRefreshCandidateDtoFactory.Create(bggId: 13));
+		_context.Clients.HasBatchDetails(BggGameDetailsFactory.Create(bggId: 13, ratingCount: 52900, rank: 512));
+
+		await RunAsync();
+
+		var refresh = _applied.ShouldHaveSingleItem().Games.ShouldHaveSingleItem();
+		(refresh.BggRatingCount, refresh.BggRank).ShouldBe((52900, 512));
+	}
+
+	[Fact]
 	[Trait("AC", "142UC11")]
 	public async Task Handle_NoDueGame_LogsASucceededRunWithoutCallingBgg()
 	{

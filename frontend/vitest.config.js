@@ -18,6 +18,10 @@ export default defineConfig({
 			},
 			{ name: '141UC8', description: 'A queued or running sync status counts as not finished' },
 			{ name: '141UC9', description: 'A failed or stopped sync status maps to a message that says what to do' },
+			{ name: '143UC6', description: 'A rating count formats in full, with k or with M' },
+			{ name: '143UC7', description: 'The count text reads one rating or the formatted count of ratings' },
+			{ name: '143UC8', description: 'A last-changed date reads as a relative date' },
+			{ name: '143UC9', description: 'The info hero line holds the count and the refresh date, the count, or nothing' },
 		],
 	},
 });

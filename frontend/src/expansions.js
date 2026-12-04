@@ -3,6 +3,7 @@ import { fetchBggExpansions, saveExpansion, saveExpansionFromBgg, deleteGame, se
 import { esc, setButtonLoading, clearButtonLoading, showInlineError, showInlineWarning } from './helpers.js';
 import { BggAddRefusedError, refusedAddMessage, addErrorMessage } from './bggRefusal.js';
 import { bggBadgeHtml } from './bggStatus.js';
+import { ratingCountText } from './ratingCount.js';
 
 export async function renderExpansionsTab(game, { onRefresh } = {}) {
 	const container = document.getElementById('expansions-tab-content');
@@ -228,8 +229,9 @@ export async function renderExpansionsTab(game, { onRefresh } = {}) {
 		const list = document.createElement('ul');
 		list.className = 'exp-owned-list';
 		owned.forEach((exp) => {
+			const ratingTitle = exp.bggRatingCount == null ? '' : ` title="${esc(ratingCountText(exp.bggRatingCount))}"`;
 			const ratingBadge = exp.bggRating
-				? `<span class="badge badge-rating">&#9733; ${Number(exp.bggRating).toFixed(1)}</span>`
+				? `<span class="badge badge-rating"${ratingTitle}>&#9733; ${Number(exp.bggRating).toFixed(1)}</span>`
 				: '';
 
 			const detailContent = (() => {

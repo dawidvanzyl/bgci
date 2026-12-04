@@ -29,7 +29,9 @@ public sealed class CollectedGameRefreshTests
 			MinAge: 13,
 			Description: "Harbour masters chart a quieter coastline.",
 			Categories: ["Economic"],
-			Mechanics: ["Network and Route Building"]));
+			Mechanics: ["Network and Route Building"],
+			RatingCount: null,
+			Rank: null));
 
 		changed.ShouldBeTrue();
 		game.BggRating.ShouldBe(new BggRating(8.4m));
@@ -108,6 +110,49 @@ public sealed class CollectedGameRefreshTests
 		game.DomainEvents.ShouldBeEmpty();
 	}
 
+	[Theory]
+	[InlineData(53100, 512)]
+	[InlineData(52900, 498)]
+	[InlineData(null, 512)]
+	[InlineData(52900, null)]
+	[Trait("AC", "143UC4")]
+	public void RefreshFromBgg_RatingCountOrRankDiffers_HoldsTheNewValuesAndTheChangeTime(int? ratingCount, int? rank)
+	{
+		var game = CollectedGameFactory.CreateStoredBgg(ratingCount: 52900, rank: 512);
+
+		var changed = Refresh(game, _second, Stored(game) with { RatingCount = ratingCount, Rank = rank });
+
+		changed.ShouldBeTrue();
+		(game.BggRatingCount?.Value, game.BggRank?.Value).ShouldBe((ratingCount, rank));
+		game.UpdatedAt.ShouldBe(_second);
+		game.LastChangedAt.ShouldBe(_second);
+		game.DomainEvents.ShouldHaveSingleItem().ShouldBeOfType<GameDetailsUpdated>();
+	}
+
+	[Fact]
+	[Trait("AC", "143UC4")]
+	public void RefreshFromBgg_FirstRatingCountAndRankOfAStoredGame_IsAChange()
+	{
+		var game = CollectedGameFactory.CreateStoredBgg();
+
+		var changed = Refresh(game, _second, Stored(game) with { RatingCount = 52900, Rank = 512 });
+
+		changed.ShouldBeTrue();
+		game.LastChangedAt.ShouldBe(_second);
+	}
+
+	[Fact]
+	[Trait("AC", "143UC4")]
+	public void RefreshFromBgg_SameRatingCountAndRank_IsNotAChange()
+	{
+		var game = CollectedGameFactory.CreateStoredBgg(ratingCount: 52900, rank: 512);
+
+		var changed = Refresh(game, _second, Stored(game));
+
+		changed.ShouldBeFalse();
+		game.LastChangedAt.ShouldBeNull();
+	}
+
 	[Fact]
 	public void RefreshFromBgg_GameAddedByHand_Throws()
 	{
@@ -127,7 +172,9 @@ public sealed class CollectedGameRefreshTests
 		game.MinAge,
 		game.Description,
 		game.Categories.ToList(),
-		game.Mechanics.ToList());
+		game.Mechanics.ToList(),
+		game.BggRatingCount?.Value,
+		game.BggRank?.Value);
 
 	private static bool Refresh(CollectedGame game, DateTime at, Answer answer) =>
 		game.RefreshFromBgg(
@@ -142,6 +189,8 @@ public sealed class CollectedGameRefreshTests
 			answer.Description,
 			answer.Categories,
 			answer.Mechanics,
+			answer.RatingCount is { } ratingCount ? new BggRatingCount(ratingCount) : null,
+			answer.Rank is { } rank ? new BggRank(rank) : null,
 			at);
 
 	private sealed record Answer(
@@ -155,5 +204,7 @@ public sealed class CollectedGameRefreshTests
 		int? MinAge,
 		string? Description,
 		List<string> Categories,
-		List<string> Mechanics);
+		List<string> Mechanics,
+		int? RatingCount,
+		int? Rank);
 }

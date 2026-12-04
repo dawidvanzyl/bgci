@@ -18,6 +18,15 @@ public sealed class BggMappingsTests
 	}
 
 	[Fact]
+	[Trait("AC", "143UC3")]
+	public void ToAddGameCommand_CopiesTheRatingCountAndTheRank()
+	{
+		var command = BggGameDetailsFactory.Create(ratingCount: 52900, rank: 512).ToAddGameCommand();
+
+		(command.BggRatingCount, command.BggRank).ShouldBe((52900, 512));
+	}
+
+	[Fact]
 	public void ToAddGameCommand_PrefersImageOverThumbnail()
 	{
 		var details = BggGameDetailsFactory.Create(thumbnailUrl: "thumb", imageUrl: "image");

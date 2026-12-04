@@ -63,6 +63,8 @@ export interface BggThing {
 /** The values of a game that mock BGG can change. A given key replaces the data-set value. */
 export interface BggGameMetrics {
 	rating?: number;
+	ratingCount?: number;
+	rank?: number;
 	weight?: number;
 	bestPlayerCountMin?: number;
 	bestPlayerCountMax?: number;

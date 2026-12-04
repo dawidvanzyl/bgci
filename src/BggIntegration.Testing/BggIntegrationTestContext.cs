@@ -71,6 +71,13 @@ public sealed class BggIntegrationTestContext
 			return batches;
 		}
 
+		public void HasBatchDetails(params BggGameDetails[] details)
+		{
+			BggClientMock
+				.Setup(c => c.GetGameDetailsBatchAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
+				.ReturnsAsync(details.ToDictionary(game => game.BggId));
+		}
+
 		public void HasGameDetails(params BggGameDetails[] details)
 		{
 			foreach (var game in details)

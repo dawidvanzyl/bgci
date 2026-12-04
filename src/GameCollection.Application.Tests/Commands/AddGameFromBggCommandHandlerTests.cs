@@ -116,6 +116,17 @@ public sealed class AddGameFromBggCommandHandlerTests : IClassFixture<GameCollec
 			.Verify(q => q.QueueAddAsync(It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
 	}
 
+	[Fact]
+	[Trait("AC", "143UC3")]
+	public async Task Handle_AddWithRatingCountAndRank_SavesBothOnTheGame()
+	{
+		await _handler.Handle(AddGameFromBggCommandFactory.Create(ratingCount: 52900, rank: 512), CancellationToken.None);
+
+		var saved = SavedGame();
+		saved.BggRatingCount.ShouldBe(new BggRatingCount(52900));
+		saved.BggRank.ShouldBe(new BggRank(512));
+	}
+
 	private CollectedGame SavedGame()
 	{
 		return _context.Repositories.CollectedGameRepositoryMock.Invocations

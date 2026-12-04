@@ -60,6 +60,20 @@ public sealed class RunBggSyncCommandHandlerTests : IClassFixture<BggIntegration
 			Times.Once);
 	}
 
+	[Fact]
+	public async Task Handle_GameOnlyOnBgg_AddsItWithItsRatingCountAndRank()
+	{
+		_context.Services.HasLocalGames();
+		_context.Clients.HasCollection(BggCollectionItemFactory.Create(bggId: 201));
+		_context.Clients.HasGameDetails(BggGameDetailsFactory.Create(bggId: 201, ratingCount: 52900, rank: 512));
+
+		await RunAsync();
+
+		_context.Services.MediatorMock.Verify(
+			m => m.Send(It.Is<AddGameFromBggCommand>(c => c.BggRatingCount == 52900 && c.BggRank == 512), It.IsAny<CancellationToken>()),
+			Times.Once);
+	}
+
 	[Theory]
 	[InlineData(BggStatusNames.Pending)]
 	[InlineData(BggStatusNames.Failed)]

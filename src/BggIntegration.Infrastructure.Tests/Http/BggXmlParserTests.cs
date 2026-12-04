@@ -52,6 +52,61 @@ public sealed class BggXmlParserTests
 	}
 
 	[Fact]
+	[Trait("AC", "143UC1")]
+	public void ParseGameDetails_RatingCountAndBoardGameRank_HoldsBoth()
+	{
+		var doc = XDocument.Parse(ThingWithStatistics(
+			"""<usersrated value="52900"/><ranks><rank type="family" name="strategygames" value="7"/><rank type="subtype" name="boardgame" value="512"/></ranks>"""));
+
+		var details = BggXmlParser.ParseGameDetails(doc, 13);
+
+		details.ShouldNotBeNull();
+		(details.RatingCount, details.Rank).ShouldBe((52900, 512));
+	}
+
+	[Fact]
+	[Trait("AC", "143UC1")]
+	public void ParseGameDetailsBatch_RatingCountAndBoardGameRank_HoldsBoth()
+	{
+		var doc = XDocument.Parse(ThingWithStatistics(
+			"""<usersrated value="52900"/><ranks><rank type="subtype" name="boardgame" value="512"/></ranks>"""));
+
+		var details = BggXmlParser.ParseGameDetailsBatch(doc)[13];
+
+		(details.RatingCount, details.Rank).ShouldBe((52900, 512));
+	}
+
+	[Fact]
+	[Trait("AC", "143UC2")]
+	public void ParseGameDetails_BoardGameRankNotRanked_HoldsNoRankAndStillTheCount()
+	{
+		var doc = XDocument.Parse(ThingWithStatistics(
+			"""<usersrated value="18400"/><ranks><rank type="subtype" name="boardgame" value="Not Ranked"/><rank type="family" name="strategygames" value="7"/></ranks>"""));
+
+		var details = BggXmlParser.ParseGameDetails(doc, 13);
+
+		details.ShouldNotBeNull();
+		details.Rank.ShouldBeNull();
+		details.RatingCount.ShouldBe(18400);
+	}
+
+	[Theory]
+	[InlineData("")]
+	[InlineData("""<usersrated value="-1"/><ranks><rank type="subtype" name="boardgame" value="0"/></ranks>""")]
+	[InlineData("""<usersrated value="many"/><ranks><rank type="family" name="boardgame" value="7"/></ranks>""")]
+	public void ParseGameDetails_NoUsableCountOrRank_HoldsNeither(string statistics)
+	{
+		var details = BggXmlParser.ParseGameDetails(XDocument.Parse(ThingWithStatistics(statistics)), 13);
+
+		details.ShouldNotBeNull();
+		details.RatingCount.ShouldBeNull();
+		details.Rank.ShouldBeNull();
+	}
+
+	private static string ThingWithStatistics(string ratings) =>
+		$"""<items><item type="boardgame" id="13"><name type="primary" value="Catan"/><statistics><ratings>{ratings}</ratings></statistics></item></items>""";
+
+	[Fact]
 	public void ParseGameDetails_EmptyDocument_ReturnsNull()
 	{
 		BggXmlParser.ParseGameDetails(XDocument.Parse("<items/>"), 13).ShouldBeNull();

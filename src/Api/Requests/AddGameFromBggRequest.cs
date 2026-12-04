@@ -22,5 +22,7 @@ public record AddGameFromBggRequest(
 	List<string>? Publishers,
 	List<string>? Subdomains,
 	int BggId,
-	Guid? ParentGameId = null
+	Guid? ParentGameId = null,
+	int? BggRatingCount = null,
+	int? BggRank = null
 );

@@ -65,6 +65,29 @@ public sealed class RefreshGamesFromBggCommandHandlerTests : IClassFixture<GameC
 			Times.Once);
 	}
 
+	[Theory]
+	[InlineData(53100, 512)]
+	[InlineData(52900, 498)]
+	[Trait("AC", "143UC4")]
+	public async Task Handle_BggReportsANewRatingCountOrRank_SavesItAndCountsTheChange(int ratingCount, int rank)
+	{
+		var game = CollectedGameFactory.CreateStoredBgg(ratingCount: 52900, rank: 512);
+		_context.Repositories.HasCollection(game);
+		var answer = BggGameRefreshFactory.SameAs(game) with { BggRatingCount = ratingCount, BggRank = rank };
+
+		var result = await RefreshAsync(answer);
+
+		result.Changed.ShouldBe(1);
+		_context.Repositories.CollectedGameRepositoryMock.Verify(
+			r => r.UpdateRefreshedAsync(
+				It.Is<CollectedGame>(g => g.Id == game.Id
+					&& g.BggRatingCount == new BggRatingCount(ratingCount)
+					&& g.BggRank == new BggRank(rank)
+					&& g.LastChangedAt == _refreshedAt),
+				It.IsAny<CancellationToken>()),
+			Times.Once);
+	}
+
 	[Fact]
 	[Trait("AC", "142UC2")]
 	public async Task Handle_BggReportsTheStoredValues_MovesOnlyTheLastRefreshTime()
