@@ -1,4 +1,4 @@
-using BggIntegration.Domain.Exceptions;
+using BggIntegration.Application.Exceptions;
 using BggIntegration.Domain.Interfaces;
 using BggIntegration.Domain.Models;
 using BggIntegration.Infrastructure.Constants;

@@ -1,6 +1,6 @@
 using BggIntegration.Application.Abstractions;
+using BggIntegration.Application.Exceptions;
 using BggIntegration.Application.Models;
-using BggIntegration.Domain.Exceptions;
 using BggIntegration.Domain.Interfaces;
 using BggIntegration.Domain.Models;
 using GameCollection.Application.Commands;

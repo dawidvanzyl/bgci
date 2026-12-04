@@ -1,4 +1,4 @@
-namespace BggIntegration.Domain.Exceptions;
+namespace BggIntegration.Application.Exceptions;
 
 public sealed class BggUnavailableException : Exception
 {

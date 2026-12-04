@@ -1,6 +1,6 @@
 using BggIntegration.Application.Commands;
+using BggIntegration.Application.Exceptions;
 using BggIntegration.Application.Models;
-using BggIntegration.Domain.Exceptions;
 using Jobs.Application;
 using Jobs.Worker.Jobs;
 using MediatR;

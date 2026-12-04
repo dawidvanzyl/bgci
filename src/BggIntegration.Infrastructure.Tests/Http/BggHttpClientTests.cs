@@ -1,4 +1,4 @@
-using BggIntegration.Domain.Exceptions;
+using BggIntegration.Application.Exceptions;
 using BggIntegration.Infrastructure.Http;
 using Shouldly;
 using System.Net;
