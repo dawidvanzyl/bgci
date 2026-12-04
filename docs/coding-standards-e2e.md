@@ -100,6 +100,8 @@ The jobs service logs in with `Bgg__Username` and `Bgg__Password`. Tests never c
   `setCollection([...])`, until a remove records their collection item id.
 - Read what it did with `mockBgg.report()`: the accepted writes, the accepted and rejected logins, and
   the rejected writes. `mockBgg.acceptedWrites()` returns only the accepted adds and removes, in order.
+- `report().collectionReads` lists every full collection read (not the item lookup) that mock BGG answered, with
+  its `subtype` and its time `at`, in the clock of `attempts`.
 - Steer it from a spec through the `mockBgg` fixture: `setAvailable(false)`,
   `setCollection([...])`, `setLoginsRejected(true)`, `expireSessions()`, `reset()`.
   `setLoginsRejected(true)` makes every login answer 400 and every add and remove answer 401.
