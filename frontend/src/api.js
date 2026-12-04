@@ -70,6 +70,12 @@ export async function fetchSyncStatus() {
 	return res.json();
 }
 
+export async function fetchGameHistory(id) {
+	const res = await fetch(`${API}/games/${id}/history`);
+	if (!res.ok) throw new Error(await res.text());
+	return res.json();
+}
+
 export async function searchBgg(q) {
 	const res = await fetch(`${API}/bgg/search?query=${encodeURIComponent(q)}`);
 	return res.json();

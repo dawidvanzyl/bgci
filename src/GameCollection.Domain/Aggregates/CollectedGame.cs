@@ -49,6 +49,8 @@ public class CollectedGame
 
 	public bool IsBggSourced => BggId is not null;
 
+	public BggMetrics Metrics => new(BggRating, BggWeight, BggRatingCount, BggRank);
+
 	// Private constructor for reconstitution from persistence (ORM / factory use only)
 #pragma warning disable CS8618
 	private CollectedGame() { }
@@ -250,6 +252,12 @@ public class CollectedGame
 
 		LastRefreshedAt = refreshedAt;
 		return changed;
+	}
+
+	public MetricSnapshot TakeMetricSnapshot(DateTime takenAt)
+	{
+		EnsureBggSourced();
+		return new MetricSnapshot(Id, takenAt, Metrics);
 	}
 
 	public void MarkBggSent(long bggCollId)

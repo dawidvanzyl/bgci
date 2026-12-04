@@ -127,6 +127,68 @@ public sealed class AddGameFromBggCommandHandlerTests : IClassFixture<GameCollec
 		saved.BggRank.ShouldBe(new BggRank(512));
 	}
 
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("AC", "144UC3")]
+	public async Task Handle_Add_StoresTheFirstSnapshotWithTheValuesAtAddTime(bool skipBggWrite)
+	{
+		var command = AddGameFromBggCommandFactory.Create(skipBggWrite: skipBggWrite, ratingCount: 52900, rank: 512) with
+		{
+			BggRating = 7.1m,
+			BggWeight = 2.3m,
+		};
+
+		await _handler.Handle(command, CancellationToken.None);
+
+		AssertFirstSnapshotOfTheSavedGame();
+	}
+
+	[Fact]
+	[Trait("AC", "144UC3")]
+	public async Task Handle_AddAnExpansion_StoresItsFirstSnapshot()
+	{
+		var command = AddGameFromBggCommandFactory.Create(ratingCount: 52900, rank: 512) with
+		{
+			BggRating = 7.1m,
+			BggWeight = 2.3m,
+			ParentGameId = Guid.NewGuid(),
+		};
+
+		await _handler.Handle(command, CancellationToken.None);
+
+		AssertFirstSnapshotOfTheSavedGame();
+	}
+
+	[Fact]
+	[Trait("AC", "144UC3")]
+	public async Task Handle_SnapshotCannotBeStored_DeletesTheNewGameRethrowsAndQueuesNothing()
+	{
+		_context.Repositories.MetricSnapshotRepositoryMock
+			.Setup(r => r.AddAsync(It.IsAny<IReadOnlyCollection<MetricSnapshot>>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new InvalidOperationException("database down"));
+
+		await Should.ThrowAsync<InvalidOperationException>(
+			() => _handler.Handle(AddGameFromBggCommandFactory.Create(), CancellationToken.None));
+
+		_context.Repositories.CollectedGameRepositoryMock
+			.Verify(r => r.DeleteAsync(SavedGame().Id, CancellationToken.None), Times.Once);
+		_context.Services.BggWriteQueueMock
+			.Verify(q => q.QueueAddAsync(It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	private void AssertFirstSnapshotOfTheSavedGame()
+	{
+		var saved = SavedGame();
+		_context.Repositories.StoredSnapshots().ShouldHaveSingleItem().ShouldBe(MetricSnapshotFactory.Create(
+			gameId: saved.Id,
+			takenAt: saved.AddedAt,
+			bggRating: 7.1m,
+			bggWeight: 2.3m,
+			ratingCount: 52900,
+			rank: 512));
+	}
+
 	private CollectedGame SavedGame()
 	{
 		return _context.Repositories.CollectedGameRepositoryMock.Invocations

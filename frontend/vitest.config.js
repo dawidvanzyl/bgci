@@ -22,6 +22,12 @@ export default defineConfig({
 			{ name: '143UC7', description: 'The count text reads one rating or the formatted count of ratings' },
 			{ name: '143UC8', description: 'A last-changed date reads as a relative date' },
 			{ name: '143UC9', description: 'The info hero line holds the count and the refresh date, the count, or nothing' },
+			{ name: '144UC6', description: 'A rating that rose or fell gets a better or worse change mark' },
+			{ name: '144UC7', description: 'A rank number that went down or up gets a better or worse change mark' },
+			{ name: '144UC8', description: 'No change mark shows for the same value, the first snapshot or the first rank' },
+			{ name: '144UC9', description: 'A snapshot formats as date, decimals, rating count and rank' },
+			{ name: '144UC10', description: 'The history view picks the charts, the first rows and the Show all label' },
+			{ name: '144UC11', description: 'The rank chart has rank 1 at the top' },
 		],
 	},
 });

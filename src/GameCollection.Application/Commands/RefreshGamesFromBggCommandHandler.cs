@@ -10,13 +10,16 @@ namespace GameCollection.Application.Commands;
 public class RefreshGamesFromBggCommandHandler : IRequestHandler<RefreshGamesFromBggCommand, RefreshGamesFromBggResult>
 {
 	private readonly ICollectedGameRepository _repository;
+	private readonly IMetricSnapshotRepository _snapshots;
 	private readonly ILogger<RefreshGamesFromBggCommandHandler> _logger;
 
 	public RefreshGamesFromBggCommandHandler(
 		ICollectedGameRepository repository,
+		IMetricSnapshotRepository snapshots,
 		ILogger<RefreshGamesFromBggCommandHandler> logger)
 	{
 		_repository = repository;
+		_snapshots = snapshots;
 		_logger = logger;
 	}
 
@@ -27,6 +30,7 @@ public class RefreshGamesFromBggCommandHandler : IRequestHandler<RefreshGamesFro
 		var changed = new List<CollectedGame>();
 		var unchanged = new List<GameId>();
 		var failed = new List<Guid>();
+		var snapshots = new List<MetricSnapshot>();
 
 		foreach (var refresh in request.Games)
 		{
@@ -38,9 +42,14 @@ public class RefreshGamesFromBggCommandHandler : IRequestHandler<RefreshGamesFro
 
 			try
 			{
+				var metricsBefore = game.Metrics;
 				if (Apply(game, refresh, request.RefreshedAt))
 				{
 					changed.Add(game);
+					if (game.Metrics != metricsBefore)
+					{
+						snapshots.Add(game.TakeMetricSnapshot(request.RefreshedAt));
+					}
 				}
 				else
 				{
@@ -58,6 +67,11 @@ public class RefreshGamesFromBggCommandHandler : IRequestHandler<RefreshGamesFro
 		foreach (var game in changed)
 		{
 			await _repository.UpdateRefreshedAsync(game, cancellationToken);
+		}
+
+		if (snapshots.Count > 0)
+		{
+			await _snapshots.AddAsync(snapshots, cancellationToken);
 		}
 
 		if (unchanged.Count > 0)

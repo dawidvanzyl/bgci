@@ -28,6 +28,24 @@ public sealed class GameCollectionTestContext
 	{
 		public Mock<ICollectedGameRepository> CollectedGameRepositoryMock { get; } = new();
 
+		public Mock<IMetricSnapshotRepository> MetricSnapshotRepositoryMock { get; } = new();
+
+		/// <summary>The snapshots handed to the repository, in the order of the calls.</summary>
+		public IReadOnlyList<MetricSnapshot> StoredSnapshots() =>
+			MetricSnapshotRepositoryMock.Invocations
+				.Where(i => i.Method.Name == nameof(IMetricSnapshotRepository.AddAsync))
+				.SelectMany(i => (IReadOnlyCollection<MetricSnapshot>)i.Arguments[0])
+				.ToList();
+
+		/// <summary>Makes the repository return <paramref name="snapshots"/>, in that order, for <paramref name="game"/>.</summary>
+		public void HasHistory(CollectedGame game, params MetricSnapshot[] snapshots)
+		{
+			HasStored(game);
+			MetricSnapshotRepositoryMock
+				.Setup(r => r.GetByGameIdAsync(game.Id, It.IsAny<CancellationToken>()))
+				.ReturnsAsync(snapshots);
+		}
+
 		/// <summary>Makes the repository hold exactly <paramref name="games"/> for the reads of many games.</summary>
 		public void HasCollection(params CollectedGame[] games)
 		{
