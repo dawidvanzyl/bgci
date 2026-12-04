@@ -22,10 +22,11 @@ test.describe('Sync job — Sync BGG waits for the job that adds games', { tag: 
 	});
 
 	test('S2 — the button waits for the job, not for the request', async ({ page, mockBgg }) => {
-		await mockBgg.setCollection([azulItem, actionTestItem]);
 		const collection = new CollectionPage(page);
 		await collection.goto();
 		await holdActionTestAdd(collection, mockBgg);
+		// The add job looks the item up before it writes, so the collection must not list Action Test before the write.
+		await mockBgg.setCollection([azulItem, actionTestItem]);
 
 		await collection.clickSyncBggAndAwaitNextStep();
 
