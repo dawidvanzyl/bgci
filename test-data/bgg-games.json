@@ -12,6 +12,8 @@
 			"maxPlayTime": 120,
 			"minAge": 10,
 			"rating": 7.1,
+			"ratingCount": 52900,
+			"rank": 512,
 			"weight": 2.3,
 			"categories": [
 				"Negotiation"
@@ -117,6 +119,7 @@
 			"maxPlayTime": 120,
 			"minAge": 10,
 			"rating": 7.4,
+			"ratingCount": 18400,
 			"weight": 2.5,
 			"categories": [
 				"Expansion for Base-game",

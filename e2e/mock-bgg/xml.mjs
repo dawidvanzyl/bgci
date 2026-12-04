@@ -38,6 +38,16 @@ function bestPlayerCountPoll({ bestPlayerCountMin: min, bestPlayerCountMax: max 
 	return `<poll name="suggested_numplayers" title="User Suggested Number of Players" totalvotes="${totalVotes}">${results}</poll>`;
 }
 
+/** The rating statistics. A game without a rating count has no `usersrated`, and one without a rank is Not Ranked. */
+function ratingStatistics({ rating, ratingCount, rank, weight }) {
+	const usersRated = ratingCount === undefined ? '' : `<usersrated value="${ratingCount}"/>`;
+	return (
+		`<statistics><ratings>${usersRated}<average value="${rating}"/>` +
+		`<ranks><rank type="subtype" id="1" name="boardgame" value="${rank ?? 'Not Ranked'}"/></ranks>` +
+		`<averageweight value="${weight}"/></ratings></statistics>`
+	);
+}
+
 export function thingXml(games, imageBaseUrl) {
 	const items = games.map((game) => thingItemXml(game, imageBaseUrl)).join('');
 	return `<?xml version="1.0" encoding="utf-8"?><items>${items}</items>`;
@@ -69,8 +79,7 @@ function thingItemXml(game, imageBaseUrl) {
 		`<maxplaytime value="${game.maxPlayTime}"/><minage value="${game.minAge}"/>` +
 		bestPlayerCountPoll(game) +
 		links +
-		`<statistics><ratings><average value="${game.rating}"/>` +
-		`<averageweight value="${game.weight}"/></ratings></statistics>` +
+		ratingStatistics(game) +
 		`</item>`
 	);
 }

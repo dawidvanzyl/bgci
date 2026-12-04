@@ -63,6 +63,8 @@ const maxThingIds = 20;
 // The values of a data-set entry that the metrics control may replace.
 const metricKeys = [
 	'rating',
+	'ratingCount',
+	'rank',
 	'weight',
 	'bestPlayerCountMin',
 	'bestPlayerCountMax',

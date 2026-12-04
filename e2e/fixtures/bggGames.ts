@@ -12,6 +12,8 @@ export interface BggGameEntry {
 	maxPlayTime: number;
 	minAge: number;
 	rating: number;
+	ratingCount?: number;
+	rank?: number;
 	weight: number;
 	categories: string[];
 	mechanics: string[];
