@@ -55,6 +55,21 @@ public sealed class PostgresMetricSnapshotRepositoryTests
 	}
 
 	[Fact]
+	public async Task AddAsync_OneGameOfTheBatchWasRemoved_StoresTheSnapshotsOfTheOthers()
+	{
+		var (games, snapshots) = await NewRepositoriesAsync();
+		var kept = await StoredGameAsync(games, bggId: 13);
+		var removed = await StoredGameAsync(games, bggId: 230802);
+		await games.DeleteAsync(removed.Id, TestContext.Current.CancellationToken);
+		var ofKept = MetricSnapshotFactory.Create(kept.Id);
+
+		await snapshots.AddAsync([MetricSnapshotFactory.Create(removed.Id), ofKept], TestContext.Current.CancellationToken);
+
+		(await snapshots.GetByGameIdAsync(kept.Id, TestContext.Current.CancellationToken)).ShouldBe([ofKept]);
+		(await snapshots.GetByGameIdAsync(removed.Id, TestContext.Current.CancellationToken)).ShouldBeEmpty();
+	}
+
+	[Fact]
 	public async Task AddAsync_NoSnapshots_StoresNothing()
 	{
 		var (games, snapshots) = await NewRepositoriesAsync();
