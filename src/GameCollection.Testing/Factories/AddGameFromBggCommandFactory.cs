@@ -12,7 +12,9 @@ public static class AddGameFromBggCommandFactory
 		int bggId = CollectedGameFactory.DefaultBggId,
 		bool skipBggWrite = false,
 		long? bggCollId = null,
-		Guid? parentGameId = null)
+		Guid? parentGameId = null,
+		int? ratingCount = null,
+		int? rank = null)
 	{
 		return new AddGameFromBggCommand(
 			Name: name,
@@ -38,6 +40,8 @@ public static class AddGameFromBggCommandFactory
 			BggId: bggId,
 			BggCollId: bggCollId,
 			SkipBggWrite: skipBggWrite,
-			ParentGameId: parentGameId);
+			ParentGameId: parentGameId,
+			BggRatingCount: ratingCount,
+			BggRank: rank);
 	}
 }

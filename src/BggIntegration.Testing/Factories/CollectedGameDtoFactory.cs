@@ -10,7 +10,9 @@ public static class CollectedGameDtoFactory
 	public static CollectedGameDto Create(
 		int? bggId = 13,
 		string? bggStatus = BggStatusNames.Sent,
-		Guid? parentGameId = null)
+		Guid? parentGameId = null,
+		int? ratingCount = null,
+		DateTime? lastChangedAt = null)
 	{
 		return new CollectedGameDto(
 			Id: Guid.NewGuid(),
@@ -40,6 +42,8 @@ public static class CollectedGameDtoFactory
 			IsBggSourced: bggId.HasValue,
 			ParentGameId: parentGameId,
 			ExpansionCount: 0,
-			BggStatus: bggStatus);
+			BggStatus: bggStatus,
+			BggRatingCount: ratingCount,
+			LastChangedAt: lastChangedAt);
 	}
 }

@@ -8,7 +8,9 @@ public static class CollectedGameDtoFactory
 		Guid gameId,
 		string bggStatus = "pending",
 		string name = "Catan",
-		int bggId = BggWriteRequestFactory.DefaultBggId)
+		int bggId = BggWriteRequestFactory.DefaultBggId,
+		int? ratingCount = null,
+		DateTime? lastChangedAt = null)
 	{
 		return new CollectedGameDto(
 			Id: gameId,
@@ -38,6 +40,8 @@ public static class CollectedGameDtoFactory
 			IsBggSourced: true,
 			ParentGameId: null,
 			ExpansionCount: 0,
-			BggStatus: bggStatus);
+			BggStatus: bggStatus,
+			BggRatingCount: ratingCount,
+			LastChangedAt: lastChangedAt);
 	}
 }
