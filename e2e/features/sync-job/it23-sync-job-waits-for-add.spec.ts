@@ -4,10 +4,11 @@ import { CollectionPage } from '../../pages/CollectionPage';
 
 test.describe('Sync job — the sync does not run beside another BGG job', { tag: ['@74IT23'] }, () => {
 	test('S1 — the sync reads the BGG collection only after the held add ends', async ({ page, mockBgg }) => {
-		await mockBgg.setCollection([azulItem, actionTestItem]);
 		const collection = new CollectionPage(page);
 		await collection.goto();
 		await holdActionTestAdd(collection, mockBgg);
+		// The add job looks the item up before it writes, so the collection must not list Action Test before the write.
+		await mockBgg.setCollection([azulItem, actionTestItem]);
 
 		await collection.clickSyncBggAndAwaitNextStep();
 
