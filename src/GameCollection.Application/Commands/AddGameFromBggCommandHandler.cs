@@ -10,11 +10,16 @@ namespace GameCollection.Application.Commands;
 public class AddGameFromBggCommandHandler : IRequestHandler<AddGameFromBggCommand, AddGameFromBggResult>
 {
 	private readonly ICollectedGameRepository _repository;
+	private readonly IMetricSnapshotRepository _snapshots;
 	private readonly IBggWriteQueue _bggWriteQueue;
 
-	public AddGameFromBggCommandHandler(ICollectedGameRepository repository, IBggWriteQueue bggWriteQueue)
+	public AddGameFromBggCommandHandler(
+		ICollectedGameRepository repository,
+		IMetricSnapshotRepository snapshots,
+		IBggWriteQueue bggWriteQueue)
 	{
 		_repository = repository;
+		_snapshots = snapshots;
 		_bggWriteQueue = bggWriteQueue;
 	}
 
@@ -68,18 +73,19 @@ public class AddGameFromBggCommandHandler : IRequestHandler<AddGameFromBggComman
 		);
 
 		await _repository.AddAsync(game, cancellationToken);
-
-		if (!request.SkipBggWrite)
-			await QueueAddAsync(game, request, cancellationToken);
+		await CompleteAddAsync(game, request, cancellationToken);
 
 		return new AddGameFromBggResult(game.Id.Value, game.BggStatus!.Value.ToText());
 	}
 
-	private async Task QueueAddAsync(CollectedGame game, AddGameFromBggCommand request, CancellationToken cancellationToken)
+	private async Task CompleteAddAsync(CollectedGame game, AddGameFromBggCommand request, CancellationToken cancellationToken)
 	{
 		try
 		{
-			await _bggWriteQueue.QueueAddAsync(game.Id.Value, request.BggId, request.Name, cancellationToken);
+			await _snapshots.AddAsync([game.TakeMetricSnapshot(game.AddedAt)], cancellationToken);
+
+			if (!request.SkipBggWrite)
+				await _bggWriteQueue.QueueAddAsync(game.Id.Value, request.BggId, request.Name, cancellationToken);
 		}
 		catch
 		{

@@ -88,6 +88,86 @@ public sealed class RefreshGamesFromBggCommandHandlerTests : IClassFixture<GameC
 			Times.Once);
 	}
 
+	[Theory]
+	[InlineData(8.4, 2.3, 52900, 512)]
+	[InlineData(7.1, 3.6, 52900, 512)]
+	[InlineData(7.1, 2.3, 53100, 512)]
+	[InlineData(7.1, 2.3, 52900, 498)]
+	[Trait("AC", "144UC1")]
+	public async Task Handle_BggReportsAnotherMetric_StoresOneSnapshotOfTheFourValues(
+		double rating,
+		double weight,
+		int ratingCount,
+		int rank)
+	{
+		var game = CollectedGameFactory.CreateStoredBgg(ratingCount: 52900, rank: 512);
+		_context.Repositories.HasCollection(game);
+
+		await RefreshAsync(BggGameRefreshFactory.SameAs(game) with
+		{
+			BggRating = (decimal)rating,
+			BggWeight = (decimal)weight,
+			BggRatingCount = ratingCount,
+			BggRank = rank,
+		});
+
+		_context.Repositories.StoredSnapshots().ShouldHaveSingleItem().ShouldBe(MetricSnapshotFactory.Create(
+			gameId: game.Id,
+			takenAt: _refreshedAt,
+			bggRating: (decimal)rating,
+			bggWeight: (decimal)weight,
+			ratingCount: ratingCount,
+			rank: rank));
+	}
+
+	[Fact]
+	[Trait("AC", "144UC1")]
+	public async Task Handle_SeveralGamesChangeAMetric_StoresTheirSnapshotsInOneCall()
+	{
+		var first = CollectedGameFactory.CreateStoredBgg(bggId: 13);
+		var second = CollectedGameFactory.CreateStoredBgg(name: "Azul", bggId: 230802);
+		_context.Repositories.HasCollection(first, second);
+
+		await RefreshAsync(
+			BggGameRefreshFactory.SameAs(first) with { BggRating = 7.3m },
+			BggGameRefreshFactory.SameAs(second) with { BggRating = 6.2m });
+
+		_context.Repositories.StoredSnapshots().Select(s => s.GameId).ShouldBe([first.Id, second.Id]);
+		_context.Repositories.MetricSnapshotRepositoryMock.Verify(
+			r => r.AddAsync(It.IsAny<IReadOnlyCollection<MetricSnapshot>>(), It.IsAny<CancellationToken>()),
+			Times.Once);
+	}
+
+	[Fact]
+	[Trait("AC", "144UC2")]
+	public async Task Handle_BggReportsOnlyOtherTexts_SavesTheChangeAndStoresNoSnapshot()
+	{
+		var game = CollectedGameFactory.CreateStoredBgg();
+		_context.Repositories.HasCollection(game);
+
+		var result = await RefreshAsync(BggGameRefreshFactory.SameAs(game) with
+		{
+			Description = "A longer story about island trade.",
+			Categories = ["Economic"],
+			Mechanics = ["Network and Route Building"],
+		});
+
+		result.Changed.ShouldBe(1);
+		_context.Repositories.StoredSnapshots().ShouldBeEmpty();
+	}
+
+	[Fact]
+	[Trait("AC", "144UC2")]
+	public async Task Handle_BggReportsTheStoredValues_StoresNoSnapshot()
+	{
+		var game = CollectedGameFactory.CreateStoredBgg();
+		_context.Repositories.HasCollection(game);
+
+		await RefreshAsync(BggGameRefreshFactory.SameAs(game));
+
+		_context.Repositories.StoredSnapshots().ShouldBeEmpty();
+	}
+
 	[Fact]
 	[Trait("AC", "142UC2")]
 	public async Task Handle_BggReportsTheStoredValues_MovesOnlyTheLastRefreshTime()

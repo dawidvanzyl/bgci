@@ -38,6 +38,7 @@ public sealed class GameCollectionTestFixture
 	private static void RegisterRepositories(ServiceCollection services, GameCollectionTestContext context)
 	{
 		services.AddTransient(_ => context.Repositories.CollectedGameRepositoryMock.Object);
+		services.AddTransient(_ => context.Repositories.MetricSnapshotRepositoryMock.Object);
 	}
 
 	private static void RegisterServices(ServiceCollection services, GameCollectionTestContext context)
@@ -58,5 +59,6 @@ public sealed class GameCollectionTestFixture
 		services.AddTransient<GetAllGamesQueryHandler>();
 		services.AddTransient<GetPendingBggRemovesQueryHandler>();
 		services.AddTransient<GetGameByIdQueryHandler>();
+		services.AddTransient<GetGameHistoryQueryHandler>();
 	}
 }
