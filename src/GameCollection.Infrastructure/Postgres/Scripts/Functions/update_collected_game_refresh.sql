@@ -13,7 +13,9 @@ CREATE OR REPLACE FUNCTION update_collected_game_refresh(
 	p_mechanics text[],
 	p_updated_at timestamptz,
 	p_last_changed_at timestamptz,
-	p_last_refreshed_at timestamptz
+	p_last_refreshed_at timestamptz,
+	p_bgg_rating_count integer,
+	p_bgg_rank integer
 )
 RETURNS void
 LANGUAGE sql
@@ -32,6 +34,8 @@ AS $body$
 		mechanics = p_mechanics,
 		updated_at = p_updated_at,
 		last_changed_at = p_last_changed_at,
-		last_refreshed_at = p_last_refreshed_at
+		last_refreshed_at = p_last_refreshed_at,
+		bgg_rating_count = p_bgg_rating_count,
+		bgg_rank = p_bgg_rank
 	WHERE id = p_id;
 $body$;

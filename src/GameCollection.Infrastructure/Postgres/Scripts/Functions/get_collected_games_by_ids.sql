@@ -29,6 +29,8 @@ RETURNS TABLE (
 	updated_at timestamptz,
 	last_refreshed_at timestamptz,
 	last_changed_at timestamptz,
+	bgg_rating_count integer,
+	bgg_rank integer,
 	expansion_count integer
 )
 LANGUAGE sql
@@ -64,6 +66,8 @@ AS $body$
 		g.updated_at,
 		g.last_refreshed_at,
 		g.last_changed_at,
+		g.bgg_rating_count,
+		g.bgg_rank,
 		(SELECT count(*)::integer FROM collected_games e WHERE e.parent_game_id = g.id)
 	FROM collected_games g
 	WHERE g.id = ANY(p_ids)
