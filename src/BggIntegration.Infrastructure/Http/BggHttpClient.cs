@@ -1,8 +1,11 @@
+using BggIntegration.Domain.Exceptions;
 using BggIntegration.Domain.Interfaces;
 using BggIntegration.Domain.Models;
 using BggIntegration.Infrastructure.Constants;
 using Polly;
+using Polly.CircuitBreaker;
 using Polly.Retry;
+using Polly.Timeout;
 using System.Net;
 using System.Xml.Linq;
 
@@ -73,9 +76,13 @@ public class BggHttpClient : IBggClient
 
 	private async Task<XDocument> FetchXmlAsync(string url, CancellationToken cancellationToken)
 	{
-		using var response = await _bggPollingPipeline.ExecuteAsync(
-			async ct => await _http.GetAsync(url, ct),
-			cancellationToken);
+		using var response = await GetAsync(url, cancellationToken);
+
+		if (response.StatusCode == HttpStatusCode.TooManyRequests || (int)response.StatusCode >= 500)
+		{
+			var message = $"BGG answered with status {(int)response.StatusCode}.";
+			throw new BggUnavailableException(message, new HttpRequestException(message, null, response.StatusCode));
+		}
 
 		if (response.StatusCode == HttpStatusCode.Accepted)
 		{
@@ -85,5 +92,31 @@ public class BggHttpClient : IBggClient
 		response.EnsureSuccessStatusCode();
 		var content = await response.Content.ReadAsStringAsync(cancellationToken);
 		return XDocument.Parse(content);
+	}
+
+	private async Task<HttpResponseMessage> GetAsync(string url, CancellationToken cancellationToken)
+	{
+		try
+		{
+			return await _bggPollingPipeline.ExecuteAsync(
+				async ct => await _http.GetAsync(url, ct),
+				cancellationToken);
+		}
+		catch (HttpRequestException ex)
+		{
+			throw new BggUnavailableException("No answer from BGG.", ex);
+		}
+		catch (TimeoutRejectedException ex)
+		{
+			throw new BggUnavailableException("BGG did not answer in time.", ex);
+		}
+		catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+		{
+			throw new BggUnavailableException("BGG did not answer in time.", ex);
+		}
+		catch (BrokenCircuitException ex)
+		{
+			throw new BggUnavailableException("BGG was unavailable.", ex);
+		}
 	}
 }
