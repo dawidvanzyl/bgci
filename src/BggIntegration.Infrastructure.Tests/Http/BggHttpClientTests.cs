@@ -15,7 +15,7 @@ public sealed class BggHttpClientTests
 	[Trait("AC", "141UC5")]
 	public async Task GetCollectionAsync_TransientStatus_ReportsBggUnavailable(HttpStatusCode status)
 	{
-		var client = CreateClient(() => new HttpResponseMessage(status));
+		var client = CreateClient(FakeBggHandler.Answer(status));
 
 		var error = await Should.ThrowAsync<BggUnavailableException>(
 			() => client.GetCollectionAsync("owner", TestContext.Current.CancellationToken));
@@ -49,18 +49,16 @@ public sealed class BggHttpClientTests
 	[Trait("AC", "141UC5")]
 	public async Task GetCollectionAsync_Unauthorized_IsNotReportedAsUnavailable()
 	{
-		var client = CreateClient(() => new HttpResponseMessage(HttpStatusCode.Unauthorized));
+		var client = CreateClient(FakeBggHandler.Answer(HttpStatusCode.Unauthorized));
 
 		await Should.ThrowAsync<HttpRequestException>(
 			() => client.GetCollectionAsync("owner", TestContext.Current.CancellationToken));
 	}
 
-	private static BggHttpClient CreateClient(Func<HttpResponseMessage> answer) =>
-		new(new HttpClient(new StubHandler(answer)) { BaseAddress = new Uri("https://boardgamegeek.com/") });
-
-	private sealed class StubHandler(Func<HttpResponseMessage> answer) : HttpMessageHandler
+	private static BggHttpClient CreateClient(Func<HttpResponseMessage> answer)
 	{
-		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-			Task.FromResult(answer());
+		var handler = new FakeBggHandler();
+		handler.Script("lookup", answer);
+		return new BggHttpClient(new HttpClient(handler) { BaseAddress = new Uri("https://boardgamegeek.com/") });
 	}
 }

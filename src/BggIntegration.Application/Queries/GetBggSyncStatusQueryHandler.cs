@@ -7,6 +7,8 @@ namespace BggIntegration.Application.Queries;
 
 public class GetBggSyncStatusQueryHandler : IRequestHandler<GetBggSyncStatusQuery, BggSyncStatusDto?>
 {
+	private const string _failedRunError = "The sync failed.";
+
 	private readonly IBggSyncJobStates _jobStates;
 	private readonly IBggSyncRunLog _log;
 
@@ -33,6 +35,7 @@ public class GetBggSyncStatusQueryHandler : IRequestHandler<GetBggSyncStatusQuer
 				latest.Result,
 				latest.StartedAt,
 				latest.EndedAt,
-				latest.Error);
+				// The error of a failed run is a raw exception text, which must not reach a client
+				latest.Result == BggSyncRunResult.Failed ? _failedRunError : latest.Error);
 	}
 }

@@ -59,6 +59,18 @@ public sealed class GetBggSyncStatusQueryHandlerTests : IClassFixture<BggIntegra
 
 	[Fact]
 	[Trait("AC", "141UC7")]
+	public async Task Handle_LatestRunFailed_ReturnsAFixedErrorInPlaceOfTheStoredOne()
+	{
+		_context.Services.HasLatestSyncRun(BggSyncRunRecordFactory.Create(result: BggSyncRunResult.Failed, error: "Failed to connect to 10.0.0.7:5432"));
+
+		var status = (await ReadAsync()).ShouldNotBeNull();
+
+		status.Result.ShouldBe(BggSyncRunResult.Failed);
+		status.Error.ShouldBe("The sync failed.");
+	}
+
+	[Fact]
+	[Trait("AC", "141UC7")]
 	public async Task Handle_NoJobAndNoRun_ReturnsNothing()
 	{
 		_context.Services.SyncRunLogMock.Reset();

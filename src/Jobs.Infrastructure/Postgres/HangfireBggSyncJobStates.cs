@@ -2,6 +2,7 @@ using BggIntegration.Application.Abstractions;
 using BggIntegration.Application.Models;
 using Hangfire;
 using Hangfire.Common;
+using Hangfire.States;
 using Hangfire.Storage.Monitoring;
 using Jobs.Infrastructure.Jobs;
 
@@ -28,10 +29,11 @@ public sealed class HangfireBggSyncJobStates : IBggSyncJobStates
 			from => monitoring.EnqueuedJobs(BggQueue.Name, from, _pageSize),
 			dto => dto.InEnqueuedState ? dto.Job : null);
 
-		// A job the worker has taken but not yet moved to Processing is in no other list
+		// A job the worker has taken but not yet moved to Processing is in neither other list. A job that has
+		// left Processing can stay in this one for a moment, so only a job that is still enqueued counts.
 		var fetched = Find(
 			from => monitoring.FetchedJobs(BggQueue.Name, from, _pageSize),
-			dto => dto.Job);
+			dto => dto.State == EnqueuedState.StateName ? dto.Job : null);
 
 		var processing = Find(
 			from => monitoring.ProcessingJobs(from, _pageSize),

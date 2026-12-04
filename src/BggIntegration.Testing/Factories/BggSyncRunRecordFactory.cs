@@ -1,3 +1,4 @@
+using BggIntegration.Application.Commands;
 using BggIntegration.Application.Models;
 
 namespace BggIntegration.Testing.Factories;
@@ -14,8 +15,8 @@ public static class BggSyncRunRecordFactory
 	{
 		var startedAt = new DateTimeOffset(2026, 12, 1, 4, 0, 0, TimeSpan.Zero);
 		return new BggSyncRunRecord(
-			"BGG sync",
-			"owner",
+			RunBggSyncCommandHandler.JobType,
+			RunBggSyncCommandHandler.Account,
 			trigger,
 			0,
 			0,
