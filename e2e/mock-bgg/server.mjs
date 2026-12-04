@@ -47,6 +47,7 @@ const initialState = () => ({
 	attempts: [],
 	activeWrites: 0,
 	maxConcurrentWrites: 0,
+	collectionReads: [],
 });
 
 let state = initialState();
@@ -106,6 +107,7 @@ const handleXmlApi = (url, res) => {
 			return send(res, 200, collectionXml(found), xml);
 		}
 		const wantsExpansions = url.searchParams.get('subtype') === 'boardgameexpansion';
+		state.collectionReads.push({ subtype: wantsExpansions ? 'boardgameexpansion' : 'boardgame', at: Date.now() });
 		const items = state.collection.filter((i) => Boolean(i.expansion) === wantsExpansions);
 		return send(res, 200, collectionXml(items), xml);
 	}
@@ -346,6 +348,7 @@ const handleControl = async (req, url, res) => {
 			acceptedLogins: state.acceptedLogins,
 			rejectedLogins: state.rejectedLogins,
 			rejectedWrites: state.rejectedWrites,
+			collectionReads: state.collectionReads,
 		});
 	}
 
