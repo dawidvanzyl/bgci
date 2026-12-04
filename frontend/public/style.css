@@ -808,7 +808,7 @@ label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
   transition: transform .2s, color .15s;
 }
 .exp-toggle-btn:hover { color: var(--text); }
-.exp-owned-item.is-expanded .exp-toggle-btn { transform: rotate(180deg); }
+.exp-owned-item.is-expanded > .exp-owned-summary .exp-toggle-btn { transform: rotate(180deg); }
 .exp-owned-detail {
   display: flex;
   gap: 12px;
@@ -874,6 +874,39 @@ label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
 .exp-search-status[hidden] { display: none; }
 .exp-search-results { position: absolute; top: 100%; left: 0; right: 0; z-index: 200; }
 .exp-divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+/* ── Metric history ───────────────────────────────────────── */
+.hist-panel { padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 20px; flex: 1; overflow-y: auto; min-height: 0; }
+.hist-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hist-chart { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px 6px; display: flex; flex-direction: column; gap: 4px; }
+.hist-chart-head { display: flex; justify-content: space-between; align-items: baseline; }
+.hist-chart-name { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+.hist-chart-now { font-size: 13px; font-weight: 600; color: var(--text); }
+.hist-chart svg { display: block; width: 100%; height: 64px; overflow: visible; }
+.hist-chart-axis { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); }
+.hist-table-wrap { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.hist-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.hist-table th { position: sticky; top: 0; background: var(--surface2); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); text-align: right; padding: 7px 12px; border-bottom: 1px solid var(--border); }
+.hist-table td { text-align: right; padding: 6px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.hist-table tr:last-child td { border-bottom: none; }
+.hist-table th:first-child, .hist-table td:first-child { text-align: left; }
+.hist-table .badge { margin-left: 6px; }
+.hist-delta { display: inline-block; min-width: 34px; margin-left: 6px; font-size: 11px; font-weight: 600; text-align: left; }
+.hist-up { color: #8fd44e; }
+.hist-down { color: var(--danger); }
+.hist-none { color: var(--text-muted); }
+.hist-flat { border: none; border-radius: 0; }
+.hist-more { display: flex; justify-content: center; }
+.hist-msg { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+.hist-state { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px 0; }
+.hist-exp-slot { cursor: default; }
+.hist-exp-slot > .hist-state { padding: 0; }
+.hist-exp { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.hist-exp-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; cursor: pointer; }
+.hist-exp-line .exp-label { margin: 0; }
+.hist-exp-body { border-top: 1px solid var(--border); }
+.hist-exp-body .hist-state { padding: 10px; }
+.hist-exp.is-open .exp-toggle-btn { transform: rotate(180deg); }
 .btn-sm { font-size: 12px; padding: 4px 10px; }
 
 /* ── Difficulty badge ─────────────────────────────────────── */
