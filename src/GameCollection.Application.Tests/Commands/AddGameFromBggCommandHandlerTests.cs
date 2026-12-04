@@ -133,8 +133,11 @@ public sealed class AddGameFromBggCommandHandlerTests : IClassFixture<GameCollec
 	[Trait("AC", "144UC3")]
 	public async Task Handle_Add_StoresTheFirstSnapshotWithTheValuesAtAddTime(bool skipBggWrite)
 	{
-		var command = AddGameFromBggCommandFactory.Create(skipBggWrite: skipBggWrite, ratingCount: 52900, rank: 512)
-			with { BggRating = 7.1m, BggWeight = 2.3m };
+		var command = AddGameFromBggCommandFactory.Create(skipBggWrite: skipBggWrite, ratingCount: 52900, rank: 512) with
+		{
+			BggRating = 7.1m,
+			BggWeight = 2.3m,
+		};
 
 		await _handler.Handle(command, CancellationToken.None);
 
@@ -145,8 +148,12 @@ public sealed class AddGameFromBggCommandHandlerTests : IClassFixture<GameCollec
 	[Trait("AC", "144UC3")]
 	public async Task Handle_AddAnExpansion_StoresItsFirstSnapshot()
 	{
-		var command = AddGameFromBggCommandFactory.Create(ratingCount: 52900, rank: 512)
-			with { BggRating = 7.1m, BggWeight = 2.3m, ParentGameId = Guid.NewGuid() };
+		var command = AddGameFromBggCommandFactory.Create(ratingCount: 52900, rank: 512) with
+		{
+			BggRating = 7.1m,
+			BggWeight = 2.3m,
+			ParentGameId = Guid.NewGuid(),
+		};
 
 		await _handler.Handle(command, CancellationToken.None);
 
