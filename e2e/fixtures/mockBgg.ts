@@ -60,6 +60,21 @@ export interface BggThing {
 	weight: number;
 }
 
+/** The values of a game that mock BGG can change. A given key replaces the data-set value. */
+export interface BggGameMetrics {
+	rating?: number;
+	weight?: number;
+	bestPlayerCountMin?: number;
+	bestPlayerCountMax?: number;
+	playTime?: number;
+	minPlayTime?: number;
+	maxPlayTime?: number;
+	minAge?: number;
+	description?: string;
+	categories?: string[];
+	mechanics?: string[];
+}
+
 export interface BggSearchItem {
 	id: number;
 	name: string;
@@ -166,6 +181,16 @@ export class MockBgg {
 
 	async setCollection(items: MockCollectionItem[]): Promise<void> {
 		await this.post('/__control/collection', { items });
+	}
+
+	/** Every later `thing` answer serves these values for the game. `reset()` restores the data-set values. */
+	async setGameMetrics(bggId: number, metrics: BggGameMetrics): Promise<void> {
+		await this.post('/__control/game-metrics', { bggId, metrics });
+	}
+
+	/** Every later `thing` answer leaves the game out. `reset()` clears it. */
+	async omitFromThing(bggId: number): Promise<void> {
+		await this.post('/__control/omit-from-thing', { bggId });
 	}
 
 	async report(): Promise<BggReport> {
