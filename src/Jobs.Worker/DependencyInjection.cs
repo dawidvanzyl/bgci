@@ -1,3 +1,4 @@
+using BggIntegration.Application.Models;
 using BggIntegration.Domain.Models;
 using BggIntegration.Infrastructure.Http;
 using Hangfire;
@@ -23,6 +24,8 @@ public static class DependencyInjection
 	private const string _qaResetPath = "/qa/reset";
 	private const string _liveTestJobId = "bgg-live-test";
 	private const string _defaultLiveTestSchedule = "0 3 * * *";
+	private const string _syncJobId = "bgg-sync";
+	private const string _defaultSyncSchedule = "0 4 * * *";
 
 	public static IServiceCollection AddJobsWorker(
 		this IServiceCollection services,
@@ -54,6 +57,8 @@ public static class DependencyInjection
 
 		services.TryAddSingleton(TimeProvider.System);
 		services.AddSingleton<IRunningJobs, RunningJobs>();
+		services.AddSingleton<IBggCallLock, BggCallLock>();
+		services.AddScoped<IBggSyncJob, BggSyncJob>();
 		services.AddScoped<IBggAddJob, BggAddJob>();
 		services.AddScoped<IBggRemoveJob, BggRemoveJob>();
 		services.AddScoped<IJobsReset, JobsReset>();
@@ -110,6 +115,27 @@ public static class DependencyInjection
 			_liveTestJobId,
 			BggLiveTestQueue.Name,
 			job => job.RunAsync(null, CancellationToken.None),
+			cron,
+			new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc, MisfireHandling = MisfireHandlingMode.Relaxed });
+		return app;
+	}
+
+	public static IApplicationBuilder UseBggSyncSchedule(this IApplicationBuilder app)
+	{
+		var configuration = app.ApplicationServices.GetRequiredService<IConfiguration>();
+		var recurringJobs = app.ApplicationServices.GetRequiredService<IRecurringJobManager>();
+		if (string.IsNullOrWhiteSpace(configuration["Bgg:Username"]))
+		{
+			recurringJobs.RemoveIfExists(_syncJobId);
+			return app;
+		}
+
+		var schedule = configuration["Sync:Schedule"];
+		var cron = string.IsNullOrWhiteSpace(schedule) ? _defaultSyncSchedule : schedule.Trim();
+		recurringJobs.AddOrUpdate<IBggSyncJob>(
+			_syncJobId,
+			BggQueue.Name,
+			job => job.RunAsync(BggSyncTrigger.Scheduled, null, CancellationToken.None),
 			cron,
 			new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc, MisfireHandling = MisfireHandlingMode.Relaxed });
 		return app;
