@@ -36,6 +36,20 @@ public class GamesController : ControllerBase
 			: Ok(game);
 	}
 
+	[HttpGet("{id:guid}/history")]
+	public async Task<ActionResult<IReadOnlyList<MetricSnapshotDto>>> GetHistory(Guid id, CancellationToken cancellationToken)
+	{
+		try
+		{
+			var history = await _mediator.Send(new GetGameHistoryQuery(id), cancellationToken);
+			return Ok(history);
+		}
+		catch (KeyNotFoundException)
+		{
+			return NotFound();
+		}
+	}
+
 	[HttpPost]
 	public async Task<ActionResult<Guid>> AddManually(
 		[FromBody] AddGameManuallyCommand command,
