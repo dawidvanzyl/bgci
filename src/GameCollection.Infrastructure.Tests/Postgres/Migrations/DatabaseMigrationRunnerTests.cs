@@ -104,6 +104,8 @@ public sealed class DatabaseMigrationRunnerTests
 			Column("description", "text", "text", true),
 			Column("designers", "ARRAY", "_text", false),
 			Column("id", "uuid", "uuid", false),
+			Column("last_changed_at", "timestamp with time zone", "timestamptz", true),
+			Column("last_refreshed_at", "timestamp with time zone", "timestamptz", true),
 			Column("max_play_time", "integer", "int4", true),
 			Column("max_players", "integer", "int4", true),
 			Column("mechanics", "ARRAY", "_text", false),
