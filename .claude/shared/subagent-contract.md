@@ -41,9 +41,10 @@ Session quota kills workers mid-task without warning.
    report that never got written.
 2. **Append a line after each meaningful step:** what you did, what you decided, and
    what's next.
-3. **Commit as you go:** per layer or per spec, never once at the end. The PR is
-   squash-merged, so the trail costs nothing. Uncommitted work in a dead session is
-   redone from scratch out of the same quota.
+3. **`developer` and `qa-implement` commit as you go**, for files on the story branch:
+   per layer or per spec, never once at the end. The PR is squash-merged, so the trail
+   costs nothing. Uncommitted work in a dead session is redone from scratch out of the
+   same quota. Journal files are never committed. No role asks the lead to commit them.
 4. **On resume, read your own report first.**
 
 **Write conclusions, not reasoning.** Three sentences that leave no doubt beat three

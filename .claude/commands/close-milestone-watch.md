@@ -99,6 +99,19 @@ git push origin refs/tags/v$MILESTONE_NUMBER
 Tag `origin/master` rather than `HEAD`, because `prepare-base` may have left you off
 master if another worktree holds it. Push the fully qualified tag ref.
 
-Post: "Milestone $MILESTONE_NUMBER complete. PR #$PR_NUMBER merged to master, milestone closed on
-GitHub, milestone branch deleted {or: deletion outstanding — see above}, tag v$MILESTONE_NUMBER
-pushed and the release workflow started, master is current and ready for the next milestone."
+### 5) Publish the wiki
+
+`close-milestone` left the wiki change as an unpushed commit in `wiki_dir`, the
+`bgci.wiki` clone beside the main checkout. Wait for the release run of the tag
+(`gh run list --workflow publish.yml --branch v$MILESTONE_NUMBER`, then
+`gh run watch <id> --exit-status`).
+
+- **Release failed:** do not push the wiki. Report the failure and that the wiki commit is
+  outstanding.
+- **Release succeeded:** if the clone has an unpushed commit, ask the owner to confirm.
+  On yes, run `git -C {wiki_dir} pull --rebase` and `git -C {wiki_dir} push`.
+
+Then post: "Milestone $MILESTONE_NUMBER complete. PR #$PR_NUMBER merged to master,
+milestone closed on GitHub, milestone branch deleted {or: deletion outstanding — see above}, tag v$MILESTONE_NUMBER
+pushed and released, wiki {published | not needed | outstanding}, master is current and
+ready for the next milestone."

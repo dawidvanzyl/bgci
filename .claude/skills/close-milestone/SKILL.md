@@ -19,9 +19,9 @@ This PR gets **no second review pass**. Every story in it was already reviewed a
 tested, and re-reviewing the accumulated diff would reopen settled decisions. CI is the
 only thing still watching it, so it must be green before the hand-off.
 
-You make no file edits and no commits. A fix the owner approves goes to a `developer`
-subagent, under the same delegation rule that holds for the whole run. Keep
-communication concise, with no emojis.
+You make no file edits and no commits. A fix the owner approves, and the wiki change in
+step 4, go to a `developer` subagent, under the same delegation rule that holds for the
+whole run. Keep communication concise, with no emojis.
 
 ## Inputs
 
@@ -92,7 +92,28 @@ Then re-fetch the epic body and tick `- [x]` for each passing code inside the
 {milestone_number} acceptance criteria partially passing: {n}/{m}. Failing codes:
 {list}." unless every code passes and there are no blockers.
 
-### 4) Push and create PR
+### 4) Wiki gate
+
+A push to the wiki publishes at once, so the text is prepared here and pushed only after
+the release.
+
+1. `wiki_dir` is the `bgci.wiki` clone beside the main checkout. Update it with
+   `git -C {wiki_dir} pull --rebase`. If there is no clone, clone
+   `https://github.com/{OWNER}/{REPO}.wiki.git` there. If it has uncommitted changes, ask
+   the owner.
+2. Read `## Wiki impact` in the milestone journal's `00-skeleton.md`. If it is missing,
+   ask the owner what the wiki needs.
+3. Spawn a background `developer` to write the change as a local wiki commit that it does
+   **not** push. The brief is the wiki impact list, `wiki_dir`, the epic as
+   `issue_number`, the milestone branch as `base_branch` and a `journal_dir`. Show the
+   owner the commit and get their approval.
+4. Pass the gate only when both hold, or the owner says no upgrade note is needed:
+   - `Installation.md` has an `### Upgrading to {milestone_number}` section under
+     `## Upgrade notes`.
+   - A search of all wiki pages finds no setting the milestone removed, outside the
+     upgrade notes.
+
+### 5) Push and create PR
 
 Run `git fetch origin master`. If `git rev-list --count HEAD..origin/master` is
 greater than 0, ask the user: "milestone/m{milestone_number} is {n} commit(s) behind
@@ -113,10 +134,10 @@ gh pr create --base master --head milestone/m{milestone_number} \
 
 Capture the PR number from the output.
 
-### 5) CI gate
+### 6) CI gate
 
 1. Wait with `gh pr checks {pr_number} --watch`.
-2. **Green:** go to step 6.
+2. **Green:** go to step 7.
 3. **Red:** read the failing job's log (`gh run view {run_id} --log-failed`) and report it to
    the owner: the job, the failing step and the first error. Every story passed its own
    review and tests, so a failure here means the combined milestone broke something no single
@@ -131,7 +152,7 @@ Capture the PR number from the output.
 `ci-pr.yml` covers the backend, frontend and full Playwright suite on every push.
 Never disable, skip or loosen a check to get a green result.
 
-### 6) Hand off
+### 7) Hand off
 
 Run `/close-milestone-watch` with `$1` set to the PR number and `$2` set to the
 milestone version. It waits for the PR to be merged (a merge commit, never a squash;

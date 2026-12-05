@@ -159,6 +159,14 @@ ticks every item cannot ship a gap. The developer ticks it item by item.}
 
 Never plan work under the sub-issue's `## Out of Scope`.
 
+**Nothing under `e2e/` is developer work**, because the developer cannot edit it. Specs,
+deletions, fixtures and mock BGG changes are `qa-implement` deliverables: put them in
+plan-qa's `## E2E changes`, never in plan-dev's checklist. Plan-dev keeps only work
+outside `e2e/`, docs included.
+
+**Do not restate a design rule.** Cite the `docs/design-standards.md` section and quote
+it verbatim.
+
 **The plan's labels stay in the plan.** `D1`, ruling numbers and story references are
 for the journal; never ask for a code comment, test name or justification string that
 carries one. Plan no comments beyond `docs/coding-standards.md` §6 — the code speaks
@@ -201,6 +209,10 @@ exists), and **persistence** (anything claimed recorded survives a reload).
 
 Sources: issue #{issue_number}{, epic #{epic}, it-codes.json}{, plan-answers.md}
 Status: FROZEN once the tech lead approves
+
+## E2E changes
+{Numbered work under `e2e/` that no scenario below covers: spec deletions, fixtures,
+mock BGG changes. Name the files. "None" when there is none.}
 
 ## `{IT_CODE}` — serves {AC{n} | the functional requirement}
 
