@@ -1,4 +1,5 @@
 import { type Locator, type Page } from '@playwright/test';
+import { expect } from '../fixtures/expect';
 
 /** One of the two job sections of the panel. */
 export class SyncJobSection {
@@ -77,6 +78,8 @@ export class SyncStatusPanel {
 	}
 
 	async open(): Promise<void> {
+		// A click on a missing button would wait for the whole test timeout. This check fails soon and names it.
+		await expect(this.button).toBeVisible();
 		await this.button.click();
 		await this.panel.waitFor();
 	}
