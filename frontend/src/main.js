@@ -19,6 +19,8 @@ import {
 import { setButtonLoading, clearButtonLoading } from './helpers.js';
 import { applyBggAvailability } from './bgg.js';
 import { renderGames } from './render.js';
+import { initTooltips } from './tooltip.js';
+import { initWeightScale } from './weightScale.js';
 import { renderSortBar, saveSort, toggleSortDropdown, hideSortDropdown, SORT_FIELDS } from './sort.js';
 import {
 	openModal,
@@ -91,6 +93,8 @@ function applyViewMode(mode) {
 
 // ── Event binding ──────────────────────────────────────────
 function bindEvents(config) {
+	initTooltips();
+	initWeightScale();
 	document.getElementById('btn-add-manual').addEventListener('click', () => openModal());
 	document.getElementById('modal-close').addEventListener('click', closeModal);
 	document.getElementById('btn-cancel').addEventListener('click', closeModal);

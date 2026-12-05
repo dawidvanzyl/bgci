@@ -2,7 +2,9 @@ import { allGames, currentViewMode, bggReachable } from './state.js';
 import { esc } from './helpers.js';
 import { sortGames } from './sort.js';
 import { bggBadgeHtml } from './bggStatus.js';
-import { formatRatingCount, ratingCountText } from './ratingCount.js';
+import { ratingBadgeText, ratingCountText } from './ratingCount.js';
+import { weightBadgeHtml } from './weightLevels.js';
+import { wireWeightBadge } from './weightScale.js';
 
 // ── DOM refs ───────────────────────────────────────────────
 const gameGrid = document.getElementById('game-grid');
@@ -13,20 +15,6 @@ let _expandedListCard = null;
 let _expandedListDetail = null;
 
 // ── Badge helpers ──────────────────────────────────────────
-
-const DIFFICULTY_LEVELS = [
-	{ max: 1.5, label: 'Apprentice', color: '#9e9e9e' },
-	{ max: 2.4, label: 'Journeyman', color: '#4caf50' },
-	{ max: 3.4, label: 'Adept', color: '#2196f3' },
-	{ max: 4.2, label: 'Expert', color: '#9c27b0' },
-	{ max: 5.0, label: 'Grandmaster', color: '#ff9800' },
-];
-
-function difficultyBadge(bggWeight) {
-	if (!bggWeight) return '';
-	const level = DIFFICULTY_LEVELS.find((l) => bggWeight <= l.max) ?? DIFFICULTY_LEVELS[DIFFICULTY_LEVELS.length - 1];
-	return `<span class="badge badge-difficulty" style="--diff-color:${level.color}">${level.label}</span>`;
-}
 
 function ageBadge(minAge) {
 	if (!minAge) return '';
@@ -50,13 +38,14 @@ function playTimeBadge(minPlayTime, maxPlayTime, playTimeMinutes) {
 
 function ratingBadgeHtml(game, viewMode) {
 	if (!game.bggRating) return '';
-	const rating = Number(game.bggRating).toFixed(1);
 	const hasCount = game.bggRatingCount != null;
 	const title = hasCount ? ` title="${esc(ratingCountText(game.bggRatingCount))}"` : '';
-	if (viewMode === 'small') return `<span class="badge badge-rating badge-compact"${title}>${rating}</span>`;
-	const showsCount = hasCount && (viewMode === 'list' || viewMode === 'details');
-	const count = showsCount ? ` &middot; ${esc(formatRatingCount(game.bggRatingCount))}` : '';
-	return `<span class="badge badge-rating"${title}>&#9733; ${rating}${count}</span>`;
+	if (viewMode === 'small') {
+		return `<span class="badge badge-rating badge-compact"${title}>${Number(game.bggRating).toFixed(1)}</span>`;
+	}
+	const showsCount = viewMode === 'list' || viewMode === 'details';
+	const text = ratingBadgeText(game.bggRating, showsCount ? game.bggRatingCount : null);
+	return `<span class="badge badge-rating"${title}>${esc(text)}</span>`;
 }
 
 // Muted second line showing first subdomain · first publisher (+N)
@@ -121,7 +110,7 @@ export function buildCard(game, { onEdit, onDelete, onInfo } = {}) {
 		: '';
 
 	const timeBadge = playTimeBadge(game.minPlayTimeMinutes, game.maxPlayTimeMinutes, game.playTimeMinutes);
-	const diffBadge = difficultyBadge(game.bggWeight);
+	const diffBadge = weightBadgeHtml(game.bggWeight, `card-weight-tip-${game.id}`);
 	const aBadge = ageBadge(game.minAge);
 	const bestPlayers = recommendedPlayersBadge(game.bestPlayerCountMin, game.bestPlayerCountMax);
 
@@ -216,7 +205,7 @@ export function buildCard(game, { onEdit, onDelete, onInfo } = {}) {
 		header.setAttribute('aria-expanded', 'false');
 
 		const toggleExpanded = (e) => {
-			if (actions.contains(e.target)) return;
+			if (actions.contains(e.target) || e.target.closest('.weight-host')) return;
 			const isExpanded = card.classList.contains('is-expanded');
 			// Collapse the previously expanded card
 			if (_expandedListCard && _expandedListCard !== card) {
@@ -236,6 +225,8 @@ export function buildCard(game, { onEdit, onDelete, onInfo } = {}) {
 		header.addEventListener('click', toggleExpanded);
 		header.addEventListener('keydown', (e) => {
 			if (e.key !== 'Enter' && e.key !== ' ') return;
+			// The weight badge is a button of its own, so its keys must keep their default action
+			if (e.target.closest('.weight-host')) return;
 			e.preventDefault();
 			toggleExpanded(e);
 		});
@@ -362,6 +353,7 @@ export function buildCard(game, { onEdit, onDelete, onInfo } = {}) {
 		card.querySelector('.btn-edit').addEventListener('click', () => onEdit && onEdit(game.id));
 	}
 	card.querySelector('.btn-delete').addEventListener('click', () => onDelete && onDelete(game));
+	wireWeightBadge(card);
 
 	return card;
 }

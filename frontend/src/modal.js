@@ -13,6 +13,8 @@ import { saveGame, saveGameFromBgg, deleteGame } from './api.js';
 import { renderExpansionsTab } from './expansions.js';
 import { renderHistoryTab } from './historyView.js';
 import { infoHeroUpdatedParts } from './ratingCount.js';
+import { weightBadgeHtml } from './weightLevels.js';
+import { closeWeightScale, wireWeightBadge } from './weightScale.js';
 
 // ── DOM refs ───────────────────────────────────────────────
 const modalOverlay = document.getElementById('modal-overlay');
@@ -104,20 +106,6 @@ export function updateCoverPreview(url) {
 }
 
 // ── Info panel helpers ─────────────────────────────────────
-const DIFFICULTY_LEVELS = [
-	{ max: 1.5, label: 'Apprentice', color: '#9e9e9e' },
-	{ max: 2.4, label: 'Journeyman', color: '#4caf50' },
-	{ max: 3.4, label: 'Adept', color: '#2196f3' },
-	{ max: 4.2, label: 'Expert', color: '#9c27b0' },
-	{ max: 5.0, label: 'Grandmaster', color: '#ff9800' },
-];
-
-function diffBadgeHtml(w) {
-	if (!w) return '';
-	const level = DIFFICULTY_LEVELS.find((l) => w <= l.max) ?? DIFFICULTY_LEVELS[DIFFICULTY_LEVELS.length - 1];
-	return `<span class="badge badge-difficulty" style="--diff-color:${level.color}">${level.label}</span>`;
-}
-
 function recommendedPlayersBadgeHtml(bestMin, bestMax) {
 	if (!bestMin) return '';
 	const range = !bestMax ? `${bestMin}p` : bestMax >= 99 ? `${bestMin}+` : `${bestMin}\u2013${bestMax}p`;
@@ -152,7 +140,7 @@ function buildInfoHero(game) {
 
 	const playersBadge = playersPart ? `<span class="badge badge-players">${playersPart}</span>` : '';
 	const timeBadge = timePart ? `<span class="badge">${timePart}</span>` : '';
-	const diffBadge = diffBadgeHtml(game.bggWeight);
+	const diffBadge = weightBadgeHtml(game.bggWeight, `hero-weight-tip-${game.id}`);
 	const ageBadge = game.minAge ? `<span class="badge badge-age">${game.minAge}+</span>` : '';
 	const bestPlayersBadge = recommendedPlayersBadgeHtml(game.bestPlayerCountMin, game.bestPlayerCountMax);
 	const expansionsBadge =
@@ -229,11 +217,13 @@ function buildInfoPanel(game) {
 // ── Helpers to show / hide info-mode chrome ────────────────
 function showInfoChrome(game, { onEdit } = {}) {
 	modalInfoHero.innerHTML = buildInfoHero(game);
+	wireWeightBadge(modalInfoHero);
 	modalInfoHero.classList.remove('hidden');
 	modalTitle.style.display = 'none';
 }
 
 function hideInfoChrome() {
+	closeWeightScale();
 	modalInfoHero.classList.add('hidden');
 	modalInfoHero.innerHTML = '';
 	modalTitle.style.display = '';
@@ -361,6 +351,7 @@ export function openModal(gameId = null, readOnly = false, bggPreview = null, { 
 }
 
 export function closeModal() {
+	closeWeightScale();
 	modalOverlay.classList.add('hidden');
 	modalEl.style.minHeight = '';
 
