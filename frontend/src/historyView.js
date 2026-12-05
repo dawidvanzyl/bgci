@@ -91,15 +91,28 @@ function trendSection(snapshots, view) {
 	return node;
 }
 
+function testElement(tag, testId, className, text) {
+	const node = element(tag, className, text);
+	node.dataset.testid = testId;
+	return node;
+}
+
+const valueElement = (text, className = '') => testElement('span', 'history-value', className, text);
+
+const columnLabel = (text) => testElement('span', 'history-col-label', '', text);
+
 function markElement(mark) {
-	const node = element('span', 'hist-delta');
-	if (mark) {
-		node.classList.add(mark.tone === 'better' ? 'hist-up' : 'hist-down');
-		node.textContent = mark.text;
-		node.title = mark.title;
-		node.dataset.testid = 'history-mark';
-		node.dataset.tone = mark.tone;
-	}
+	const node = testElement('span', 'history-mark', mark.tone === 'better' ? 'hist-up' : 'hist-down', mark.text);
+	node.title = mark.title;
+	node.dataset.tone = mark.tone;
+	return node;
+}
+
+function withMarkSlot(content, mark) {
+	const slot = testElement('span', 'history-slot', 'hist-slot');
+	if (mark) slot.appendChild(markElement(mark));
+	const node = element('span', 'hist-num');
+	node.append(content, slot);
 	return node;
 }
 
@@ -109,30 +122,65 @@ function cell(...children) {
 	return node;
 }
 
+function textCell(...children) {
+	const node = cell(...children);
+	node.className = 'hist-col-text';
+	return node;
+}
+
 function snapshotRow(row, { withRank }) {
-	const date = cell(row.date);
-	if (row.isAdded) {
-		const badge = element('span', 'badge', 'Added');
-		badge.dataset.testid = 'history-added';
-		date.appendChild(badge);
-	}
+	const status = row.isAdded ? [testElement('span', 'history-added', 'badge', 'Added')] : [];
 	const node = element('tr');
-	node.append(date, cell(row.rating, markElement(row.ratingMark)), cell(row.weight), cell(row.ratingCount));
+	node.append(
+		textCell(valueElement(row.date)),
+		textCell(...status),
+		cell(withMarkSlot(valueElement(row.rating), row.ratingMark)),
+		cell(valueElement(row.weight)),
+		cell(valueElement(row.ratingCount))
+	);
 	if (withRank) {
-		const rank = row.rankRanked ? row.rank : element('span', 'hist-none', row.rank);
-		node.appendChild(cell(rank, markElement(row.rankMark)));
+		const rank = valueElement(row.rank, row.rankRanked ? '' : 'hist-none');
+		node.appendChild(cell(withMarkSlot(rank, row.rankMark)));
 	}
 	return node;
 }
 
+function textHeading(text, className) {
+	const node = element('th', `hist-col-text ${className}`);
+	node.appendChild(columnLabel(text));
+	return node;
+}
+
+function numberHeading(text) {
+	const node = element('th');
+	node.appendChild(columnLabel(text));
+	return node;
+}
+
+function markedHeading(text) {
+	const node = element('th');
+	node.appendChild(withMarkSlot(columnLabel(text)));
+	return node;
+}
+
+function headingRow({ withRank }) {
+	const node = element('tr');
+	node.append(
+		textHeading('Date', 'hist-col-date'),
+		textHeading('Status', 'hist-col-status'),
+		markedHeading('Rating'),
+		numberHeading('Weight'),
+		numberHeading('Ratings')
+	);
+	if (withRank) node.appendChild(markedHeading('Rank'));
+	return node;
+}
+
 function snapshotTable(rows, { withRank }) {
-	const columns = ['Date', 'Rating', 'Weight', 'Ratings', ...(withRank ? ['Rank'] : [])];
 	const table = element('table', 'hist-table');
 	table.dataset.testid = 'history-table';
-	const headRow = element('tr');
-	headRow.append(...columns.map((column) => element('th', '', column)));
 	const head = element('thead');
-	head.appendChild(headRow);
+	head.appendChild(headingRow({ withRank }));
 	const body = element('tbody');
 	body.append(...rows.map((row) => snapshotRow(row, { withRank })));
 	table.append(head, body);

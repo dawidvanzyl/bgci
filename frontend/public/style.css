@@ -270,15 +270,17 @@ textarea { resize: vertical; }
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  overflow: hidden;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   transition: transform .15s, box-shadow .15s;
 }
 .game-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
 
 .game-card-cover-wrap {
   position: relative;
+  overflow: hidden;
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
 }
 .game-card-cover-wrap .game-card-cover,
 .game-card-cover-wrap .game-card-cover-placeholder {
@@ -315,6 +317,7 @@ textarea { resize: vertical; }
   line-height: 1.3;
 }
 .game-card-year { font-size: 0.85em; color: var(--text-muted); font-weight: 400; }
+.game-card--large .game-card-title { overflow-wrap: anywhere; }
 
 .game-card-meta {
   display: flex;
@@ -624,7 +627,6 @@ label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
   width: 100px;
   height: 130px;
   flex-shrink: 0;
-  border-radius: 0;
   object-fit: contain;
   background: var(--surface2);
 }
@@ -639,7 +641,11 @@ label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
   color: var(--border);
   align-self: stretch;
 }
-.game-card--details .game-card-body { padding: 10px 12px; }
+.game-card-thumb,
+.game-card-thumb-placeholder {
+  border-radius: calc(var(--radius) - 1px) 0 0 calc(var(--radius) - 1px);
+}
+.game-card--details .game-card-body { padding: 10px 12px; min-width: 0; overflow-wrap: anywhere; }
 .game-card--details .game-card-actions {
   border-top: none;
   border-left: 1px solid var(--border);
@@ -663,6 +669,7 @@ label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
 }
 
 /* ── Medium-mode card tweaks ──────────────────────────────── */
+.game-card--medium .game-card-body { overflow: hidden; }
 .game-card--medium .game-card-actions .btn { font-size: 11px; padding: 4px 0; }
 .game-card--medium .bgg-badge-logo { height: 12px; }
 .game-card--medium .game-card-meta { flex-wrap: nowrap; gap: 4px; }
@@ -670,6 +677,7 @@ label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
 .game-card--medium .game-card-meta .bgg-badge-logo { height: 12px; }
 
 /* ── Small-mode card tweaks ───────────────────────────────── */
+.game-card--small .game-card-body { overflow: hidden; }
 .game-card--small .game-card-year    { display: none; }
 .game-card--small .game-card-categories { display: none; }
 .game-card--small .game-card-meta .badge:not(.badge-rating):not(.badge-players) { display: none; }
@@ -886,12 +894,14 @@ label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
 .hist-chart-axis { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); }
 .hist-table-wrap { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .hist-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-.hist-table th { position: sticky; top: 0; background: var(--surface2); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); text-align: right; padding: 7px 12px; border-bottom: 1px solid var(--border); }
-.hist-table td { text-align: right; padding: 6px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.hist-table th, .hist-table td { text-align: right; vertical-align: middle; padding: 7px 12px; border-bottom: 1px solid var(--border); }
+.hist-table th { position: sticky; top: 0; background: var(--surface2); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+.hist-table td { white-space: nowrap; }
 .hist-table tr:last-child td { border-bottom: none; }
-.hist-table th:first-child, .hist-table td:first-child { text-align: left; }
-.hist-table .badge { margin-left: 6px; }
-.hist-delta { display: inline-block; min-width: 34px; margin-left: 6px; font-size: 11px; font-weight: 600; text-align: left; }
+.hist-table .hist-col-text { text-align: left; }
+.hist-table .hist-col-date, .hist-table .hist-col-status { width: 1%; }
+.hist-num { display: inline-flex; justify-content: flex-end; align-items: baseline; }
+.hist-slot { display: inline-block; width: 38px; margin-left: 6px; text-align: left; font-size: 11px; font-weight: 600; }
 .hist-up { color: #8fd44e; }
 .hist-down { color: var(--danger); }
 .hist-none { color: var(--text-muted); }
@@ -915,6 +925,97 @@ label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
   color: var(--diff-color, var(--text-muted));
   background: transparent;
 }
+
+/* ── Tooltip ──────────────────────────────────────────────── */
+.tip-host { position: relative; display: inline-flex; }
+.tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 300;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .12s;
+}
+.tip::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  background: var(--surface2);
+  border-left: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+  transform: rotate(45deg);
+}
+.tip strong { color: var(--text); font-weight: 600; }
+.tip-host:hover > .tip { opacity: 1; visibility: visible; transition-delay: .3s; }
+.tip-host:focus-within > .tip { opacity: 1; visibility: visible; transition-delay: 0s; }
+.tip-start { left: 0; right: auto; transform: none; }
+.tip-start::before { left: 14px; }
+.tip-end { left: auto; right: 0; transform: none; }
+.tip-end::before { left: auto; right: 14px; }
+.tip-host.tip-dismissed > .tip { opacity: 0; visibility: hidden; transition-delay: 0s; }
+.weight-host.is-open > .tip { display: none; }
+
+/* ── Weight badge and weight scale ────────────────────────── */
+button.badge-difficulty { font: inherit; font-size: 11px; cursor: pointer; }
+button.badge-difficulty:hover { background: var(--surface2); }
+button.badge-difficulty:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.weight-scale {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 250;
+  width: 280px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 12px 0 8px;
+  text-align: left;
+  cursor: default;
+}
+.weight-scale--end { left: auto; right: 0; }
+.weight-scale-head { padding: 0 14px 8px; border-bottom: 1px solid var(--border); }
+.weight-scale-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.weight-scale-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.weight-scale-list { list-style: none; padding-top: 4px; }
+.weight-scale-item { display: grid; grid-template-columns: 12px 1fr auto; gap: 10px; align-items: center; padding: 6px 14px; font-size: 13px; }
+.weight-scale-swatch { width: 12px; height: 12px; border-radius: 3px; border: 2px solid var(--diff-color); }
+.weight-scale-name { color: var(--diff-color); font-weight: 600; }
+.weight-scale-range { color: var(--text-muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+.weight-scale-item.is-current { background: var(--surface2); }
+.weight-scale-item.is-current .weight-scale-swatch { background: var(--diff-color); }
+.weight-scale-here { font-size: 11px; color: var(--text); margin-left: 6px; font-weight: 400; }
+.weight-scale-foot { font-size: 12px; color: var(--text-muted); padding: 8px 14px 0; border-top: 1px solid var(--border); margin-top: 4px; }
+.weight-scale-foot strong { color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* A hovered card is its own stacking context, so a card that shows a tooltip or the scale lifts above its neighbours and stays under the sticky controls */
+.game-card:has(.tip-host:hover, .tip-host:focus-within) { position: relative; z-index: 80; }
+.game-card:has(.weight-host.is-open) { position: relative; z-index: 81; }
+
+/* ── Weight level colours ─────────────────────────────────── */
+.diff-level--apprentice { --diff-color: #9e9e9e; }
+.diff-level--journeyman { --diff-color: #4caf50; }
+.diff-level--adept { --diff-color: #2196f3; }
+.diff-level--expert { --diff-color: #9c27b0; }
+.diff-level--grandmaster { --diff-color: #ff9800; }
 
 /* ── Age badge ────────────────────────────────────────────── */
 .badge-age {
@@ -1192,6 +1293,7 @@ label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
   color: var(--border);
 }
 .list-detail-right {
+  overflow-wrap: anywhere;
   flex: 1;
   min-width: 0;
   display: flex;

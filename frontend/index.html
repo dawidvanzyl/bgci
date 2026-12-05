@@ -13,11 +13,26 @@
     <div class="header-inner">
       <h1><img src="/box-dragon-logo.png" alt="" class="header-logo" width="40" height="40" />Box Dragon <span id="app-version" class="version-badge"></span></h1>
       <div id="view-toggle" class="view-toggle">
-        <button class="view-toggle-btn active" data-view="large" title="Large icons" aria-label="Large icons">&#8862;</button>
-        <button class="view-toggle-btn" data-view="medium" title="Medium icons" aria-label="Medium icons">&#8863;</button>
-        <button class="view-toggle-btn" data-view="small" title="Small icons" aria-label="Small icons">&#8942;</button>
-        <button class="view-toggle-btn" data-view="list" title="List" aria-label="List">&#9776;</button>
-        <button class="view-toggle-btn" data-view="details" title="Details" aria-label="Details">&#8801;</button>
+        <span class="tip-host">
+          <button type="button" class="view-toggle-btn active" data-view="large" aria-label="Large icons" aria-describedby="view-tip-large">&#8862;</button>
+          <span class="tip" id="view-tip-large" role="tooltip"><strong>Large icons</strong> — big covers with all badges and details</span>
+        </span>
+        <span class="tip-host">
+          <button type="button" class="view-toggle-btn" data-view="medium" aria-label="Medium icons" aria-describedby="view-tip-medium">&#8863;</button>
+          <span class="tip" id="view-tip-medium" role="tooltip"><strong>Medium icons</strong> — covers with the key badges</span>
+        </span>
+        <span class="tip-host">
+          <button type="button" class="view-toggle-btn" data-view="small" aria-label="Small icons" aria-describedby="view-tip-small">&#8942;</button>
+          <span class="tip" id="view-tip-small" role="tooltip"><strong>Small icons</strong> — compact covers with the rating only</span>
+        </span>
+        <span class="tip-host">
+          <button type="button" class="view-toggle-btn" data-view="list" aria-label="List" aria-describedby="view-tip-list">&#9776;</button>
+          <span class="tip" id="view-tip-list" role="tooltip"><strong>List</strong> — one row per game; click a row to expand it</span>
+        </span>
+        <span class="tip-host">
+          <button type="button" class="view-toggle-btn" data-view="details" aria-label="Details" aria-describedby="view-tip-details">&#8801;</button>
+          <span class="tip tip-end" id="view-tip-details" role="tooltip" data-tip-static="end"><strong>Details</strong> — cover, badges and description side by side</span>
+        </span>
       </div>
       <div class="header-actions">
         <div class="sync-status-wrap">

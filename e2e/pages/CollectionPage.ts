@@ -1,5 +1,6 @@
 import { type Locator, type Page } from '@playwright/test';
 import { expect } from '../fixtures/expect';
+import { WeightBadge } from './WeightBadge';
 
 export interface GameDetails {
 	name: string;
@@ -62,6 +63,14 @@ export interface Box {
 }
 
 export type ViewMode = 'Large icons' | 'Medium icons' | 'Small icons' | 'List' | 'Details';
+
+const viewTooltipIds: Record<ViewMode, string> = {
+	'Large icons': '#view-tip-large',
+	'Medium icons': '#view-tip-medium',
+	'Small icons': '#view-tip-small',
+	List: '#view-tip-list',
+	Details: '#view-tip-details',
+};
 
 export class CollectionPage {
 	readonly emptyState: Locator;
@@ -179,7 +188,35 @@ export class CollectionPage {
 
 	/** Chooses a view mode through its button. */
 	async setView(mode: ViewMode): Promise<void> {
-		await this.page.getByRole('button', { name: mode, exact: true }).click();
+		await this.viewButton(mode).click();
+	}
+
+	viewButton(mode: ViewMode): Locator {
+		return this.page.getByRole('button', { name: mode, exact: true });
+	}
+
+	viewTooltip(mode: ViewMode): Locator {
+		return this.page.locator(viewTooltipIds[mode]);
+	}
+
+	/** The weight badge of the game, in any view mode that shows it. */
+	weightBadge(name: string): WeightBadge {
+		return new WeightBadge(this.card(name));
+	}
+
+	/** The weight badge in the hero of the open Info dialog. */
+	heroWeightBadge(): WeightBadge {
+		return new WeightBadge(this.infoHero);
+	}
+
+	/** The clickable row of the game in the List view. It expands the row. */
+	listRowHeader(name: string): Locator {
+		return this.card(name).locator('.list-row-header');
+	}
+
+	/** The detail area of the game in the List view. */
+	listRowDetail(name: string): Locator {
+		return this.card(name).locator('.list-row-detail');
 	}
 
 	/** The rating on the owned expansion row. */

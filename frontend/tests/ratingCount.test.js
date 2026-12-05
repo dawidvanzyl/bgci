@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatRatingCount, infoHeroUpdatedParts, ratingCountText } from '../src/ratingCount.js';
+import { formatRatingCount, infoHeroUpdatedParts, ratingBadgeText, ratingCountText } from '../src/ratingCount.js';
 import { createGame } from './factories/gameFactory.js';
 
 describe('formatRatingCount', () => {
@@ -66,5 +66,15 @@ describe('infoHeroUpdatedParts', () => {
 		const game = createGame({ bggRatingCount: null, lastChangedAt: now.toISOString() });
 
 		expect(infoHeroUpdatedParts(game, now)).toEqual({ countText: null, updatedText: 'Updated from BGG today' });
+	});
+});
+
+describe('ratingBadgeText', () => {
+	it.each([
+		[7.4, 18400, '★ 7.4 · 18.4k'],
+		[7.6, null, '★ 7.6'],
+		[8.0, 842, '★ 8.0 · 842'],
+	])('shows the rating %f with the count %s as %s', { tags: ['155UC4'] }, (rating, count, text) => {
+		expect(ratingBadgeText(rating, count)).toBe(text);
 	});
 });

@@ -13,6 +13,11 @@ export function ratingCountText(count) {
 	return count === 1 ? '1 rating' : `${formatRatingCount(count)} ratings`;
 }
 
+export function ratingBadgeText(rating, count) {
+	const text = `★ ${Number(rating).toFixed(1)}`;
+	return count == null ? text : `${text} · ${formatRatingCount(count)}`;
+}
+
 export function infoHeroUpdatedParts(game, now) {
 	const countText = game.bggRatingCount == null ? null : ratingCountText(game.bggRatingCount);
 	const updatedText = game.lastChangedAt ? `Updated from BGG ${relativeDate(game.lastChangedAt, now)}` : null;

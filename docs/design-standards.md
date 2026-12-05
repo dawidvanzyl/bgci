@@ -74,7 +74,8 @@ Rules:
 
 - Standard radius: `--radius` (10px). Small controls: 6px. Pills and badges: 20px.
   Modals: 14px.
-- Only modals and dropdowns carry a shadow (`--shadow`). Cards use a border, not a shadow.
+- Only modals, dropdowns and tooltips (§6.11) carry a shadow (`--shadow`). Cards use a border, not
+  a shadow.
 
 ## 6. Components
 
@@ -90,7 +91,7 @@ Rules:
 
 - A button that starts an async action shows a loading state with `setButtonLoading`,
   and text such as `Saving…` or `Removing…`. It clears with `clearButtonLoading`.
-- Icon-only buttons need a `title` and an `aria-label`.
+- Icon-only buttons need an `aria-label`, and either a `title` or a tooltip (§6.11).
 
 ### 6.2 Modals
 
@@ -117,8 +118,8 @@ Rules:
 ### 6.5 Dropdowns and chips
 
 - Dropdowns (`.dropdown`) open under their trigger and close on selection or outside click.
-  A dropdown is as wide as its trigger. One exception: the BGG sync status panel (§6.10) is
-  400px wide and right-aligned under its trigger.
+  A dropdown is as wide as its trigger. Two exceptions: the BGG sync status panel (§6.10) is
+  400px wide and right-aligned under its trigger, and the weight scale (§6.11) is 280px wide.
 - Sort criteria show as chips (`sort-chip`). Each chip has a direction toggle and a remove control.
 
 ### 6.6 Status and empty states
@@ -166,11 +167,11 @@ in the History tab (§6.9).
 
 - On cards, rows and expansion rows the count goes on the rating badge. A game with no rating
   badge shows no count there.
-- Large, medium and small cards and expansion rows: the rating badge does not change. It
-  gets a `title` with the count, for example `52.9k ratings`.
-- List rows and details cards: the count goes inside the rating badge, after the rating and
-  a `·`, for example `★ 8.6 · 52.9k`. The badge keeps its colours, size and position. Its
-  `title` is the same as on cards.
+- Large, medium and small cards: the rating badge does not change. It gets a `title` with the
+  count, for example `52.9k ratings`.
+- List rows, details cards and expansion rows: the count goes inside the rating badge, after
+  the rating and a `·`, for example `★ 8.6 · 52.9k`. The badge keeps its colours, size and
+  position. Its `title` is the same as on cards. A badge with no count shows the rating only.
 - Info modal hero: one line directly under the title, class `info-hero-updated` (11px,
   `--text-muted`, the hero badge size). The line is `{count} ratings · Updated from BGG
   {relative date}`. With no refresh date the line is `{count} ratings`. With neither value
@@ -208,8 +209,15 @@ is the values when the game or expansion was added.
     its points are `--accent`. The last point is larger. The rank chart is upside down, so
     #1 is at the top and up means better on all four charts. A history longer than 10
     snapshots shows only the last point.
-  - `Snapshots ({n})`: a table with the columns Date, Rating, Weight, Ratings and Rank,
-    newest first. The first snapshot has a plain `Added` badge after its date.
+  - `Snapshots ({n})`: a table with the columns Date, Status, Rating, Weight, Ratings and
+    Rank, newest first. The Status cell of the first snapshot holds a plain `Added` badge. The
+    other Status cells are empty. The Date cell holds only the date.
+  - Date and Status are left-aligned, with their headings, and as narrow as their content.
+    The other columns are right-aligned, and the right edge of each value lines up with the
+    right edge of its heading text.
+  - Rating and Rank end with a fixed 38px mark slot (`hist-slot`, 6px gap). The heading has
+    the same empty slot, so a row with no mark keeps the alignment.
+  - Heading and body cells have the same padding: `7px 12px`.
 - Section titles use `exp-section-title`. The new classes start with `hist-`. They add no
   token, font or shadow.
 - Formats:
@@ -218,7 +226,7 @@ is the values when the game or expansion was added.
   - Rating count: the compact form of §6.8 (`52.9k`).
   - Rank: `#123`. A snapshot with no rank shows `Not ranked` in `--text-muted`.
 - Change from the snapshot before:
-  - Rating: `+0.1` or `−0.1` (minus sign U+2212), after the value.
+  - Rating: `+0.1` or `−0.1` (minus sign U+2212), in the mark slot after the value.
   - Rank: `▲ 3` when the rank number went down (better), `▼ 3` when it went up (worse).
   - Better is `#8fd44e`, worse is `--danger` (§2). Each mark has a `title`, for example
     `Up 0.1 from the snapshot before`.
@@ -304,6 +312,37 @@ games and a count of failed games, with the names of the failed games.
 - The status lives in the header, so it is the same in all five view modes.
 - The new classes start with `sync-`. They add no token, font or shadow.
 
+### 6.11 Tooltips and the weight scale
+
+- A tooltip (`.tip`, inside a `.tip-host` with its trigger) shows under its trigger, centred,
+  with a small arrow. It shows after 0.3s on hover and at once on keyboard focus, and hides on
+  Escape or when the pointer or focus leaves.
+- A tooltip uses `--surface2`, `--border`, `--shadow` and 12px text. A bold part uses
+  `--text`; the rest uses `--text-muted`. It has one line, and it never holds a control.
+- A tooltip near the right edge of its container aligns to the right (`.tip-end`).
+- A control with a tooltip has no native `title`. The tooltip has `role="tooltip"` and the
+  control points to it with `aria-describedby`.
+- The weight scale (`.weight-scale`) is a dropdown panel (§6.5) that is 280px wide and
+  left-aligned under the weight badge. It uses the five level colours and no other colour.
+- Placement stays inside the viewport and, in a dialog, inside the dialog. A tooltip is
+  centred. If it does not fit, it is left-aligned (`.tip-start`), and if that does not fit, it
+  is right-aligned. The weight scale is left-aligned, else right-aligned
+  (`.weight-scale--end`).
+- The weight badge is a button. It shows the tooltip
+  `BGG weight {w} / 5 · {level} ({range})`, with the weight to two decimals. A click opens the
+  weight scale, and a second click, an outside click or Escape closes it. Only one scale is
+  open at a time. The click does not open the game dialog or expand a list row.
+- A weight belongs to the first level whose upper bound is equal to or greater than the
+  weight. A weight above 5.0 belongs to Grandmaster. A game with no weight has no badge.
+
+  | Level | BGG weight | Colour |
+  |---|---|---|
+  | Apprentice | 1.00–1.50 | `#9e9e9e` |
+  | Journeyman | 1.51–2.40 | `#4caf50` |
+  | Adept | 2.41–3.40 | `#2196f3` |
+  | Expert | 3.41–4.20 | `#9c27b0` |
+  | Grandmaster | 4.21–5.00 | `#ff9800` |
+
 ## 7. Wording
 
 - Use sentence case for labels and messages. Use Title Case only for the app title.
@@ -325,7 +364,8 @@ Before a UI story is done:
 - [ ] Colours, radius and shadow come from tokens.
 - [ ] One primary action per view or dialog. Danger only for removal.
 - [ ] Async buttons show a loading state and recover on failure.
-- [ ] Every input has a label. Icon-only buttons have `aria-label` and `title`.
+- [ ] Every input has a label. Icon-only buttons have an `aria-label`, and a `title` or a
+  tooltip (§6.11).
 - [ ] The screen works in all five view modes, or the story says why not.
 - [ ] The screen works with BGG unavailable.
 - [ ] Wording follows §7.
