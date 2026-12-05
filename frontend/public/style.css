@@ -668,6 +668,7 @@ label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
 }
 
 /* ── Medium-mode card tweaks ──────────────────────────────── */
+.game-card--medium .game-card-body { overflow: hidden; }
 .game-card--medium .game-card-actions .btn { font-size: 11px; padding: 4px 0; }
 .game-card--medium .bgg-badge-logo { height: 12px; }
 .game-card--medium .game-card-meta { flex-wrap: nowrap; gap: 4px; }
