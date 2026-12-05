@@ -227,6 +227,64 @@ public sealed class RunBggRefreshCommandHandlerTests : IClassFixture<BggIntegrat
 			Times.Never);
 	}
 
+	[Fact]
+	[Trait("AC", "145UC1")]
+	public async Task Handle_GameDetailsThatCannotBeSaved_RecordsASaveFailure()
+	{
+		_context.Services.HasDueGames(BggRefreshCandidateDtoFactory.Create(bggId: 13));
+		_context.Clients.AnswersBatches();
+		_context.Services.MediatorMock
+			.Setup(m => m.Send(It.IsAny<RefreshGamesFromBggCommand>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new InvalidOperationException("Failed to connect to 10.0.0.7:5432"));
+
+		await Should.ThrowAsync<InvalidOperationException>(RunAsync);
+
+		var run = _runs.ShouldHaveSingleItem();
+		run.Result.ShouldBe(BggSyncRunResult.Failed);
+		run.Failure.ShouldBe(BggRunFailure.Save);
+		run.Error.ShouldBe("Failed to connect to 10.0.0.7:5432");
+	}
+
+	[Fact]
+	[Trait("AC", "145UC1")]
+	public async Task Handle_BatchReadFailsForGood_RecordsNoFailureKind()
+	{
+		_context.Services.HasDueGames(BggRefreshCandidateDtoFactory.CreateMany(25));
+		SecondBatchThrows(new HttpRequestException("BGG answered 401."));
+
+		await Should.ThrowAsync<HttpRequestException>(RunAsync);
+
+		_runs.ShouldHaveSingleItem().Failure.ShouldBeNull();
+	}
+
+	[Fact]
+	[Trait("AC", "145UC1")]
+	public async Task Handle_BggUnavailable_RecordsThatBggWasUnavailable()
+	{
+		_context.Services.HasDueGames(BggRefreshCandidateDtoFactory.CreateMany(25));
+		SecondBatchThrows(new BggUnavailableException("No answer from BGG.", new HttpRequestException()));
+
+		await Should.ThrowAsync<BggUnavailableException>(RunAsync);
+
+		_runs.ShouldHaveSingleItem().Failure.ShouldBe(BggRunFailure.BggUnavailable);
+	}
+
+	[Fact]
+	[Trait("AC", "145UC1")]
+	public async Task Handle_CancelledRun_RecordsThatTheJobsServiceStopped()
+	{
+		_context.Services.HasDueGames(BggRefreshCandidateDtoFactory.Create());
+		using var cancellation = new CancellationTokenSource();
+		_context.Clients.BggClientMock
+			.Setup(c => c.GetGameDetailsBatchAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
+			.Callback(cancellation.Cancel)
+			.ThrowsAsync(new OperationCanceledException());
+
+		await Should.ThrowAsync<OperationCanceledException>(() => HandleAsync(cancellation.Token));
+
+		_runs.ShouldHaveSingleItem().Failure.ShouldBe(BggRunFailure.JobsServiceStopped);
+	}
+
 	private void SecondBatchThrows(Exception error) =>
 		_context.Clients.BggClientMock
 			.SetupSequence(c => c.GetGameDetailsBatchAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))

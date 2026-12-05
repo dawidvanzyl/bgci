@@ -50,6 +50,8 @@ public sealed class BggIntegrationTestFixture
 		services.AddTransient(_ => context.Services.SyncJobStatesMock.Object);
 		services.AddTransient(_ => context.Services.SyncRunLogMock.Object);
 		services.AddTransient(_ => context.Services.RefreshRunLogMock.Object);
+		services.AddTransient(_ => context.Services.RunErrorLogMock.Object);
+		services.AddTransient(_ => context.Services.JobScheduleMock.Object);
 		services.AddTransient(_ => Options.Create(new BggSettings { Username = context.BggUsername }));
 		services.AddTransient(_ => Options.Create(new BggRefreshSettings { BatchDelaySeconds = context.BatchDelaySeconds }));
 		services.AddTransient<TimeProvider>(_ => context.Time);
@@ -59,6 +61,7 @@ public sealed class BggIntegrationTestFixture
 	{
 		services.AddTransient<GetBggCollectionQueryHandler>();
 		services.AddTransient<GetBggSyncStatusQueryHandler>();
+		services.AddTransient<GetSyncStatusQueryHandler>();
 		services.AddTransient<RequestBggSyncCommandHandler>();
 		services.AddTransient<RunBggSyncCommandHandler>();
 		services.AddTransient<RunBggRefreshCommandHandler>();

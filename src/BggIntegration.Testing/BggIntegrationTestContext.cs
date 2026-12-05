@@ -101,6 +101,10 @@ public sealed class BggIntegrationTestContext
 
 		public Mock<IBggRefreshRunLog> RefreshRunLogMock { get; } = new();
 
+		public Mock<IBggRunErrorLog> RunErrorLogMock { get; } = new();
+
+		public Mock<IBggJobSchedule> JobScheduleMock { get; } = new();
+
 		public List<BggRefreshRunRecord> CaptureRefreshRuns()
 		{
 			var runs = new List<BggRefreshRunRecord>();
@@ -159,6 +163,38 @@ public sealed class BggIntegrationTestContext
 			SyncRunLogMock
 				.Setup(l => l.GetLatestAsync(It.IsAny<CancellationToken>()))
 				.ReturnsAsync(run);
+		}
+
+		public void HasLatestRefreshRun(BggRefreshRunRecord run)
+		{
+			RefreshRunLogMock
+				.Setup(l => l.GetLatestAsync(It.IsAny<CancellationToken>()))
+				.ReturnsAsync(run);
+		}
+
+		public void HasRunErrors(params BggRunErrorRecord[] errors)
+		{
+			RunErrorLogMock
+				.Setup(l => l.GetErrorsAsync(It.IsAny<CancellationToken>()))
+				.ReturnsAsync(errors);
+		}
+
+		public void HasNextRuns(DateTimeOffset? membershipSync, DateTimeOffset? refresh)
+		{
+			JobScheduleMock
+				.Setup(s => s.GetNextRunsAsync(It.IsAny<CancellationToken>()))
+				.ReturnsAsync(new BggJobNextRuns(membershipSync, refresh));
+		}
+
+		public void HasNoRuns()
+		{
+			SyncRunLogMock
+				.Setup(l => l.GetLatestAsync(It.IsAny<CancellationToken>()))
+				.ReturnsAsync((BggSyncRunRecord?)null);
+			RefreshRunLogMock
+				.Setup(l => l.GetLatestAsync(It.IsAny<CancellationToken>()))
+				.ReturnsAsync((BggRefreshRunRecord?)null);
+			HasRunErrors();
 		}
 
 		public void HasLocalGames(params CollectedGameDto[] games)
