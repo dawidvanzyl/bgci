@@ -80,16 +80,26 @@ check each of your earlier required changes was applied or `DECLINED` with a rea
   repository calls inside a loop, which are a joining query), or a security concern the
   checklist in `.claude/shared/review-severity.md` names (untrusted text reaching
   `innerHTML` without `esc()`, secrets in code, raw exception text returned to the client).
+- A project reference or `using` that crosses bounded contexts against
+  `docs/coding-standards-backend.md` §1 *Cross-BC references*.
+- Stored text that a response returns: trace it back to its writer. A stored
+  `ex.Message` is raw exception text.
+- A UI rule in the plan that differs from the wording of the `docs/design-standards.md`
+  line it rests on. Always a required change.
 - An approach that fights an existing pattern in the codebase, where a cheaper one
   exists (grep for how the current code does the comparable thing before asserting
   this).
 - A UC code with no coverage row, or a row that wouldn't actually prove the intent.
 - Work planned that the sub-issue puts `## Out of Scope`.
+- A checklist item that touches `e2e/`. The developer cannot edit it; it belongs in
+  plan-qa's `## E2E changes`. Always a required change.
 - **Notes** — an ambiguity the plan resolved silently instead of tagging an
   `ASSUMPTION` or `DECISION`; a `DECISION` whose chosen reading the sources don't
   support.
 
 **In `plan-qa`:**
+- Work under `e2e/` that the story needs and neither a scenario nor `## E2E changes`
+  carries.
 - An IT code with no scenario and no honest `## Uncovered` row.
 - A missing negative, permission, boundary or persistence case the domain rules imply.
 - A scenario asserting behaviour outside the story, or one pinned to a selector or

@@ -164,6 +164,11 @@ goes on.
   file corrupt it.
 - **Write as you go.** No agent can see a turn or quota limit coming. A report
   composed in the final turn leaves nothing behind, and the work is redone from zero.
+- **Run every `gh` command from the repository directory**, and pass journal files by
+  absolute path. The journal is not a git repository.
+- **Never redirect `gh` output onto an existing journal file.** Write to a new file, and
+  replace the old one only after `gh` succeeds. The shell truncates the target before
+  `gh` fails.
 - **Never delete anything.** A restart renames the directory to
   `m{n}.superseded-{k}`, because a discarded plan still answered questions the next
   attempt will ask.

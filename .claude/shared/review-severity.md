@@ -19,6 +19,8 @@ standards or security.
 
 Rules:
 
+- A plan that prescribes a breach of a documented standard does not lower its
+  severity. Only an owner engineering answer overrides a standard.
 - **Every finding cites a source**: an issue section and its requirement text, a doc
   and section, or a file:line. A finding you can't source is a Question or a
   Suggestion.

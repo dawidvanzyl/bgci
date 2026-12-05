@@ -133,6 +133,12 @@ workflow carry legacy labels (`enhancement`, `bgg-integration`); never copy thos
 `type:` and `layer:` labels that `docs/coding-standards.md` §0 names, taken from issues created
 through this workflow.
 
+**Wiki impact.** Record a `## Wiki impact` list in `00-skeleton.md`, or an explicit
+`None`: new or removed settings (name each), compose or env example changes, changed
+behaviour that a wiki page describes, and the upgrade steps for the release. The wiki is
+a separate repository (`bgci.wiki`), so a story PR cannot carry it: make it a
+milestone-level deliverable that `close-milestone` completes, not a sub-issue.
+
 ## 2.2 Test Intent Map → `issues/{id}/test-intents.json`
 
 The only definition of a sub-issue's unit-testable behaviour:
@@ -194,8 +200,8 @@ invent one.
 ## 2.4 Completion gate (hard)
 
 Step 3 may begin only when `00-skeleton.md` and every `test-intents.json` exist, every
-UI-blocked sub-issue is resolved or excluded, and **every criterion appears in at
-least one `covers_acs`**.
+UI-blocked sub-issue is resolved or excluded, the user has approved the `## Wiki impact`
+list, and **every criterion appears in at least one `covers_acs`**.
 
 The coverage check lives here because an unclaimed criterion is a decomposition gap,
 still cheap to fix. Don't invent a sub-issue to pass it — report the gap; the honest

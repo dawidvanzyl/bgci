@@ -91,9 +91,11 @@ spawn, then spawn with `subagent_type` = role and `run_in_background: true`.
 | `reviewing` | `reviewer` | `review-pull-request` | `gate: reviewer-approved` |
 | `awaiting-merge` | — (owner) | — | standalone only: the owner's merge into `master` |
 
-**No IT codes, no `specifying`.** When the story's `it_codes` list is empty (`N/A`),
-skip `specifying` and go from the approved plans to `implementing`. Record nothing in
-`rulings.md` for the skip.
+**No IT codes and no E2E changes, no `specifying`.** When the story's `it_codes` list is
+empty (`N/A`) and `plan-qa.md`'s `## E2E changes` is "None" or absent, skip
+`specifying` and go from the approved plans to `implementing`. Record nothing in
+`rulings.md` for the skip. With E2E changes and no IT codes, run `specifying`;
+`qa-implement` skips the dry run.
 
 **Always background:** only background subagents can `SendMessage` to `main`, and you
 couldn't read it while blocked anyway — a foreground worker turns every escalation into
@@ -129,8 +131,8 @@ always restates the definition of done in one line: every plan-dev checklist ite
 ticked, every UC and IT code green locally, the whole-solution gauntlet green, and
 coding-standards §5 and §6 honoured.
 
-End every brief with the same two lines: create your report file before starting work,
-and commit as you go.
+End every brief with the same line: create your report file before starting work. Add
+"commit as you go" only to `developer` and `qa-implement` briefs.
 
 Add one more line to every `planner`, `plan-critique` and `reviewer` brief: "You have a
 turn limit. Write your output file early and deliver the report before the limit."
@@ -142,6 +144,12 @@ checklist item whose named test does not exist on the branch (grep its name or A
 an item whose proof is "done", "reviewed" or a missing test is a hit). Any hit goes
 straight back to the developer — it never costs a QA run. They are in the contract
 too, but a rule stated only in a shared doc is one a worker under turn pressure skips.
+
+**Rule on deferred findings before QA.** Also grep `implement-{n}.md` and the newest
+`verify-{n}.md` for `DEFERRED:` lines. Rule on each deferred finding with category
+Standards or Security in `rulings.md`, with its source: fix now or defer. A breach of
+a documented standard is deferred only on an owner engineering answer. A `fix now`
+goes back to the developer before QA. Cite the rulings in the reviewer brief.
 
 **Read the verdict line only.** Open the report file only when the verdict doesn't tell
 you what to do next.

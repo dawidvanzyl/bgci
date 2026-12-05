@@ -70,6 +70,10 @@ must turn them green before reporting done.
    that loads on open, so seed first; (b) any session cache, so seed before first load
    or reload; (c) the route each action lands on; (d) displayed labels, not raw keys;
    (e) every registry key used. Record each check in `qa-spec.md`.
+   Do every item in the QA plan's `## E2E changes` in this phase (spec deletions,
+   fixtures, mock BGG), and record each in `qa-spec.md`. With no IT codes, those items
+   are the whole phase: skip the dry run in step 6, but still type-check, commit and
+   push.
 4. Write the specs as in step 4 below. For elements that don't exist yet, use exactly
    the hooks in `## Test hooks`; for existing UI, reuse existing page objects. A
    scenario that needs a hook the table lacks is a `NEEDS_RULING` — never guess one.
