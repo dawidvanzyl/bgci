@@ -59,6 +59,7 @@ public class GetSyncStatusQueryHandler : IRequestHandler<GetSyncStatusQuery, Syn
 		var games = await _mediator.Send(new GetAllGamesQuery(), cancellationToken);
 		return games
 			.Where(game => game.BggId is { } bggId && bggIds.Contains(bggId))
+			.DistinctBy(game => game.BggId)
 			.ToDictionary(game => game.BggId!.Value, game => game.Name);
 	}
 

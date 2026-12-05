@@ -124,6 +124,20 @@ public sealed class GetSyncStatusQueryHandlerTests : IClassFixture<BggIntegratio
 	}
 
 	[Fact]
+	[Trait("AC", "145UC3")]
+	public async Task Handle_TwoGamesWithTheFailedBggId_NamesItOnce()
+	{
+		_context.Services.HasLatestRefreshRun(BggRefreshRunRecordFactory.Create(failedBggIds: [13]));
+		_context.Services.HasLocalGames(
+			CollectedGameDtoFactory.Create(bggId: 13, name: "Catan"),
+			CollectedGameDtoFactory.Create(bggId: 13, name: "Catan"));
+
+		var status = await ReadAsync();
+
+		status.Refresh.LastRun.ShouldNotBeNull().FailedGames.ShouldHaveSingleItem().Name.ShouldBe("Catan");
+	}
+
+	[Fact]
 	[Trait("AC", "145UC4")]
 	public async Task Handle_RunErrors_ReturnsEveryOneInTheirOrderWithTheTotal()
 	{
