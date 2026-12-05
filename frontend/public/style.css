@@ -317,6 +317,7 @@ textarea { resize: vertical; }
   line-height: 1.3;
 }
 .game-card-year { font-size: 0.85em; color: var(--text-muted); font-weight: 400; }
+.game-card--large .game-card-title { overflow-wrap: anywhere; }
 
 .game-card-meta {
   display: flex;
@@ -644,7 +645,7 @@ label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
 .game-card-thumb-placeholder {
   border-radius: calc(var(--radius) - 1px) 0 0 calc(var(--radius) - 1px);
 }
-.game-card--details .game-card-body { padding: 10px 12px; }
+.game-card--details .game-card-body { padding: 10px 12px; min-width: 0; overflow-wrap: anywhere; }
 .game-card--details .game-card-actions {
   border-top: none;
   border-left: 1px solid var(--border);
@@ -676,6 +677,7 @@ label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
 .game-card--medium .game-card-meta .bgg-badge-logo { height: 12px; }
 
 /* ── Small-mode card tweaks ───────────────────────────────── */
+.game-card--small .game-card-body { overflow: hidden; }
 .game-card--small .game-card-year    { display: none; }
 .game-card--small .game-card-categories { display: none; }
 .game-card--small .game-card-meta .badge:not(.badge-rating):not(.badge-players) { display: none; }
@@ -1291,6 +1293,7 @@ button.badge-difficulty:focus-visible { outline: 2px solid var(--accent); outlin
   color: var(--border);
 }
 .list-detail-right {
+  overflow-wrap: anywhere;
   flex: 1;
   min-width: 0;
   display: flex;
