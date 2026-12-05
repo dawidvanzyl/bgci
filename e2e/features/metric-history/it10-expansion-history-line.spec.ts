@@ -14,7 +14,7 @@ import { ExpansionHistory } from '../../pages/ExpansionHistory';
 import { HistoryPanel } from '../../pages/HistoryPanel';
 
 const handExpansionName = 'Kitchen Table Extra';
-const tableColumns = ['Date', 'Rating', 'Weight', 'Ratings'];
+const tableColumns = ['Date', 'Status', 'Rating', 'Weight', 'Ratings'];
 const expanded = /\bis-expanded\b/;
 
 /** The label of the History line. The toggle inside the line adds its arrow to the text. */
@@ -71,7 +71,7 @@ test.describe('Metric history — an expansion from BGG shows its history in its
 		await expect(seafarers.charts).toHaveCount(0);
 		await expect(seafarers.row).toHaveClass(expanded);
 
-		await seafarers.rows.nth(0).locator('td').nth(1).click();
+		await seafarers.rows.nth(0).locator('td').nth(2).click();
 
 		await expect(seafarers.table).toBeVisible();
 		await expect(seafarers.row).toHaveClass(expanded);

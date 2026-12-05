@@ -27,13 +27,13 @@ test.describe('BGG refresh — a stored expansion is refreshed', { tag: ['@74IT2
 		const collection = await seedCatanWithSeafarers(page, request);
 		await mockBgg.setGameMetrics(seafarersBggId, { rating: 8.2 });
 		await openCatanExpansions(collection);
-		await expect(collection.ownedExpansionRating(catanSeafarersName)).toHaveText('★ 7.4');
+		await expect(collection.ownedExpansionRating(catanSeafarersName)).toHaveText('★ 7.4 · 18.4k');
 
 		await runRefresh(jobsDashboard);
 		await collection.reload();
 		await openCatanExpansions(collection);
 
-		await expect(collection.ownedExpansionRating(catanSeafarersName)).toHaveText('★ 8.2');
+		await expect(collection.ownedExpansionRating(catanSeafarersName)).toHaveText('★ 8.2 · 18.4k');
 	});
 
 	test('S2 — the parent and the expansion change in the same run', async ({
@@ -52,6 +52,6 @@ test.describe('BGG refresh — a stored expansion is refreshed', { tag: ['@74IT2
 
 		await expect(collection.card('Catan').locator('.badge-rating')).toHaveText('★ 8.4');
 		await openCatanExpansions(collection);
-		await expect(collection.ownedExpansionRating(catanSeafarersName)).toHaveText('★ 8.2');
+		await expect(collection.ownedExpansionRating(catanSeafarersName)).toHaveText('★ 8.2 · 18.4k');
 	});
 });

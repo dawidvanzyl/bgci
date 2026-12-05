@@ -58,7 +58,7 @@ test.describe('Rating count — the rating badge shows the count of a BGG game',
 		await expect(badge).toHaveAttribute('title', countTitle);
 	});
 
-	test('S4 — an owned expansion row from BGG gets the count title', async ({ page, request }) => {
+	test('S4 — an owned expansion row from BGG shows the count and gets the count title', async ({ page, request }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
 		await seedSentGame(collection, request, 'catan', 'Catan');
@@ -69,7 +69,7 @@ test.describe('Rating count — the rating badge shows the count of a BGG game',
 
 		const badge = collection.ownedExpansionRating(catanSeafarersName);
 		await expect(badge).toHaveAttribute('title', '18.4k ratings');
-		await expect(badge).toHaveText('★ 7.4');
+		await expect(badge).toHaveText('★ 7.4 · 18.4k');
 	});
 
 	test('S5 — the count survives a reload', async ({ page }) => {

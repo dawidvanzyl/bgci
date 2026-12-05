@@ -9,7 +9,7 @@ import { HistoryPanel } from '../../pages/HistoryPanel';
 
 const minus = '−';
 const newDescription = 'A longer story about island trade.';
-const tableColumns = ['Date', 'Rating', 'Weight', 'Ratings', 'Rank'];
+const tableColumns = ['Date', 'Status', 'Rating', 'Weight', 'Ratings', 'Rank'];
 
 async function seedSentCatan(page: Page, request: APIRequestContext): Promise<CollectionPage> {
 	const collection = new CollectionPage(page);
@@ -150,8 +150,8 @@ test.describe('Metric history — a refresh that changes a metric stores a snaps
 		const history = new HistoryPanel(page);
 		const expectNewValuesFirst = async (): Promise<void> => {
 			await expect(history.snapshotsTitle).toHaveText('Snapshots (2)');
-			await expect(history.rows.nth(0).locator('td').nth(1)).toContainText('7.3');
-			await expect(history.rows.nth(0).locator('td').nth(4)).toContainText('#509');
+			await expect(history.rows.nth(0).locator('td').nth(2)).toContainText('7.3');
+			await expect(history.rows.nth(0).locator('td').nth(5)).toContainText('#509');
 		};
 
 		await runRefresh(jobsDashboard);
