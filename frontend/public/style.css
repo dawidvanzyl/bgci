@@ -808,7 +808,7 @@ label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
   transition: transform .2s, color .15s;
 }
 .exp-toggle-btn:hover { color: var(--text); }
-.exp-owned-item.is-expanded .exp-toggle-btn { transform: rotate(180deg); }
+.exp-owned-item.is-expanded > .exp-owned-summary .exp-toggle-btn { transform: rotate(180deg); }
 .exp-owned-detail {
   display: flex;
   gap: 12px;
@@ -874,6 +874,39 @@ label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
 .exp-search-status[hidden] { display: none; }
 .exp-search-results { position: absolute; top: 100%; left: 0; right: 0; z-index: 200; }
 .exp-divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+/* ── Metric history ───────────────────────────────────────── */
+.hist-panel { padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 20px; flex: 1; overflow-y: auto; min-height: 0; }
+.hist-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hist-chart { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px 6px; display: flex; flex-direction: column; gap: 4px; }
+.hist-chart-head { display: flex; justify-content: space-between; align-items: baseline; }
+.hist-chart-name { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+.hist-chart-now { font-size: 13px; font-weight: 600; color: var(--text); }
+.hist-chart svg { display: block; width: 100%; height: 64px; overflow: visible; }
+.hist-chart-axis { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); }
+.hist-table-wrap { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.hist-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.hist-table th { position: sticky; top: 0; background: var(--surface2); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); text-align: right; padding: 7px 12px; border-bottom: 1px solid var(--border); }
+.hist-table td { text-align: right; padding: 6px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.hist-table tr:last-child td { border-bottom: none; }
+.hist-table th:first-child, .hist-table td:first-child { text-align: left; }
+.hist-table .badge { margin-left: 6px; }
+.hist-delta { display: inline-block; min-width: 34px; margin-left: 6px; font-size: 11px; font-weight: 600; text-align: left; }
+.hist-up { color: #8fd44e; }
+.hist-down { color: var(--danger); }
+.hist-none { color: var(--text-muted); }
+.hist-flat { border: none; border-radius: 0; }
+.hist-more { display: flex; justify-content: center; }
+.hist-msg { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+.hist-state { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px 0; }
+.hist-exp-slot { cursor: default; }
+.hist-exp-slot > .hist-state { padding: 0; }
+.hist-exp { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.hist-exp-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; cursor: pointer; }
+.hist-exp-line .exp-label { margin: 0; }
+.hist-exp-body { border-top: 1px solid var(--border); }
+.hist-exp-body .hist-state { padding: 10px; }
+.hist-exp.is-open .exp-toggle-btn { transform: rotate(180deg); }
 .btn-sm { font-size: 12px; padding: 4px 10px; }
 
 /* ── Difficulty badge ─────────────────────────────────────── */
@@ -1039,6 +1072,10 @@ label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
   color: var(--text-muted);
   margin-left: 4px;
 }
+.info-hero-updated {
+  font-size: 11px;
+  color: var(--text-muted);
+}
 .info-hero-badges {
   display: flex;
   flex-wrap: wrap;
@@ -1181,3 +1218,68 @@ label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
   font-size: 11px;
   color: var(--accent);
 }
+
+/* ── BGG sync status ──────────────────────────────────────── */
+.sync-status-wrap { position: relative; }
+.sync-status-line {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  transition: color .15s, background .15s;
+}
+.sync-status-line:hover { color: var(--text); background: var(--border); }
+.sync-status-line[hidden] { display: none; }
+.sync-status-icon { margin-left: 6px; font-size: 13px; font-weight: 700; line-height: 1; }
+.sync-status-icon--amber { color: #c8a840; }
+.sync-status-icon--blue { color: var(--accent); }
+.sync-panel {
+  left: auto;
+  right: 0;
+  width: 400px;
+  max-height: none;
+  overflow: visible;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  cursor: default;
+  text-align: left;
+}
+.sync-panel[hidden] { display: none; }
+.sync-section { display: flex; flex-direction: column; gap: 4px; }
+.sync-section + .sync-section { border-top: 1px solid var(--border); padding-top: 12px; }
+.sync-run { font-size: 13px; color: var(--text); display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.sync-run-meta { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+.sync-empty { font-size: 13px; color: var(--text-muted); }
+.sync-result { font-weight: 700; }
+.sync-result--green { background: #2a3a1a; border-color: #3e5a26; color: #8fd44e; }
+.sync-result--blue { background: rgba(79, 124, 255, 0.15); border-color: rgba(79, 124, 255, 0.35); color: var(--accent); }
+.sync-result--amber { background: #2a2410; border-color: #5a4a1a; color: #c8a840; }
+.sync-errors { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.sync-error-item {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* Outranks `.dropdown li:last-child`, which removes the bottom border of the last item of a dropdown */
+.sync-errors .sync-error-item:last-child { border-bottom: 1px solid var(--border); }
+.sync-error-summary { display: flex; align-items: center; gap: 8px; }
+.sync-error-head { flex: 1; min-width: 0; font-size: 11px; color: var(--text-muted); display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.sync-error-msg { font-size: 13px; color: var(--text); line-height: 1.5; }
+.sync-error-msg--clamp { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sync-error-games { display: flex; flex-wrap: wrap; gap: 4px; }
+.sync-error-games[hidden] { display: none; }
+.sync-error-games .tag { background: var(--surface); }
+.sync-error-item.is-open .exp-toggle-btn { transform: rotate(180deg); }
+.sync-more { align-self: flex-start; }

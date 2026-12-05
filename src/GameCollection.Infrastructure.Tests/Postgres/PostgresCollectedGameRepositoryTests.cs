@@ -341,6 +341,128 @@ public sealed class PostgresCollectedGameRepositoryTests
 		stored.BggCollId.ShouldBe(12);
 	}
 
+	[Fact]
+	public async Task GetByIdsAsync_SomeOfTheStoredGames_ReturnsOnlyThoseWithoutRefreshTimes()
+	{
+		var repository = await NewRepositoryAsync();
+		var first = CollectedGameFactory.CreateFromBgg("First", bggId: 101);
+		var other = CollectedGameFactory.CreateFromBgg("Other", bggId: 202);
+		var second = CollectedGameFactory.CreateDetailed(name: "Second", parentGameId: first.Id);
+		foreach (var game in new[] { first, other, second })
+		{
+			await repository.AddAsync(game, TestContext.Current.CancellationToken);
+		}
+
+		var stored = await repository.GetByIdsAsync([first.Id, second.Id], TestContext.Current.CancellationToken);
+
+		stored.Select(g => g.Id).ShouldBe([first.Id, second.Id], ignoreOrder: true);
+		stored.Single(g => g.Id == first.Id).ExpansionCount.ShouldBe(1);
+		stored.ShouldAllBe(g => g.LastRefreshedAt == null && g.LastChangedAt == null);
+	}
+
+	[Fact]
+	public async Task UpdateRefreshedAsync_RefreshedGame_StoresTheNewValuesAndTimesAndKeepsTheRest()
+	{
+		var repository = await NewRepositoryAsync();
+		var game = CollectedGameFactory.CreateDetailed(
+			bggId: 13, categories: ["Old"], mechanics: ["Old"], designers: ["Anna"], minPlayers: 3, maxPlayers: 4);
+		await repository.AddAsync(game, TestContext.Current.CancellationToken);
+		var refreshedAt = new DateTime(2026, 12, 3, 4, 30, 0, DateTimeKind.Utc);
+
+		game.RefreshFromBgg(
+			new BggRating(8.4m), new BggWeight(3.6m), 3, 4, new PlayTime(75), 45, 100, 13, "New description",
+			["Economic"], ["Network", "Trading"], null, null, refreshedAt);
+		await repository.UpdateRefreshedAsync(game, TestContext.Current.CancellationToken);
+		var stored = await repository.GetByIdAsync(game.Id, TestContext.Current.CancellationToken);
+
+		stored.ShouldNotBeNull();
+		stored.BggRating.ShouldBe(new BggRating(8.4m));
+		stored.BggWeight.ShouldBe(new BggWeight(3.6m));
+		stored.BestPlayerCountMin.ShouldBe(3);
+		stored.BestPlayerCountMax.ShouldBe(4);
+		stored.PlayTime.ShouldBe(new PlayTime(75));
+		stored.MinPlayTimeMinutes.ShouldBe(45);
+		stored.MaxPlayTimeMinutes.ShouldBe(100);
+		stored.MinAge.ShouldBe(13);
+		stored.Description.ShouldBe("New description");
+		stored.Categories.ShouldBe(["Economic"]);
+		stored.Mechanics.ShouldBe(["Network", "Trading"]);
+		stored.UpdatedAt.ShouldBe(refreshedAt);
+		stored.LastChangedAt.ShouldBe(refreshedAt);
+		stored.LastRefreshedAt.ShouldBe(refreshedAt);
+		stored.Name.ShouldBe(game.Name);
+		stored.Year.ShouldBe(game.Year);
+		stored.PlayerCount.ShouldBe(new PlayerCount(3, 4));
+		stored.Designers.ShouldBe(["Anna"]);
+		stored.CoverImageUrl.ShouldBe(game.CoverImageUrl);
+	}
+
+	[Fact]
+	[Trait("AC", "143UC3")]
+	public async Task AddAsync_GameWithRatingCountAndRank_EveryReadReturnsBoth()
+	{
+		var repository = await NewRepositoryAsync();
+		var game = CollectedGameFactory.CreateDetailed(bggId: 13, ratingCount: 52900, rank: 512);
+
+		await repository.AddAsync(game, TestContext.Current.CancellationToken);
+
+		var reads = new[]
+		{
+			await repository.GetByIdAsync(game.Id, TestContext.Current.CancellationToken),
+			(await repository.GetAllAsync(TestContext.Current.CancellationToken)).Single(),
+			(await repository.GetByIdsAsync([game.Id], TestContext.Current.CancellationToken)).Single()
+		};
+		foreach (var stored in reads)
+		{
+			stored.ShouldNotBeNull();
+			stored.BggRatingCount.ShouldBe(new BggRatingCount(52900));
+			stored.BggRank.ShouldBe(new BggRank(512));
+		}
+	}
+
+	[Fact]
+	[Trait("AC", "143UC4")]
+	[Trait("AC", "143UC5")]
+	public async Task UpdateRefreshedAsync_NewRatingCountAndRank_ReadReturnsThemAndTheChangeTime()
+	{
+		var repository = await NewRepositoryAsync();
+		var game = CollectedGameFactory.CreateStoredBgg(ratingCount: 52900, rank: 512);
+		await repository.AddAsync(game, TestContext.Current.CancellationToken);
+		var refreshedAt = new DateTime(2026, 12, 3, 4, 30, 0, DateTimeKind.Utc);
+
+		game.RefreshFromBgg(
+			game.BggRating, game.BggWeight, game.BestPlayerCountMin, game.BestPlayerCountMax, game.PlayTime,
+			game.MinPlayTimeMinutes, game.MaxPlayTimeMinutes, game.MinAge, game.Description,
+			game.Categories, game.Mechanics, new BggRatingCount(53100), new BggRank(498), refreshedAt);
+		await repository.UpdateRefreshedAsync(game, TestContext.Current.CancellationToken);
+		var stored = await repository.GetByIdAsync(game.Id, TestContext.Current.CancellationToken);
+
+		stored.ShouldNotBeNull();
+		stored.BggRatingCount.ShouldBe(new BggRatingCount(53100));
+		stored.BggRank.ShouldBe(new BggRank(498));
+		stored.LastChangedAt.ShouldBe(refreshedAt);
+	}
+
+	[Fact]
+	public async Task MarkRefreshedAsync_SomeGames_MovesOnlyTheirLastRefreshTime()
+	{
+		var repository = await NewRepositoryAsync();
+		var marked = CollectedGameFactory.CreateFromBgg("Marked", bggId: 101);
+		var other = CollectedGameFactory.CreateFromBgg("Other", bggId: 202);
+		await repository.AddAsync(marked, TestContext.Current.CancellationToken);
+		await repository.AddAsync(other, TestContext.Current.CancellationToken);
+		var refreshedAt = new DateTime(2026, 12, 3, 4, 30, 0, DateTimeKind.Utc);
+
+		await repository.MarkRefreshedAsync([marked.Id], refreshedAt, TestContext.Current.CancellationToken);
+
+		var all = await repository.GetAllAsync(TestContext.Current.CancellationToken);
+		var stored = all.Single(g => g.Id == marked.Id);
+		stored.LastRefreshedAt.ShouldBe(refreshedAt);
+		stored.LastChangedAt.ShouldBeNull();
+		stored.UpdatedAt.ShouldBe(marked.UpdatedAt, _timestampTolerance);
+		all.Single(g => g.Id == other.Id).LastRefreshedAt.ShouldBeNull();
+	}
+
 	private async Task<PostgresCollectedGameRepository> NewRepositoryAsync()
 	{
 		var connectionString = await _postgres.CreateDatabaseAsync();

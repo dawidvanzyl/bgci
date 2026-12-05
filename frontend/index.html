@@ -20,6 +20,10 @@
         <button class="view-toggle-btn" data-view="details" title="Details" aria-label="Details">&#8801;</button>
       </div>
       <div class="header-actions">
+        <div class="sync-status-wrap">
+          <button id="sync-status-line" class="sync-status-line" type="button" aria-haspopup="dialog" aria-expanded="false" hidden></button>
+          <div id="sync-panel" class="dropdown sync-panel" role="dialog" aria-label="BGG sync status" hidden></div>
+        </div>
         <button id="btn-sync-bgg" class="btn btn-secondary" style="display:none">&#8635; Sync BGG</button>
         <button id="btn-add-manual" class="btn btn-primary">+ Add Manually</button>
       </div>
@@ -70,10 +74,13 @@
       <div id="modal-tabs" class="modal-tabs hidden">
         <button class="modal-tab-btn active" data-tab="info">Info</button>
         <button class="modal-tab-btn" data-tab="expansions">Expansions</button>
+        <button class="modal-tab-btn hidden" data-tab="history">History</button>
       </div>
       <form id="game-form" novalidate>
         <input type="hidden" id="form-id" />
         <input type="hidden" id="form-bgg-id" />
+        <input type="hidden" id="form-bgg-rating-count" />
+        <input type="hidden" id="form-bgg-rank" />
 
         <div class="form-grid">
           <div class="form-group full">
@@ -168,6 +175,7 @@
       </form>
       <div id="game-info-panel" class="hidden"></div>
       <div id="expansions-tab-content" class="hidden"></div>
+      <div id="history-tab-content" class="hist-panel hidden"></div>
     </div>
   </div>
 

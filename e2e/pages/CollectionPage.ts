@@ -69,6 +69,15 @@ export class CollectionPage {
 	readonly cards: Locator;
 	readonly cardTitles: Locator;
 	readonly infoPanel: Locator;
+	/** The title, rating and badges above the tabs of the Info dialog. */
+	readonly infoHero: Locator;
+	readonly infoHeroTitle: Locator;
+	readonly infoHeroRating: Locator;
+	/** The line with the rating count and the last change, under the hero title. */
+	readonly infoHeroUpdated: Locator;
+	readonly infoHeroBadges: Locator;
+	/** The open Add, Edit or Info dialog. */
+	readonly dialog: Locator;
 	readonly expansionsTab: Locator;
 	readonly bggResults: Locator;
 	readonly knownExpansionOptions: Locator;
@@ -99,6 +108,12 @@ export class CollectionPage {
 		this.cards = page.locator('.game-card');
 		this.cardTitles = page.locator('.game-card-title');
 		this.infoPanel = page.locator('#game-info-panel');
+		this.infoHero = page.locator('#modal-info-hero');
+		this.infoHeroTitle = this.infoHero.locator('.info-hero-title');
+		this.infoHeroRating = this.infoHero.locator('.info-hero-rating');
+		this.infoHeroUpdated = this.infoHero.locator('.info-hero-updated');
+		this.infoHeroBadges = this.infoHero.locator('.info-hero-badges');
+		this.dialog = page.locator('#modal-overlay .modal');
 		this.expansionsTab = page.locator('#expansions-tab-content');
 		this.bggResults = page.locator('#bgg-search-results');
 		this.knownExpansionOptions = page.locator('.exp-known-select option:not([value=""])');
@@ -147,6 +162,11 @@ export class CollectionPage {
 		});
 	}
 
+	/** The rating badge of the game, in any view mode. */
+	ratingBadge(name: string): Locator {
+		return this.card(name).locator('.badge-rating');
+	}
+
 	/** The BGG badge of the game, in any view mode. */
 	bggBadge(name: string): Locator {
 		return this.card(name).getByTestId('bgg-badge');
@@ -160,6 +180,11 @@ export class CollectionPage {
 	/** Chooses a view mode through its button. */
 	async setView(mode: ViewMode): Promise<void> {
 		await this.page.getByRole('button', { name: mode, exact: true }).click();
+	}
+
+	/** The rating on the owned expansion row. */
+	ownedExpansionRating(name: string): Locator {
+		return this.ownedExpansionRow(name).locator('.badge-rating');
 	}
 
 	/** The BGG badge on the owned expansion row. */
@@ -317,6 +342,47 @@ export class CollectionPage {
 
 	async clickSyncBgg(): Promise<void> {
 		await this.syncButton.click();
+	}
+
+	/**
+	 * Clicks Sync BGG, waits until the sync request has answered, and then until the page takes its next step: a second
+	 * status check, or a reload of the games. So a check that follows sees what the page does after the answer.
+	 */
+	async clickSyncBggAndAwaitNextStep(): Promise<void> {
+		let answered = false;
+		let statusChecks = 0;
+		const nextStep = this.page.waitForResponse((response) => {
+			const { pathname } = new URL(response.url());
+			if (pathname === '/api/sync/bgg') {
+				answered = true;
+				return false;
+			}
+			if (!answered) {
+				return false;
+			}
+			if (pathname === '/api/sync/bgg/status') {
+				statusChecks++;
+				return statusChecks === 2;
+			}
+			return pathname === '/api/games';
+		});
+		await this.syncButton.click();
+		await (await nextStep).finished();
+		// Two frames let the page handle the answer and draw the result.
+		await this.page.evaluate(
+			() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+		);
+	}
+
+	/** The sync button shows its progress label and takes no click. */
+	async expectSyncRunning(): Promise<void> {
+		await Promise.all([expect(this.syncButton).toHaveText('Syncing…'), expect(this.syncButton).toBeDisabled()]);
+	}
+
+	/** The sync button is back to its idle label and takes a click again. */
+	async expectSyncIdle(): Promise<void> {
+		await expect(this.syncButton).toHaveText('↻ Sync BGG');
+		await expect(this.syncButton).toBeEnabled();
 	}
 
 	async sync(): Promise<void> {

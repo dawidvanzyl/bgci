@@ -81,6 +81,25 @@ public sealed class GamesEndpointTests
 		list.RootElement.GetArrayLength().ShouldBe(0);
 	}
 
+	[Fact]
+	[Trait("AC", "142UC12")]
+	public async Task Put_BggGame_AnswersConflictWithTheReasonCodeAndKeepsTheValues()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var created = await client.PostAsJsonAsync("/api/games/from-bgg", new { name = "Catan", bggId = 13, playTimeMinutes = 90 }, TestContext.Current.CancellationToken);
+		using var body = JsonDocument.Parse(await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+		var id = body.RootElement.GetProperty("id").GetGuid();
+
+		var refused = await client.PutAsJsonAsync($"/api/games/{id}", new { name = "Catan Edited", playTimeMinutes = 15 }, TestContext.Current.CancellationToken);
+
+		refused.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+		(await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("""{"reason":"bgg-game-read-only"}""");
+		using var game = JsonDocument.Parse(await client.GetStringAsync($"/api/games/{id}", TestContext.Current.CancellationToken));
+		game.RootElement.GetProperty("name").GetString().ShouldBe("Catan");
+		game.RootElement.GetProperty("playTimeMinutes").GetInt32().ShouldBe(90);
+	}
+
 	private async Task<ApiFactory> StartAsync() =>
 		new(await _postgres.CreateDatabaseAsync(), await _postgres.CreateDatabaseAsync());
 }

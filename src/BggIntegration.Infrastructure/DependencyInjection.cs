@@ -1,3 +1,4 @@
+using BggIntegration.Application.Models;
 using BggIntegration.Application.Services;
 using BggIntegration.Domain.Interfaces;
 using BggIntegration.Domain.Models;
@@ -14,9 +15,11 @@ public static class DependencyInjection
 {
 	public static IServiceCollection AddBggIntegrationInfrastructure(
 		this IServiceCollection services,
-		IConfiguration configuration)
+		IConfiguration configuration,
+		bool runAvailabilityProbe = true)
 	{
 		services.Configure<BggSettings>(configuration.GetSection("Bgg"));
+		services.Configure<BggRefreshSettings>(configuration.GetSection("Refresh"));
 
 		var bearerToken = configuration["Bgg:BearerToken"];
 		var bggBaseAddress = ResolveBggBaseAddress(configuration["Bgg:BaseUrl"]);
@@ -36,6 +39,16 @@ public static class DependencyInjection
 
 		services.TryAddSingleton(TimeProvider.System);
 
+		if (runAvailabilityProbe)
+		{
+			AddAvailabilityProbe(services, bggBaseAddress, bearerToken);
+		}
+
+		return services;
+	}
+
+	private static void AddAvailabilityProbe(IServiceCollection services, Uri bggBaseAddress, string? bearerToken)
+	{
 		// Dedicated lightweight named HttpClient for availability probing — no Polly retry pipeline
 		// so failures are detected immediately rather than after multiple backoff attempts.
 		services.AddHttpClient(BggAvailabilityService._httpClientName, client =>
@@ -53,12 +66,7 @@ public static class DependencyInjection
 		// Singleton — availability state is in-memory, intentionally resets on app restart
 		services.AddSingleton<IBggAvailabilityService, BggAvailabilityService>();
 
-		services.AddScoped<BggSyncService>();
-
-		// Hosted service — owns the health-check and sync loops
 		services.AddHostedService<BggBackgroundService>();
-
-		return services;
 	}
 
 	// The QA stack points Bgg:BaseUrl at a mock server. Production leaves it unset.

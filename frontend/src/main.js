@@ -7,8 +7,16 @@ import {
 	setDeleteTargetId,
 	allGames,
 } from './state.js';
-import { loadConfig, loadGames, syncBgg } from './api.js';
-import { setButtonLoading, clearButtonLoading, showSyncError } from './helpers.js';
+import { loadConfig, loadGames, syncBgg, fetchSyncStatus, fetchJobsStatus } from './api.js';
+import { waitForSyncEnd } from './syncStatus.js';
+import {
+	initSyncStatus,
+	renderSyncStatus,
+	renderSyncStatusError,
+	showSyncRequestFailure,
+	refreshSyncTimes,
+} from './syncStatusPanel.js';
+import { setButtonLoading, clearButtonLoading } from './helpers.js';
 import { applyBggAvailability } from './bgg.js';
 import { renderGames } from './render.js';
 import { renderSortBar, saveSort, toggleSortDropdown, hideSortDropdown, SORT_FIELDS } from './sort.js';
@@ -25,7 +33,6 @@ import { searchBgg } from './api.js';
 import {
 	bggReachable,
 	bggConfigured,
-	bggCollectionEnabled,
 	setBggSearchTimer,
 	bggSearchTimer,
 	coverPreviewTimer,
@@ -33,6 +40,7 @@ import {
 } from './state.js';
 
 // ── DOM refs ───────────────────────────────────────────────
+const SYNC_TIMES_INTERVAL_MS = 60_000;
 const filterInput = document.getElementById('filter-input');
 const bggSearchInput = document.getElementById('bgg-search-input');
 const bggResults = document.getElementById('bgg-search-results');
@@ -48,6 +56,22 @@ function refreshGames() {
 		onDelete: (game) => confirmDelete(game),
 		onInfo: (id) => openModal(id, true, null, { onRefresh: () => loadGames(refreshGames) }),
 	});
+}
+
+// ── Sync status ────────────────────────────────────────────
+async function loadSyncStatus() {
+	try {
+		renderSyncStatus(await fetchJobsStatus(), new Date());
+	} catch {
+		renderSyncStatusError();
+	}
+}
+
+function startSyncStatus() {
+	document.getElementById('btn-sync-bgg').style.display = '';
+	initSyncStatus();
+	loadSyncStatus();
+	setInterval(() => refreshSyncTimes(new Date()), SYNC_TIMES_INTERVAL_MS);
 }
 
 // ── View Mode ──────────────────────────────────────────────
@@ -138,14 +162,17 @@ function bindEvents(config) {
 	const syncBtn = document.getElementById('btn-sync-bgg');
 	syncBtn.addEventListener('click', async () => {
 		setButtonLoading(syncBtn, 'Syncing\u2026');
+		let requestFailed = false;
 		try {
 			await syncBgg();
+			await waitForSyncEnd(fetchSyncStatus);
 			await loadGames(refreshGames);
-		} catch (err) {
-			showSyncError(err.message || 'Sync failed.');
-		} finally {
-			clearButtonLoading(syncBtn);
+		} catch {
+			requestFailed = true;
 		}
+		await loadSyncStatus();
+		if (requestFailed) showSyncRequestFailure(new Date());
+		clearButtonLoading(syncBtn);
 	});
 
 	// Sort bar — add button
@@ -221,9 +248,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 				config.version === 'dev' || config.version === 'latest' ? config.version : `v${config.version}`;
 	}
 	applyBggAvailability(config, { onRenderGames: refreshGames });
-	if (bggCollectionEnabled) {
-		document.getElementById('btn-sync-bgg').style.display = '';
-	}
+	if (config.bggSyncEnabled) startSyncStatus();
 	await loadGames(refreshGames);
 	bindEvents(config);
 

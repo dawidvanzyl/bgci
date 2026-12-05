@@ -11,6 +11,8 @@ import {
 import { BggAddRefusedError, refusedAddMessage } from './bggRefusal.js';
 import { saveGame, saveGameFromBgg, deleteGame } from './api.js';
 import { renderExpansionsTab } from './expansions.js';
+import { renderHistoryTab } from './historyView.js';
+import { infoHeroUpdatedParts } from './ratingCount.js';
 
 // ── DOM refs ───────────────────────────────────────────────
 const modalOverlay = document.getElementById('modal-overlay');
@@ -22,6 +24,8 @@ const confirmMessage = document.getElementById('confirm-message');
 const modalTabs = document.getElementById('modal-tabs');
 const modalInfoHero = document.getElementById('modal-info-hero');
 const expansionsContent = document.getElementById('expansions-tab-content');
+const historyContent = document.getElementById('history-tab-content');
+const historyTabBtn = modalTabs.querySelector('[data-tab="history"]');
 const gameInfoPanel = document.getElementById('game-info-panel');
 const formActions = gameForm.querySelector('.form-actions');
 
@@ -29,18 +33,36 @@ const formActions = gameForm.querySelector('.form-actions');
 let _currentGame = null;
 let _tabRefresh = null;
 let _readOnly = false;
+// Moves on every tab switch and dialog change, so a late history answer is not drawn
+let _tabVisit = 0;
+
+function resetHistoryTab() {
+	_tabVisit += 1;
+	historyContent.innerHTML = '';
+	historyContent.classList.add('hidden');
+	historyTabBtn.classList.add('hidden');
+}
 
 // ── Tab switching ──────────────────────────────────────────
 function activateTab(tab) {
+	const visit = ++_tabVisit;
 	modalTabs.querySelectorAll('.modal-tab-btn').forEach((btn) => {
 		btn.classList.toggle('active', btn.dataset.tab === tab);
 	});
+	historyContent.classList.toggle('hidden', tab !== 'history');
 	if (tab === 'info') {
 		expansionsContent.classList.add('hidden');
 		if (_readOnly) {
 			gameInfoPanel.classList.remove('hidden');
 		} else {
 			gameForm.classList.remove('hidden');
+		}
+	} else if (tab === 'history') {
+		gameForm.classList.add('hidden');
+		gameInfoPanel.classList.add('hidden');
+		expansionsContent.classList.add('hidden');
+		if (_currentGame) {
+			renderHistoryTab(historyContent, _currentGame, { isCurrent: () => visit === _tabVisit });
 		}
 	} else {
 		gameForm.classList.add('hidden');
@@ -102,6 +124,13 @@ function recommendedPlayersBadgeHtml(bestMin, bestMax) {
 	return `<span class="badge badge-best-players">&#9733; Best ${range}</span>`;
 }
 
+function updatedLineHtml(game) {
+	const parts = infoHeroUpdatedParts(game, new Date());
+	if (!parts) return '';
+	const texts = [parts.countText, parts.updatedText].filter(Boolean).map(esc);
+	return `<div class="info-hero-updated">${texts.join(' <span class="sep-dot">&middot;</span> ')}</div>`;
+}
+
 // Hero block shown above the tab bar (cover + title + badges)
 function buildInfoHero(game) {
 	const coverHtml = game.coverImageUrl
@@ -136,6 +165,7 @@ function buildInfoHero(game) {
 			${coverHtml}
 			<div class="info-hero-body">
 				<div class="info-hero-title">${esc(game.name)}${game.year ? ` <span class="info-hero-year">(${game.year})</span>` : ''}${game.bggRating ? ` <span class="info-hero-rating">&#9733; ${Number(game.bggRating).toFixed(1)}</span>` : ''}</div>
+				${updatedLineHtml(game)}
 				<div class="info-hero-badges">
 					${playersBadge}${timeBadge}${ageBadge}${diffBadge}${bestPlayersBadge}${expansionsBadge}
 				</div>
@@ -214,6 +244,8 @@ export function openModal(gameId = null, readOnly = false, bggPreview = null, { 
 	gameForm.reset();
 	document.getElementById('form-id').value = '';
 	document.getElementById('form-bgg-id').value = '';
+	document.getElementById('form-bgg-rating-count').value = '';
+	document.getElementById('form-bgg-rank').value = '';
 	updateCoverPreview('');
 
 	// Reset state
@@ -222,6 +254,7 @@ export function openModal(gameId = null, readOnly = false, bggPreview = null, { 
 	_readOnly = readOnly;
 	expansionsContent.innerHTML = '';
 	expansionsContent.classList.add('hidden');
+	resetHistoryTab();
 	gameInfoPanel.classList.add('hidden');
 	gameInfoPanel.innerHTML = '';
 	gameForm.classList.remove('hidden');
@@ -252,6 +285,7 @@ export function openModal(gameId = null, readOnly = false, bggPreview = null, { 
 			// Info view — hero above tabs + panel below
 			gameForm.classList.add('hidden');
 			showInfoChrome(game);
+			historyTabBtn.classList.toggle('hidden', !game.isBggSourced);
 			gameInfoPanel.innerHTML = buildInfoPanel(game);
 			gameInfoPanel.classList.remove('hidden');
 
@@ -290,6 +324,8 @@ export function openModal(gameId = null, readOnly = false, bggPreview = null, { 
 	} else if (bggPreview) {
 		modalTitle.textContent = 'Add from BGG';
 		document.getElementById('form-bgg-id').value = bggPreview.bggId ?? '';
+		document.getElementById('form-bgg-rating-count').value = bggPreview.bggRatingCount ?? '';
+		document.getElementById('form-bgg-rank').value = bggPreview.bggRank ?? '';
 		document.getElementById('form-name').value = bggPreview.name ?? '';
 		document.getElementById('form-year').value = bggPreview.year ?? '';
 		document.getElementById('form-bgg-rating').value = bggPreview.bggRating ?? '';
@@ -337,6 +373,7 @@ export function closeModal() {
 	_readOnly = false;
 	expansionsContent.innerHTML = '';
 	expansionsContent.classList.add('hidden');
+	resetHistoryTab();
 	gameInfoPanel.classList.add('hidden');
 	gameInfoPanel.innerHTML = '';
 	gameForm.classList.remove('hidden');
@@ -395,7 +432,12 @@ export async function handleFormSubmit(e, { onSaved } = {}) {
 		if (id) {
 			await saveGame(payload, id);
 		} else if (bggId) {
-			await saveGameFromBgg({ ...payload, bggId });
+			await saveGameFromBgg({
+				...payload,
+				bggId,
+				bggRatingCount: intOrNull('form-bgg-rating-count'),
+				bggRank: intOrNull('form-bgg-rank'),
+			});
 		} else {
 			await saveGame(payload, null);
 		}

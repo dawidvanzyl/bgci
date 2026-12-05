@@ -38,4 +38,18 @@ public sealed class GetAllGamesQueryHandlerTests : IClassFixture<GameCollectionT
 
 		result.Select(g => g.BggStatus).ToArray().ShouldBe(["pending", "sent", "failed", null]);
 	}
+
+	[Fact]
+	[Trait("AC", "143UC5")]
+	public async Task Handle_GameThatARefreshChanged_ReturnsItsLastChangeTimeAndRatingCount()
+	{
+		var changedAt = new DateTime(2026, 12, 3, 4, 30, 0, DateTimeKind.Utc);
+		_context.Repositories.HasCollection(CollectedGameFactory.CreateStoredBgg(ratingCount: 52900, lastChangedAt: changedAt));
+
+		var result = await _handler.Handle(new GetAllGamesQuery(), CancellationToken.None);
+
+		var game = result.ShouldHaveSingleItem();
+		game.LastChangedAt.ShouldBe(changedAt);
+		game.BggRatingCount.ShouldBe(52900);
+	}
 }

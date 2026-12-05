@@ -26,6 +26,87 @@ public sealed class BggXmlParserTests
 	}
 
 	[Fact]
+	[Trait("AC", "142UC13")]
+	public void ParseGameDetailsBatch_SeveralItemsWithStatistics_YieldsEachItemsDetailsByItsBggId()
+	{
+		var doc = XDocument.Parse("""
+			<items>
+			  <item type="boardgame" id="13"><name type="primary" value="Catan"/>
+			    <statistics><ratings><average value="7.1"/><averageweight value="2.3"/></ratings></statistics></item>
+			  <item type="boardgame" id="230802"><name type="primary" value="Azul"/>
+			    <statistics><ratings><average value="7.8"/><averageweight value="1.8"/></ratings></statistics></item>
+			  <item type="boardgameexpansion" id="325"><name type="primary" value="Seafarers"/>
+			    <statistics><ratings><average value="7.4"/><averageweight value="2.5"/></ratings></statistics></item>
+			  <item><name type="primary" value="No id"/></item>
+			  <item id="unknown"><name type="primary" value="Bad id"/></item>
+			</items>
+			""");
+
+		var details = BggXmlParser.ParseGameDetailsBatch(doc);
+
+		details.Keys.ShouldBe([13, 230802, 325], ignoreOrder: true);
+		(details[13].Name, details[13].AverageRating, details[13].AverageWeight).ShouldBe(("Catan", 7.1m, 2.3m));
+		(details[230802].Name, details[230802].AverageRating, details[230802].AverageWeight).ShouldBe(("Azul", 7.8m, 1.8m));
+		(details[325].Name, details[325].AverageRating, details[325].AverageWeight).ShouldBe(("Seafarers", 7.4m, 2.5m));
+		details[325].BggId.ShouldBe(325);
+	}
+
+	[Fact]
+	[Trait("AC", "143UC1")]
+	public void ParseGameDetails_RatingCountAndBoardGameRank_HoldsBoth()
+	{
+		var doc = XDocument.Parse(ThingWithStatistics(
+			"""<usersrated value="52900"/><ranks><rank type="family" name="strategygames" value="7"/><rank type="subtype" name="boardgame" value="512"/></ranks>"""));
+
+		var details = BggXmlParser.ParseGameDetails(doc, 13);
+
+		details.ShouldNotBeNull();
+		(details.RatingCount, details.Rank).ShouldBe((52900, 512));
+	}
+
+	[Fact]
+	[Trait("AC", "143UC1")]
+	public void ParseGameDetailsBatch_RatingCountAndBoardGameRank_HoldsBoth()
+	{
+		var doc = XDocument.Parse(ThingWithStatistics(
+			"""<usersrated value="52900"/><ranks><rank type="subtype" name="boardgame" value="512"/></ranks>"""));
+
+		var details = BggXmlParser.ParseGameDetailsBatch(doc)[13];
+
+		(details.RatingCount, details.Rank).ShouldBe((52900, 512));
+	}
+
+	[Fact]
+	[Trait("AC", "143UC2")]
+	public void ParseGameDetails_BoardGameRankNotRanked_HoldsNoRankAndStillTheCount()
+	{
+		var doc = XDocument.Parse(ThingWithStatistics(
+			"""<usersrated value="18400"/><ranks><rank type="subtype" name="boardgame" value="Not Ranked"/><rank type="family" name="strategygames" value="7"/></ranks>"""));
+
+		var details = BggXmlParser.ParseGameDetails(doc, 13);
+
+		details.ShouldNotBeNull();
+		details.Rank.ShouldBeNull();
+		details.RatingCount.ShouldBe(18400);
+	}
+
+	[Theory]
+	[InlineData("")]
+	[InlineData("""<usersrated value="-1"/><ranks><rank type="subtype" name="boardgame" value="0"/></ranks>""")]
+	[InlineData("""<usersrated value="many"/><ranks><rank type="family" name="boardgame" value="7"/></ranks>""")]
+	public void ParseGameDetails_NoUsableCountOrRank_HoldsNeither(string statistics)
+	{
+		var details = BggXmlParser.ParseGameDetails(XDocument.Parse(ThingWithStatistics(statistics)), 13);
+
+		details.ShouldNotBeNull();
+		details.RatingCount.ShouldBeNull();
+		details.Rank.ShouldBeNull();
+	}
+
+	private static string ThingWithStatistics(string ratings) =>
+		$"""<items><item type="boardgame" id="13"><name type="primary" value="Catan"/><statistics><ratings>{ratings}</ratings></statistics></item></items>""";
+
+	[Fact]
 	public void ParseGameDetails_EmptyDocument_ReturnsNull()
 	{
 		BggXmlParser.ParseGameDetails(XDocument.Parse("<items/>"), 13).ShouldBeNull();

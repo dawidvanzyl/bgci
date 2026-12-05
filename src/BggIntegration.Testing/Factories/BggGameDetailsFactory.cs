@@ -11,7 +11,9 @@ public static class BggGameDetailsFactory
 		int bggId = 13,
 		string name = "Catan",
 		string? thumbnailUrl = null,
-		string? imageUrl = null)
+		string? imageUrl = null,
+		int? ratingCount = null,
+		int? rank = null)
 	{
 		return new BggGameDetails(
 			BggId: bggId,
@@ -36,6 +38,8 @@ public static class BggGameDetailsFactory
 			Artists: [],
 			Publishers: [],
 			Subdomains: [],
-			ParentBggIds: []);
+			ParentBggIds: [],
+			RatingCount: ratingCount,
+			Rank: rank);
 	}
 }

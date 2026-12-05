@@ -38,7 +38,9 @@ public static class CollectedGameFactory
 		int? maxPlayTimeMinutes = null,
 		int? bestPlayerCountMin = null,
 		int? bestPlayerCountMax = null,
-		BggStatus? bggStatus = null)
+		BggStatus? bggStatus = null,
+		int? ratingCount = null,
+		int? rank = null)
 	{
 		return CollectedGame.Create(
 			new GameName(name),
@@ -63,7 +65,55 @@ public static class CollectedGameFactory
 			bggId: bggId is not null ? new BggGameId(bggId.Value) : null,
 			bggCollId: bggCollId,
 			parentGameId: parentGameId,
-			bggStatus: bggId is not null ? bggStatus ?? BggStatus.Sent : null);
+			bggStatus: bggId is not null ? bggStatus ?? BggStatus.Sent : null,
+			bggRatingCount: ratingCount is not null ? new BggRatingCount(ratingCount.Value) : null,
+			bggRank: rank is not null ? new BggRank(rank.Value) : null);
+	}
+
+	/// <summary>A stored game from BGG with a value in every field that a refresh reads.</summary>
+	public static CollectedGame CreateStoredBgg(
+		string name = "Catan",
+		int bggId = DefaultBggId,
+		int? year = 2019,
+		DateTime? lastRefreshedAt = null,
+		GameId? parentGameId = null,
+		DateTime? addedAt = null,
+		int? ratingCount = null,
+		int? rank = null,
+		DateTime? lastChangedAt = null)
+	{
+		var added = addedAt ?? new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+		return CollectedGame.Reconstitute(
+			id: GameId.New(),
+			name: new GameName(name),
+			year: year,
+			description: "Trade and build.",
+			playerCount: new PlayerCount(3, 4),
+			playTime: new PlayTime(90),
+			minPlayTimeMinutes: 60,
+			maxPlayTimeMinutes: 120,
+			bggRating: new BggRating(7.1m),
+			bggWeight: new BggWeight(2.3m),
+			minAge: 10,
+			bestPlayerCountMin: 3,
+			bestPlayerCountMax: 4,
+			coverImageUrl: new Uri("https://example.test/cover.png"),
+			categories: ["Negotiation"],
+			mechanics: ["Dice Rolling", "Trading"],
+			designers: ["Klaus Teuber"],
+			artists: [],
+			publishers: [],
+			subdomains: [],
+			bggId: new BggGameId(bggId),
+			bggCollId: DefaultBggCollId,
+			bggStatus: BggStatus.Sent,
+			parentGameId: parentGameId,
+			addedAt: added,
+			updatedAt: added,
+			lastRefreshedAt: lastRefreshedAt,
+			lastChangedAt: lastChangedAt,
+			bggRatingCount: ratingCount is not null ? new BggRatingCount(ratingCount.Value) : null,
+			bggRank: rank is not null ? new BggRank(rank.Value) : null);
 	}
 
 	public static CollectedGame CreateFromBgg(

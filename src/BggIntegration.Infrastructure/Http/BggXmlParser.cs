@@ -29,11 +29,28 @@ public static class BggXmlParser
 	public static BggGameDetails? ParseGameDetails(XDocument doc, int bggId)
 	{
 		var item = doc.Descendants("item").FirstOrDefault();
-		if (item is null)
+		return item is null ? null : ParseItem(item, bggId);
+	}
+
+	/// <summary>
+	/// Parses a <c>thing</c> XML response with several items. An item without a usable id is skipped.
+	/// </summary>
+	public static IReadOnlyDictionary<int, BggGameDetails> ParseGameDetailsBatch(XDocument doc)
+	{
+		var details = new Dictionary<int, BggGameDetails>();
+		foreach (var item in doc.Root?.Elements("item") ?? [])
 		{
-			return null;
+			if (int.TryParse(item.Attribute("id")?.Value, out var bggId) && bggId > 0 && !details.ContainsKey(bggId))
+			{
+				details.Add(bggId, ParseItem(item, bggId));
+			}
 		}
 
+		return details;
+	}
+
+	private static BggGameDetails ParseItem(XElement item, int bggId)
+	{
 		var name = item
 			.Elements("name")
 			.FirstOrDefault(n => n.Attribute("type")?.Value == "primary")
@@ -72,6 +89,15 @@ public static class BggXmlParser
 			&& w >= 1.0m && w <= 5.0m
 			? w
 			: null;
+
+		var ratingCountStr = ratings?.Element("usersrated")?.Attribute("value")?.Value;
+		var ratingCount = int.TryParse(ratingCountStr, out var rc) && rc >= 0 ? rc : (int?)null;
+
+		var rankStr = ratings?.Element("ranks")?.Elements("rank")
+			.FirstOrDefault(e => e.Attribute("type")?.Value == "subtype" && e.Attribute("name")?.Value == "boardgame")
+			?.Attribute("value")
+			?.Value;
+		var rank = int.TryParse(rankStr, out var rk) && rk >= 1 ? rk : (int?)null;
 
 		var thumbnail = item.Element("thumbnail")?.Value?.Trim();
 		var image = item.Element("image")?.Value?.Trim();
@@ -188,7 +214,9 @@ public static class BggXmlParser
 			Artists: artists,
 			Publishers: publishers,
 			Subdomains: subdomains,
-			ParentBggIds: parentBggIds
+			ParentBggIds: parentBggIds,
+			RatingCount: ratingCount,
+			Rank: rank
 		);
 	}
 

@@ -33,6 +33,15 @@ public sealed class PostgresCollectedGameRepository : ICollectedGameRepository
 		return rows.Select(MapToDomain).ToList().AsReadOnly();
 	}
 
+	public async Task<IReadOnlyList<CollectedGame>> GetByIdsAsync(IReadOnlyCollection<GameId> ids, CancellationToken cancellationToken = default)
+	{
+		await using var connection = new NpgsqlConnection(_connectionString);
+		var parameters = new DynamicParameters();
+		parameters.Add("p_ids", ids.Select(id => id.Value).ToArray());
+		var rows = await connection.QueryAsync<GameRow>(Call("get_collected_games_by_ids", parameters, cancellationToken));
+		return rows.Select(MapToDomain).ToList().AsReadOnly();
+	}
+
 	public async Task AddAsync(CollectedGame game, CancellationToken cancellationToken = default)
 	{
 		await using var connection = new NpgsqlConnection(_connectionString);
@@ -40,6 +49,8 @@ public sealed class PostgresCollectedGameRepository : ICollectedGameRepository
 		parameters.Add("p_added_at", game.AddedAt);
 		parameters.Add("p_bgg_status", ToText(game.BggStatus));
 		parameters.Add("p_updated_at", game.UpdatedAt);
+		parameters.Add("p_bgg_rating_count", game.BggRatingCount?.Value);
+		parameters.Add("p_bgg_rank", game.BggRank?.Value);
 		await connection.ExecuteAsync(Call("create_collected_game", parameters, cancellationToken));
 	}
 
@@ -59,6 +70,39 @@ public sealed class PostgresCollectedGameRepository : ICollectedGameRepository
 		parameters.Add("p_bgg_status", ToText(game.BggStatus));
 		parameters.Add("p_bgg_coll_id", game.BggCollId);
 		await connection.ExecuteAsync(Call("update_collected_game_bgg_status", parameters, cancellationToken));
+	}
+
+	public async Task UpdateRefreshedAsync(CollectedGame game, CancellationToken cancellationToken = default)
+	{
+		await using var connection = new NpgsqlConnection(_connectionString);
+		var parameters = new DynamicParameters();
+		parameters.Add("p_id", game.Id.Value);
+		parameters.Add("p_description", game.Description);
+		parameters.Add("p_play_time_minutes", game.PlayTime?.Minutes);
+		parameters.Add("p_min_play_time", game.MinPlayTimeMinutes);
+		parameters.Add("p_max_play_time", game.MaxPlayTimeMinutes);
+		parameters.Add("p_bgg_rating", game.BggRating?.Value);
+		parameters.Add("p_bgg_weight", game.BggWeight?.Value);
+		parameters.Add("p_min_age", game.MinAge);
+		parameters.Add("p_best_player_count_min", game.BestPlayerCountMin);
+		parameters.Add("p_best_player_count_max", game.BestPlayerCountMax);
+		parameters.Add("p_categories", game.Categories.ToArray());
+		parameters.Add("p_mechanics", game.Mechanics.ToArray());
+		parameters.Add("p_updated_at", game.UpdatedAt);
+		parameters.Add("p_last_changed_at", game.LastChangedAt);
+		parameters.Add("p_last_refreshed_at", game.LastRefreshedAt);
+		parameters.Add("p_bgg_rating_count", game.BggRatingCount?.Value);
+		parameters.Add("p_bgg_rank", game.BggRank?.Value);
+		await connection.ExecuteAsync(Call("update_collected_game_refresh", parameters, cancellationToken));
+	}
+
+	public async Task MarkRefreshedAsync(IReadOnlyCollection<GameId> ids, DateTime refreshedAt, CancellationToken cancellationToken = default)
+	{
+		await using var connection = new NpgsqlConnection(_connectionString);
+		var parameters = new DynamicParameters();
+		parameters.Add("p_ids", ids.Select(id => id.Value).ToArray());
+		parameters.Add("p_refreshed_at", refreshedAt);
+		await connection.ExecuteAsync(Call("mark_collected_games_refreshed", parameters, cancellationToken));
 	}
 
 	public async Task DeleteAsync(GameId id, CancellationToken cancellationToken = default)
@@ -161,7 +205,15 @@ public sealed class PostgresCollectedGameRepository : ICollectedGameRepository
 				? GameId.From(row.ParentGameId.Value)
 				: null,
 			addedAt: row.AddedAt,
-			updatedAt: row.UpdatedAt
+			updatedAt: row.UpdatedAt,
+			lastRefreshedAt: row.LastRefreshedAt,
+			lastChangedAt: row.LastChangedAt,
+			bggRatingCount: row.BggRatingCount.HasValue
+				? new BggRatingCount(row.BggRatingCount.Value)
+				: null,
+			bggRank: row.BggRank.HasValue
+				? new BggRank(row.BggRank.Value)
+				: null
 		);
 
 		game.SetExpansionCount(row.ExpansionCount);

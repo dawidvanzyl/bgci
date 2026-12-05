@@ -21,6 +21,12 @@ export interface BggAttempt {
 	endedAt: number | null;
 }
 
+/** One full read of the collection, not the item lookup. The time is in the clock of the attempts. */
+export interface BggCollectionRead {
+	subtype: 'boardgame' | 'boardgameexpansion';
+	at: number;
+}
+
 export interface BggReport {
 	attempts: BggAttempt[];
 	maxConcurrentWrites: number;
@@ -28,6 +34,8 @@ export interface BggReport {
 	acceptedLogins: number;
 	rejectedLogins: number;
 	rejectedWrites: number;
+	/** Every full collection read that mock BGG answered, in order. */
+	collectionReads: BggCollectionRead[];
 }
 
 export interface MockCollectionItem {
@@ -50,6 +58,23 @@ export interface BggThing {
 	minAge: number;
 	rating: number;
 	weight: number;
+}
+
+/** The values of a game that mock BGG can change. A given key replaces the data-set value. */
+export interface BggGameMetrics {
+	rating?: number;
+	ratingCount?: number;
+	rank?: number;
+	weight?: number;
+	bestPlayerCountMin?: number;
+	bestPlayerCountMax?: number;
+	playTime?: number;
+	minPlayTime?: number;
+	maxPlayTime?: number;
+	minAge?: number;
+	description?: string;
+	categories?: string[];
+	mechanics?: string[];
 }
 
 export interface BggSearchItem {
@@ -156,8 +181,26 @@ export class MockBgg {
 		await this.post('/__control/collection-lookup', { enabled });
 	}
 
+	/**
+	 * While enabled, every full collection read answers HTTP 200 with a body that is not XML, so BGG is up but its
+	 * answer cannot be read. The collection item lookup still works. `reset()` disables it.
+	 */
+	async setCollectionReadError(enabled: boolean): Promise<void> {
+		await this.post('/__control/collection-read-error', { enabled });
+	}
+
 	async setCollection(items: MockCollectionItem[]): Promise<void> {
 		await this.post('/__control/collection', { items });
+	}
+
+	/** Every later `thing` answer serves these values for the game. `reset()` restores the data-set values. */
+	async setGameMetrics(bggId: number, metrics: BggGameMetrics): Promise<void> {
+		await this.post('/__control/game-metrics', { bggId, metrics });
+	}
+
+	/** Every later `thing` answer leaves the game out. `reset()` clears it. */
+	async omitFromThing(bggId: number): Promise<void> {
+		await this.post('/__control/omit-from-thing', { bggId });
 	}
 
 	async report(): Promise<BggReport> {

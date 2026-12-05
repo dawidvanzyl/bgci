@@ -8,6 +8,9 @@ public interface IBggClient
 
 	Task<BggGameDetails?> GetGameDetailsAsync(int bggId, CancellationToken cancellationToken = default);
 
+	/// <summary>Reads up to 20 games in one call. A game that BGG leaves out has no entry.</summary>
+	Task<IReadOnlyDictionary<int, BggGameDetails>> GetGameDetailsBatchAsync(IReadOnlyCollection<int> bggIds, CancellationToken cancellationToken = default);
+
 	Task<IReadOnlyList<BggCollectionItem>> GetCollectionAsync(string username, CancellationToken cancellationToken = default);
 
 	Task<IReadOnlyList<BggCollectionItem>> GetExpansionCollectionAsync(string username, CancellationToken cancellationToken = default);

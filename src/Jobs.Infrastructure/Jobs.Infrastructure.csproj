@@ -5,6 +5,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\BggIntegration.Application\BggIntegration.Application.csproj" />
 		<ProjectReference Include="..\GameCollection.Application\GameCollection.Application.csproj" />
 		<ProjectReference Include="..\Jobs.Application\Jobs.Application.csproj" />
 		<ProjectReference Include="..\Shared.Persistence\Shared.Persistence.csproj" />

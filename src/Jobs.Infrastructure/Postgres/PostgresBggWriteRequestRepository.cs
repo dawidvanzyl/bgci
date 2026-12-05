@@ -1,3 +1,6 @@
+using BggIntegration.Application.Abstractions;
+using BggIntegration.Application.Commands;
+using BggIntegration.Application.Models;
 using Dapper;
 using Jobs.Application.Abstractions;
 using Jobs.Application.LiveTest;
@@ -5,11 +8,14 @@ using Jobs.Application.Models;
 using Jobs.Infrastructure.Models;
 using Npgsql;
 using System.Data;
+using System.Text.Json;
 
 namespace Jobs.Infrastructure.Postgres;
 
-public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestRepository, IBggLiveTestLog, IBggWriteRequestReset
+public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestRepository, IBggLiveTestLog, IBggSyncRunLog, IBggRefreshRunLog, IBggRunErrorLog, IBggWriteRequestReset
 {
+	private static readonly JsonSerializerOptions _payloadOptions = new(JsonSerializerDefaults.Web);
+
 	private readonly string _connectionString;
 
 	public PostgresBggWriteRequestRepository(string connectionString)
@@ -171,6 +177,66 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 		await connection.ExecuteAsync(Call("record_bgg_live_test_run", parameters, cancellationToken));
 	}
 
+	public async Task RecordAsync(BggSyncRunRecord record, CancellationToken cancellationToken = default)
+	{
+		await using var connection = new NpgsqlConnection(_connectionString);
+		var payload = new BggSyncRunPayload(ToText(record.Trigger), record.Added, record.Removed, record.FailedBggIds, ToText(record.Failure));
+		var parameters = new DynamicParameters();
+		parameters.Add("p_job_type", record.JobType);
+		parameters.Add("p_account", record.Account);
+		parameters.Add("p_payload", JsonSerializer.Serialize(payload, _payloadOptions));
+		parameters.Add("p_result", ToText(record.Result));
+		parameters.Add("p_error", record.Error);
+		parameters.Add("p_started_at", record.StartedAt);
+		parameters.Add("p_ended_at", record.EndedAt);
+		await connection.ExecuteAsync(Call("record_bgg_sync_run", parameters, cancellationToken));
+	}
+
+	public async Task RecordAsync(BggRefreshRunRecord record, CancellationToken cancellationToken = default)
+	{
+		await using var connection = new NpgsqlConnection(_connectionString);
+		var payload = new BggRefreshRunPayload(record.Refreshed, record.Changed, record.FailedBggIds.Count, record.FailedBggIds, ToText(record.Failure));
+		var parameters = new DynamicParameters();
+		parameters.Add("p_job_type", record.JobType);
+		parameters.Add("p_account", record.Account);
+		parameters.Add("p_payload", JsonSerializer.Serialize(payload, _payloadOptions));
+		parameters.Add("p_result", ToText(record.Result));
+		parameters.Add("p_error", record.Error);
+		parameters.Add("p_started_at", record.StartedAt);
+		parameters.Add("p_ended_at", record.EndedAt);
+		await connection.ExecuteAsync(Call("record_bgg_sync_run", parameters, cancellationToken));
+	}
+
+	public async Task<BggSyncRunRecord?> GetLatestAsync(CancellationToken cancellationToken = default)
+	{
+		await using var connection = new NpgsqlConnection(_connectionString);
+		var parameters = new DynamicParameters();
+		parameters.Add("p_job_type", RunBggSyncCommandHandler.JobType);
+		var row = await connection.QuerySingleOrDefaultAsync<BggSyncRunRow>(
+			Call("get_latest_bgg_sync_run", parameters, cancellationToken));
+		return row is null ? null : MapToModel(row);
+	}
+
+	async Task<BggRefreshRunRecord?> IBggRefreshRunLog.GetLatestAsync(CancellationToken cancellationToken)
+	{
+		await using var connection = new NpgsqlConnection(_connectionString);
+		var parameters = new DynamicParameters();
+		parameters.Add("p_job_type", RunBggRefreshCommandHandler.JobType);
+		var row = await connection.QuerySingleOrDefaultAsync<BggSyncRunRow>(
+			Call("get_latest_bgg_sync_run", parameters, cancellationToken));
+		return row is null ? null : MapToRefreshModel(row);
+	}
+
+	public async Task<IReadOnlyList<BggRunErrorRecord>> GetErrorsAsync(CancellationToken cancellationToken = default)
+	{
+		await using var connection = new NpgsqlConnection(_connectionString);
+		var parameters = new DynamicParameters();
+		parameters.Add("p_sync_job_type", RunBggSyncCommandHandler.JobType);
+		parameters.Add("p_refresh_job_type", RunBggRefreshCommandHandler.JobType);
+		var rows = await connection.QueryAsync<BggRunRow>(Call("get_bgg_run_errors", parameters, cancellationToken));
+		return rows.Select(MapToError).ToList();
+	}
+
 	public async Task ResetAsync(CancellationToken cancellationToken = default)
 	{
 		await using var connection = new NpgsqlConnection(_connectionString);
@@ -195,6 +261,119 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 		BggWriteRequestStatus.Cancelled => "cancelled",
 		_ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
 	};
+
+	private static string ToText(BggSyncTrigger trigger) => trigger switch
+	{
+		BggSyncTrigger.Manual => "manual",
+		BggSyncTrigger.Scheduled => "scheduled",
+		_ => throw new ArgumentOutOfRangeException(nameof(trigger), trigger, null)
+	};
+
+	private static string ToText(BggSyncRunResult result) => result switch
+	{
+		BggSyncRunResult.Succeeded => "succeeded",
+		BggSyncRunResult.Failed => "failed",
+		BggSyncRunResult.Stopped => "stopped",
+		_ => throw new ArgumentOutOfRangeException(nameof(result), result, null)
+	};
+
+	private static string? ToText(BggRunFailure? failure) => failure switch
+	{
+		null => null,
+		BggRunFailure.BggUnavailable => "bggUnavailable",
+		BggRunFailure.JobsServiceStopped => "jobsServiceStopped",
+		BggRunFailure.CollectionRead => "collectionRead",
+		BggRunFailure.Save => "save",
+		_ => throw new ArgumentOutOfRangeException(nameof(failure), failure, null)
+	};
+
+	private static BggRunFailure? ParseFailure(string? failure) => failure switch
+	{
+		null => null,
+		"bggUnavailable" => BggRunFailure.BggUnavailable,
+		"jobsServiceStopped" => BggRunFailure.JobsServiceStopped,
+		"collectionRead" => BggRunFailure.CollectionRead,
+		"save" => BggRunFailure.Save,
+		_ => throw new InvalidOperationException($"Unknown BGG run failure '{failure}'.")
+	};
+
+	private static BggSyncTrigger ParseTrigger(string trigger) => trigger switch
+	{
+		"manual" => BggSyncTrigger.Manual,
+		"scheduled" => BggSyncTrigger.Scheduled,
+		_ => throw new InvalidOperationException($"Unknown BGG sync trigger '{trigger}'.")
+	};
+
+	private static BggSyncRunResult ParseResult(string result) => result switch
+	{
+		"succeeded" => BggSyncRunResult.Succeeded,
+		"failed" => BggSyncRunResult.Failed,
+		"stopped" => BggSyncRunResult.Stopped,
+		_ => throw new InvalidOperationException($"Unknown BGG run result '{result}'.")
+	};
+
+	private static TPayload ReadPayload<TPayload>(string payload) =>
+		JsonSerializer.Deserialize<TPayload>(payload, _payloadOptions)
+			?? throw new InvalidOperationException("A BGG run has an empty payload.");
+
+	private static DateTimeOffset ToUtc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
+
+	private static BggRunErrorRecord MapToError(BggRunRow row)
+	{
+		if (row.JobType == RunBggSyncCommandHandler.JobType)
+		{
+			var sync = ReadPayload<BggSyncRunPayload>(row.Payload);
+			return new BggRunErrorRecord(
+				BggRunJob.MembershipSync,
+				ParseTrigger(sync.Trigger),
+				ParseResult(row.Result),
+				ParseFailure(sync.Failure),
+				sync.FailedBggIds,
+				ToUtc(row.EndedAt));
+		}
+
+		var refresh = ReadPayload<BggRefreshRunPayload>(row.Payload);
+		return new BggRunErrorRecord(
+			BggRunJob.Refresh,
+			null,
+			ParseResult(row.Result),
+			ParseFailure(refresh.Failure),
+			refresh.FailedBggIds,
+			ToUtc(row.EndedAt));
+	}
+
+	private static BggRefreshRunRecord MapToRefreshModel(BggSyncRunRow row)
+	{
+		var payload = ReadPayload<BggRefreshRunPayload>(row.Payload);
+		return new BggRefreshRunRecord(
+			RunBggRefreshCommandHandler.JobType,
+			RunBggRefreshCommandHandler.Account,
+			payload.Refreshed,
+			payload.Changed,
+			payload.FailedBggIds,
+			ParseResult(row.Result),
+			row.Error,
+			ToUtc(row.StartedAt),
+			ToUtc(row.EndedAt),
+			ParseFailure(payload.Failure));
+	}
+
+	private static BggSyncRunRecord MapToModel(BggSyncRunRow row)
+	{
+		var payload = ReadPayload<BggSyncRunPayload>(row.Payload);
+		return new BggSyncRunRecord(
+			RunBggSyncCommandHandler.JobType,
+			RunBggSyncCommandHandler.Account,
+			ParseTrigger(payload.Trigger),
+			payload.Added,
+			payload.Removed,
+			payload.FailedBggIds,
+			ParseResult(row.Result),
+			row.Error,
+			ToUtc(row.StartedAt),
+			ToUtc(row.EndedAt),
+			ParseFailure(payload.Failure));
+	}
 
 	private static BggWriteRequest MapToModel(BggWriteRequestRow row) =>
 		new(

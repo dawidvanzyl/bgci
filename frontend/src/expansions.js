@@ -3,6 +3,8 @@ import { fetchBggExpansions, saveExpansion, saveExpansionFromBgg, deleteGame, se
 import { esc, setButtonLoading, clearButtonLoading, showInlineError, showInlineWarning } from './helpers.js';
 import { BggAddRefusedError, refusedAddMessage, addErrorMessage } from './bggRefusal.js';
 import { bggBadgeHtml } from './bggStatus.js';
+import { ratingCountText } from './ratingCount.js';
+import { renderExpansionHistory } from './historyView.js';
 
 export async function renderExpansionsTab(game, { onRefresh } = {}) {
 	const container = document.getElementById('expansions-tab-content');
@@ -228,8 +230,9 @@ export async function renderExpansionsTab(game, { onRefresh } = {}) {
 		const list = document.createElement('ul');
 		list.className = 'exp-owned-list';
 		owned.forEach((exp) => {
+			const ratingTitle = exp.bggRatingCount == null ? '' : ` title="${esc(ratingCountText(exp.bggRatingCount))}"`;
 			const ratingBadge = exp.bggRating
-				? `<span class="badge badge-rating">&#9733; ${Number(exp.bggRating).toFixed(1)}</span>`
+				? `<span class="badge badge-rating"${ratingTitle}>&#9733; ${Number(exp.bggRating).toFixed(1)}</span>`
 				: '';
 
 			const detailContent = (() => {
@@ -238,10 +241,13 @@ export async function renderExpansionsTab(game, { onRefresh } = {}) {
 						? `<a class="btn btn-secondary btn-sm exp-bgg-link" href="https://boardgamegeek.com/boardgame/${exp.bggId}" target="_blank" rel="noopener">&#128279; View on BGG</a>`
 						: '';
 
+				const historySlotHtml = exp.isBggSourced ? '<div class="hist-exp-slot"></div>' : '';
+
 				const rightContent =
-					exp.description || bggLinkHtml
+					exp.description || bggLinkHtml || historySlotHtml
 						? `<div class="exp-detail-right">
 							${exp.description ? `<textarea class="exp-detail-desc" readonly rows="4">${esc(exp.description)}</textarea>` : ''}
+							${historySlotHtml}
 							${bggLinkHtml}
 						</div>`
 						: '';
@@ -281,10 +287,14 @@ export async function renderExpansionsTab(game, { onRefresh } = {}) {
 				</div>
 			`;
 
+			const historySlot = li.querySelector('.hist-exp-slot');
+
 			// Toggle accordion
 			li.addEventListener('click', (e) => {
 				if (e.target.closest('.exp-remove-btn')) return;
 				if (e.target.closest('.bgg-badge')) return;
+				// The path of the event, because Try again has left the slot by the time the click arrives here
+				if (e.composedPath().includes(historySlot)) return;
 				const isOpen = li.classList.contains('is-expanded');
 				// Close all open items first
 				list.querySelectorAll('.exp-owned-item.is-expanded').forEach((other) => {
@@ -295,6 +305,9 @@ export async function renderExpansionsTab(game, { onRefresh } = {}) {
 				if (!isOpen) {
 					li.classList.add('is-expanded');
 					li.querySelector('.exp-owned-detail').classList.remove('hidden');
+					if (historySlot && !historySlot.hasChildNodes()) {
+						renderExpansionHistory(historySlot, exp);
+					}
 				}
 			});
 

@@ -47,12 +47,52 @@ const initialState = () => ({
 	attempts: [],
 	activeWrites: 0,
 	maxConcurrentWrites: 0,
+	collectionReads: [],
+	gameMetrics: new Map(),
+	omittedFromThing: new Set(),
+	collectionReadError: false,
 });
 
 let state = initialState();
 
 // Sessions outlive reset(), as they would on BGG. Only the expire control ends them.
 const sessions = new Map();
+
+// The most ids that one thing call may ask for, as on BGG.
+const maxThingIds = 20;
+
+// The values of a data-set entry that the metrics control may replace.
+const metricKeys = [
+	'rating',
+	'ratingCount',
+	'rank',
+	'weight',
+	'bestPlayerCountMin',
+	'bestPlayerCountMax',
+	'playTime',
+	'minPlayTime',
+	'maxPlayTime',
+	'minAge',
+	'description',
+	'categories',
+	'mechanics',
+];
+
+const itemType = (game) => (game.expansionOf ? 'boardgameexpansion' : 'boardgame');
+
+const handleThing = (url, res) => {
+	const ids = (url.searchParams.get('id') ?? '').split(',').filter(Boolean);
+	if (ids.length > maxThingIds) {
+		return send(res, 400, `Cannot load more than ${maxThingIds} items`, 'text/plain');
+	}
+	// Without a type, BGG answers every item. With one, it leaves out the items of other types.
+	const types = url.searchParams.get('type')?.split(',');
+	const found = ids
+		.map((id) => games.find((g) => String(g.id) === id))
+		.filter((g) => g && !state.omittedFromThing.has(g.id) && (!types || types.includes(itemType(g))))
+		.map((g) => ({ ...g, ...state.gameMetrics.get(g.id), type: itemType(g) }));
+	return send(res, 200, found.length > 0 ? thingXml(found, PUBLIC_BASE_URL) : emptyItemsXml, 'application/xml');
+};
 
 const placeholderSvg = (label) =>
 	`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#22263a"/>` +
@@ -89,8 +129,7 @@ const handleXmlApi = (url, res) => {
 	}
 
 	if (endpoint === 'thing') {
-		const game = games.find((g) => String(g.id) === url.searchParams.get('id'));
-		return send(res, 200, game ? thingXml(game, PUBLIC_BASE_URL) : emptyItemsXml, xml);
+		return handleThing(url, res);
 	}
 
 	if (endpoint === 'collection') {
@@ -106,6 +145,11 @@ const handleXmlApi = (url, res) => {
 			return send(res, 200, collectionXml(found), xml);
 		}
 		const wantsExpansions = url.searchParams.get('subtype') === 'boardgameexpansion';
+		state.collectionReads.push({ subtype: wantsExpansions ? 'boardgameexpansion' : 'boardgame', at: Date.now() });
+		// A 200 that is not XML. A 5xx, a 429 or no answer would read as an unavailable BGG, not as a bad answer.
+		if (state.collectionReadError) {
+			return send(res, 200, 'Mock BGG answered the collection read with an error', 'text/plain');
+		}
 		const items = state.collection.filter((i) => Boolean(i.expansion) === wantsExpansions);
 		return send(res, 200, collectionXml(items), xml);
 	}
@@ -292,6 +336,11 @@ const handleControl = async (req, url, res) => {
 		return send(res, 200, {});
 	}
 
+	if (url.pathname === '/__control/collection-read-error') {
+		state.collectionReadError = Boolean((await readJson(req)).enabled);
+		return send(res, 200, {});
+	}
+
 	if (url.pathname === '/__control/collection') {
 		state.collection = (await readJson(req)).items ?? [];
 		return send(res, 200, {});
@@ -338,6 +387,25 @@ const handleControl = async (req, url, res) => {
 		return send(res, 200, {});
 	}
 
+	if (url.pathname === '/__control/game-metrics') {
+		const { bggId, metrics } = await readJson(req);
+		const unknown = Object.keys(metrics ?? {}).filter((key) => !metricKeys.includes(key));
+		if (!games.some((g) => g.id === bggId) || !metrics || unknown.length > 0) {
+			return send(res, 400, { error: `Unknown game ${bggId} or metric: ${unknown.join(', ')}` });
+		}
+		state.gameMetrics.set(bggId, { ...state.gameMetrics.get(bggId), ...metrics });
+		return send(res, 200, {});
+	}
+
+	if (url.pathname === '/__control/omit-from-thing') {
+		const { bggId } = await readJson(req);
+		if (!games.some((g) => g.id === bggId)) {
+			return send(res, 400, { error: `Unknown game ${bggId}` });
+		}
+		state.omittedFromThing.add(bggId);
+		return send(res, 200, {});
+	}
+
 	if (url.pathname === '/__control/calls') {
 		return send(res, 200, {
 			attempts: state.attempts,
@@ -346,6 +414,7 @@ const handleControl = async (req, url, res) => {
 			acceptedLogins: state.acceptedLogins,
 			rejectedLogins: state.rejectedLogins,
 			rejectedWrites: state.rejectedWrites,
+			collectionReads: state.collectionReads,
 		});
 	}
 

@@ -1,7 +1,7 @@
-using BggIntegration.Application.Services;
-using BggIntegration.Domain.Models;
+using BggIntegration.Application.Commands;
+using BggIntegration.Application.Queries;
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 
 namespace Api.Controllers;
 
@@ -9,22 +9,32 @@ namespace Api.Controllers;
 [Route("api/[controller]")]
 public class SyncController : ControllerBase
 {
-	private readonly BggSyncService _syncService;
-	private readonly BggSettings _bggSettings;
+	private readonly IMediator _mediator;
 
-	public SyncController(BggSyncService syncService, IOptions<BggSettings> bggSettings)
+	public SyncController(IMediator mediator)
 	{
-		_syncService = syncService;
-		_bggSettings = bggSettings.Value;
+		_mediator = mediator;
 	}
 
 	[HttpPost("bgg")]
 	public async Task<IActionResult> SyncBgg(CancellationToken cancellationToken)
 	{
-		if (string.IsNullOrWhiteSpace(_bggSettings.Username))
-			return BadRequest("BGG username is not configured.");
+		var result = await _mediator.Send(new RequestBggSyncCommand(), cancellationToken);
+		return result == RequestBggSyncResult.NotConfigured
+			? BadRequest("BGG username is not configured.")
+			: Accepted();
+	}
 
-		await _syncService.SyncAsync(_bggSettings.Username, cancellationToken);
-		return NoContent();
+	[HttpGet("status")]
+	public async Task<IActionResult> GetSyncStatus(CancellationToken cancellationToken)
+	{
+		return Ok(await _mediator.Send(new GetSyncStatusQuery(), cancellationToken));
+	}
+
+	[HttpGet("bgg/status")]
+	public async Task<IActionResult> GetBggSyncStatus(CancellationToken cancellationToken)
+	{
+		var status = await _mediator.Send(new GetBggSyncStatusQuery(), cancellationToken);
+		return status is null ? NoContent() : Ok(status);
 	}
 }

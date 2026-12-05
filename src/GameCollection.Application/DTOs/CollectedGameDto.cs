@@ -28,5 +28,7 @@ public record CollectedGameDto(
 	bool IsBggSourced,
 	Guid? ParentGameId,
 	int ExpansionCount,
-	string? BggStatus
+	string? BggStatus,
+	int? BggRatingCount,
+	DateTime? LastChangedAt
 );

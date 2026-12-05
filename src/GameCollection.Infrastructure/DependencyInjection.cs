@@ -18,6 +18,9 @@ public static class DependencyInjection
 		services.AddScoped<ICollectedGameRepository>(
 			_ => new PostgresCollectedGameRepository(connectionString));
 
+		services.AddScoped<IMetricSnapshotRepository>(
+			_ => new PostgresMetricSnapshotRepository(connectionString));
+
 		services.AddSingleton(new DatabaseMigrationRunner(connectionString, MigrationScripts.LoadEmbedded(typeof(DependencyInjection).Assembly, "GameCollection.Infrastructure.Postgres.Scripts.")));
 
 		return services;

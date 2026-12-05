@@ -38,18 +38,6 @@ export function showInlineWarning(anchorEl, message, { spaced = false } = {}) {
 	setTimeout(() => el.remove(), 5000);
 }
 
-export function showSyncError(message) {
-	const syncBtn = document.getElementById('btn-sync-bgg');
-	const existing = syncBtn.parentElement.querySelector('.sync-error');
-	if (existing) existing.remove();
-	const el = document.createElement('span');
-	el.className = 'sync-error';
-	el.textContent = message;
-	el.style.cssText = 'color:var(--danger);font-size:13px;';
-	syncBtn.parentElement.insertBefore(el, syncBtn);
-	setTimeout(() => el.remove(), 5000);
-}
-
 // ── Value helpers ──────────────────────────────────────────
 export function esc(str) {
 	return String(str ?? '')

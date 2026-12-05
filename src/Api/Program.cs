@@ -25,7 +25,7 @@ builder.Services.AddMediatR(cfg =>
 	cfg.RegisterServicesFromAssembly(typeof(SearchBggQueryHandler).Assembly);
 });
 
-// Infrastructure (background services registered inside AddBggIntegrationInfrastructure)
+// Infrastructure (the BGG availability probe is registered inside AddBggIntegrationInfrastructure)
 builder.Services.AddGameCollectionInfrastructure(builder.Configuration);
 builder.Services.AddBggIntegrationInfrastructure(builder.Configuration);
 builder.Services.AddJobsInfrastructure(builder.Configuration, installHangfireSchema: false);

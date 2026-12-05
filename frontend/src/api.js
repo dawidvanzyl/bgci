@@ -63,6 +63,25 @@ export async function syncBgg() {
 	if (!res.ok) throw new Error(await res.text());
 }
 
+export async function fetchSyncStatus() {
+	const res = await fetch(`${API}/sync/bgg/status`);
+	if (res.status === 204) return null;
+	if (!res.ok) throw new Error(await res.text());
+	return res.json();
+}
+
+export async function fetchJobsStatus() {
+	const res = await fetch(`${API}/sync/status`);
+	if (!res.ok) throw new Error(await res.text());
+	return res.json();
+}
+
+export async function fetchGameHistory(id) {
+	const res = await fetch(`${API}/games/${id}/history`);
+	if (!res.ok) throw new Error(await res.text());
+	return res.json();
+}
+
 export async function searchBgg(q) {
 	const res = await fetch(`${API}/bgg/search?query=${encodeURIComponent(q)}`);
 	return res.json();

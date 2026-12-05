@@ -2,6 +2,7 @@ import { allGames, currentViewMode, bggReachable } from './state.js';
 import { esc } from './helpers.js';
 import { sortGames } from './sort.js';
 import { bggBadgeHtml } from './bggStatus.js';
+import { formatRatingCount, ratingCountText } from './ratingCount.js';
 
 // ── DOM refs ───────────────────────────────────────────────
 const gameGrid = document.getElementById('game-grid');
@@ -45,6 +46,17 @@ function playTimeBadge(minPlayTime, maxPlayTime, playTimeMinutes) {
 	const mins = maxPlayTime || minPlayTime || playTimeMinutes;
 	if (!mins) return '';
 	return `<span class="badge">&#9201; ${mins} min</span>`;
+}
+
+function ratingBadgeHtml(game, viewMode) {
+	if (!game.bggRating) return '';
+	const rating = Number(game.bggRating).toFixed(1);
+	const hasCount = game.bggRatingCount != null;
+	const title = hasCount ? ` title="${esc(ratingCountText(game.bggRatingCount))}"` : '';
+	if (viewMode === 'small') return `<span class="badge badge-rating badge-compact"${title}>${rating}</span>`;
+	const showsCount = hasCount && (viewMode === 'list' || viewMode === 'details');
+	const count = showsCount ? ` &middot; ${esc(formatRatingCount(game.bggRatingCount))}` : '';
+	return `<span class="badge badge-rating"${title}>&#9733; ${rating}${count}</span>`;
 }
 
 // Muted second line showing first subdomain · first publisher (+N)
@@ -102,9 +114,7 @@ export function buildCard(game, { onEdit, onDelete, onInfo } = {}) {
 	const card = document.createElement('div');
 	card.dataset.id = game.id;
 
-	const ratingBadge = game.bggRating
-		? `<span class="badge badge-rating">&#9733; ${Number(game.bggRating).toFixed(1)}</span>`
-		: '';
+	const ratingBadge = ratingBadgeHtml(game, currentViewMode);
 
 	const playersBadge = game.minPlayers
 		? `<span class="badge badge-players">&#128100; ${game.minPlayers === game.maxPlayers ? game.minPlayers : `${game.minPlayers}\u2013${game.maxPlayers}`}</span>`
@@ -268,9 +278,6 @@ export function buildCard(game, { onEdit, onDelete, onInfo } = {}) {
 			: `<button class="btn btn-secondary btn-edit btn-icon-only" title="Edit">&#9998;</button>`;
 		const deleteBtnSmall = `<button class="btn btn-danger btn-delete btn-icon-only" title="Remove">&#10005;</button>`;
 
-		const ratingBadgeSmall = game.bggRating
-			? `<span class="badge badge-rating badge-compact">${Number(game.bggRating).toFixed(1)}</span>`
-			: '';
 		const playersBadgeSmall = game.minPlayers
 			? `<span class="badge badge-players badge-compact">${game.minPlayers === game.maxPlayers ? game.minPlayers : `${game.minPlayers}\u2013${game.maxPlayers}`}</span>`
 			: '';
@@ -282,7 +289,7 @@ export function buildCard(game, { onEdit, onDelete, onInfo } = {}) {
 			</div>
 			<div class="game-card-body">
 				<div class="game-card-title">${esc(game.name)}</div>
-				<div class="game-card-meta">${bggBadge}${ratingBadgeSmall}${playersBadgeSmall}</div>
+				<div class="game-card-meta">${bggBadge}${ratingBadge}${playersBadgeSmall}</div>
 			</div>
 			<div class="game-card-actions">
 				${infoOrEditSmall}

@@ -19,12 +19,18 @@ public sealed partial class BggTestCollectionReader : IBggTestCollectionReader
 	private readonly IHttpClientFactory _httpClientFactory;
 	private readonly IBggAccountClients _accounts;
 	private readonly TimeProvider _timeProvider;
+	private readonly IBggCallLock _bggCalls;
 
-	public BggTestCollectionReader(IHttpClientFactory httpClientFactory, IBggAccountClients accounts, TimeProvider timeProvider)
+	public BggTestCollectionReader(
+		IHttpClientFactory httpClientFactory,
+		IBggAccountClients accounts,
+		TimeProvider timeProvider,
+		IBggCallLock bggCalls)
 	{
 		_httpClientFactory = httpClientFactory;
 		_accounts = accounts;
 		_timeProvider = timeProvider;
+		_bggCalls = bggCalls;
 	}
 
 	[GeneratedRegex("just a moment|security verification|cf-chl", RegexOptions.IgnoreCase)]
@@ -114,6 +120,8 @@ public sealed partial class BggTestCollectionReader : IBggTestCollectionReader
 		using var request = new HttpRequestMessage(HttpMethod.Get, url);
 		request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearerToken.Trim());
 
+		// Held for one read only: the live test waits for its writes on the bgg queue, which a sync waiting for this lock would block
+		using var call = await _bggCalls.EnterAsync(cancellationToken);
 		try
 		{
 			using var http = _httpClientFactory.CreateClient(BggAccountClients.BggWriteClientName);
