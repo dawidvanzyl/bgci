@@ -119,6 +119,9 @@ The jobs service logs in with `Bgg__Username` and `Bgg__Password`. Tests never c
     `ratingCount`, `rank`, `weight`, `bestPlayerCountMin`, `bestPlayerCountMax`, `playTime`, `minPlayTime`, `maxPlayTime`,
     `minAge`, `description`, `categories` and `mechanics`. `reset()` restores the data-set values.
   - `omitFromThing(bggId)` leaves the id out of every later `thing` answer. `reset()` clears it.
+  - `setCollectionReadError(true)` makes every full collection read answer HTTP 200 with a plain text body that is not XML,
+    so a membership sync fails and does not stop. `report().collectionReads` still lists the read. The item lookup does not
+    change. `reset()` turns it off.
 - It also holds, fails and records writes. A write is an add or a remove. Logins and the collection item lookup are not writes.
   - `holdWrites('all')` makes every write with a valid session wait until `releaseWrites()`. `holdWrites('next')` holds only the next one.
     `releaseWrites()` answers every held write as it would have been answered without the hold, and turns the hold off.
