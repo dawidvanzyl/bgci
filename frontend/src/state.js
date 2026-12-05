@@ -24,7 +24,6 @@ export let expansionSearchTimer = null;
 export let bggReachable = false; // reflects latest /api/config; false until first probe completes
 export let bggConfigured = false; // reflects latest /api/config; false until first config load
 export let bggSearchEnabled = false; // BGG search is configured and reachable
-export let bggCollectionEnabled = false; // BGG collection sync is enabled
 export let bggPollInterval = null; // polling handle while BGG is unavailable
 export let currentViewMode = 'large';
 export let sortCriteria = [...DEFAULT_SORT];
@@ -55,9 +54,6 @@ export function setBggConfigured(val) {
 }
 export function setBggSearchEnabled(val) {
 	bggSearchEnabled = val;
-}
-export function setBggCollectionEnabled(val) {
-	bggCollectionEnabled = val;
 }
 export function setBggPollInterval(val) {
 	bggPollInterval = val;

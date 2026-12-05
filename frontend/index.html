@@ -20,6 +20,10 @@
         <button class="view-toggle-btn" data-view="details" title="Details" aria-label="Details">&#8801;</button>
       </div>
       <div class="header-actions">
+        <div class="sync-status-wrap">
+          <button id="sync-status-line" class="sync-status-line" type="button" aria-haspopup="dialog" aria-expanded="false" hidden></button>
+          <div id="sync-panel" class="dropdown sync-panel" role="dialog" aria-label="BGG sync status" hidden></div>
+        </div>
         <button id="btn-sync-bgg" class="btn btn-secondary" style="display:none">&#8635; Sync BGG</button>
         <button id="btn-add-manual" class="btn btn-primary">+ Add Manually</button>
       </div>
