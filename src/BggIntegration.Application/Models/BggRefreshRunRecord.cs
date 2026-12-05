@@ -9,4 +9,5 @@ public sealed record BggRefreshRunRecord(
 	BggSyncRunResult Result,
 	string? Error,
 	DateTimeOffset StartedAt,
-	DateTimeOffset EndedAt);
+	DateTimeOffset EndedAt,
+	BggRunFailure? Failure = null);

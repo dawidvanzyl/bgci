@@ -13,7 +13,8 @@ public static class BggRefreshRunRecordFactory
 		int changed = 0,
 		IReadOnlyList<int>? failedBggIds = null,
 		BggSyncRunResult result = BggSyncRunResult.Succeeded,
-		string? error = null)
+		string? error = null,
+		BggRunFailure? failure = null)
 	{
 		var startedAt = new DateTimeOffset(2026, 12, 3, 4, 30, 0, TimeSpan.Zero);
 		return new BggRefreshRunRecord(
@@ -25,6 +26,7 @@ public static class BggRefreshRunRecordFactory
 			result,
 			error,
 			startedAt,
-			startedAt.AddSeconds(5));
+			startedAt.AddSeconds(5),
+			failure);
 	}
 }

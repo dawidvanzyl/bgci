@@ -12,11 +12,12 @@ public static class CollectedGameDtoFactory
 		string? bggStatus = BggStatusNames.Sent,
 		Guid? parentGameId = null,
 		int? ratingCount = null,
-		DateTime? lastChangedAt = null)
+		DateTime? lastChangedAt = null,
+		string name = "Catan")
 	{
 		return new CollectedGameDto(
 			Id: Guid.NewGuid(),
-			Name: "Catan",
+			Name: name,
 			Year: 1995,
 			Description: null,
 			MinPlayers: 3,

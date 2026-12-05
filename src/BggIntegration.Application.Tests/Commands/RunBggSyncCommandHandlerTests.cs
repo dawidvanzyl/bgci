@@ -1,6 +1,8 @@
 using BggIntegration.Application.Commands;
 using BggIntegration.Application.Exceptions;
 using BggIntegration.Application.Models;
+using BggIntegration.Domain.Interfaces;
+using BggIntegration.Domain.Models;
 using BggIntegration.Testing;
 using BggIntegration.Testing.Factories;
 using GameCollection.Application.Commands;
@@ -9,6 +11,7 @@ using GameCollection.Application.Queries;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Shouldly;
+using System.Linq.Expressions;
 using Xunit;
 
 namespace BggIntegration.Application.Tests.Commands;
@@ -312,6 +315,68 @@ public sealed class RunBggSyncCommandHandlerTests : IClassFixture<BggIntegration
 		var run = _runs.ShouldHaveSingleItem();
 		run.Result.ShouldBe(BggSyncRunResult.Failed);
 		run.Error.ShouldBe("No BGG username is configured.");
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[Trait("AC", "145UC1")]
+	public async Task Handle_CollectionReadThatCannotBeUsed_RecordsACollectionReadFailure(bool expansions)
+	{
+		var error = new InvalidOperationException("Data at the root level is invalid.");
+		Expression<Func<IBggClient, Task<IReadOnlyList<BggCollectionItem>>>> read = expansions
+			? c => c.GetExpansionCollectionAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())
+			: c => c.GetCollectionAsync(It.IsAny<string>(), It.IsAny<CancellationToken>());
+		_context.Clients.BggClientMock.Setup(read).ThrowsAsync(error);
+
+		var thrown = await Should.ThrowAsync<InvalidOperationException>(RunAsync);
+
+		thrown.ShouldBeSameAs(error);
+		var run = _runs.ShouldHaveSingleItem();
+		run.Result.ShouldBe(BggSyncRunResult.Failed);
+		run.Failure.ShouldBe(BggRunFailure.CollectionRead);
+		run.Error.ShouldBe(error.Message);
+	}
+
+	[Fact]
+	[Trait("AC", "145UC1")]
+	public async Task Handle_FailureAfterTheCollectionReads_RecordsNoFailureKind()
+	{
+		_context.Clients.HasCollection(BggCollectionItemFactory.Create(bggId: 201), BggCollectionItemFactory.Create(bggId: 201));
+
+		await Should.ThrowAsync<ArgumentException>(RunAsync);
+
+		var run = _runs.ShouldHaveSingleItem();
+		run.Result.ShouldBe(BggSyncRunResult.Failed);
+		run.Failure.ShouldBeNull();
+	}
+
+	[Fact]
+	[Trait("AC", "145UC1")]
+	public async Task Handle_BggUnavailable_RecordsThatBggWasUnavailable()
+	{
+		_context.Clients.BggClientMock
+			.Setup(c => c.GetCollectionAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(Unavailable("No answer from BGG."));
+
+		await Should.ThrowAsync<BggUnavailableException>(RunAsync);
+
+		_runs.ShouldHaveSingleItem().Failure.ShouldBe(BggRunFailure.BggUnavailable);
+	}
+
+	[Fact]
+	[Trait("AC", "145UC1")]
+	public async Task Handle_CancelledRun_RecordsThatTheJobsServiceStopped()
+	{
+		using var cancellation = new CancellationTokenSource();
+		_context.Clients.BggClientMock
+			.Setup(c => c.GetCollectionAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+			.Callback(cancellation.Cancel)
+			.ThrowsAsync(new OperationCanceledException());
+
+		await Should.ThrowAsync<OperationCanceledException>(() => RunAsync(BggSyncTrigger.Manual, cancellation.Token));
+
+		_runs.ShouldHaveSingleItem().Failure.ShouldBe(BggRunFailure.JobsServiceStopped);
 	}
 
 	private Task RunAsync() => RunAsync(BggSyncTrigger.Manual, TestContext.Current.CancellationToken);

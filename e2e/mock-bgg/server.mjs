@@ -50,6 +50,7 @@ const initialState = () => ({
 	collectionReads: [],
 	gameMetrics: new Map(),
 	omittedFromThing: new Set(),
+	collectionReadError: false,
 });
 
 let state = initialState();
@@ -145,6 +146,10 @@ const handleXmlApi = (url, res) => {
 		}
 		const wantsExpansions = url.searchParams.get('subtype') === 'boardgameexpansion';
 		state.collectionReads.push({ subtype: wantsExpansions ? 'boardgameexpansion' : 'boardgame', at: Date.now() });
+		// A 200 that is not XML. A 5xx, a 429 or no answer would read as an unavailable BGG, not as a bad answer.
+		if (state.collectionReadError) {
+			return send(res, 200, 'Mock BGG answered the collection read with an error', 'text/plain');
+		}
 		const items = state.collection.filter((i) => Boolean(i.expansion) === wantsExpansions);
 		return send(res, 200, collectionXml(items), xml);
 	}
@@ -328,6 +333,11 @@ const handleControl = async (req, url, res) => {
 		for (const session of sessions.values()) {
 			session.valid = false;
 		}
+		return send(res, 200, {});
+	}
+
+	if (url.pathname === '/__control/collection-read-error') {
+		state.collectionReadError = Boolean((await readJson(req)).enabled);
 		return send(res, 200, {});
 	}
 

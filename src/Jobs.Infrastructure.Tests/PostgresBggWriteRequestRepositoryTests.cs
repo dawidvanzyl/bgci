@@ -1,3 +1,4 @@
+using BggIntegration.Application.Abstractions;
 using BggIntegration.Application.Models;
 using BggIntegration.Testing.Factories;
 using GameCollection.Testing.Postgres;
@@ -94,6 +95,116 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 		payload.RootElement.GetProperty("changed").GetInt32().ShouldBe(2);
 		payload.RootElement.GetProperty("failed").GetInt32().ShouldBe(2);
 		payload.RootElement.GetProperty("failedBggIds").EnumerateArray().Select(id => id.GetInt32()).ShouldBe([13, 3179]);
+	}
+
+	[Fact]
+	[Trait("AC", "145UC2")]
+	public async Task GetLatestAsync_SeveralRows_ReturnsTheNewestRefreshRun()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		IBggRefreshRunLog log = database.Repository;
+		await log.RecordAsync(BggRefreshRunRecordFactory.Create(changed: 9), cancellationToken);
+		var newest = BggRefreshRunRecordFactory.Create(
+			refreshed: 4, changed: 2, failedBggIds: [13, 3179], result: BggSyncRunResult.Failed, error: "raw", failure: BggRunFailure.Save);
+		await log.RecordAsync(newest, cancellationToken);
+		await database.Repository.RecordAsync(SyncRun(BggSyncRunResult.Succeeded, null), cancellationToken);
+
+		var latest = await log.GetLatestAsync(cancellationToken);
+
+		latest.ShouldNotBeNull();
+		latest.FailedBggIds.ShouldBe(newest.FailedBggIds);
+		(latest with { FailedBggIds = newest.FailedBggIds }).ShouldBe(newest);
+	}
+
+	[Fact]
+	[Trait("AC", "145UC2")]
+	public async Task GetLatestAsync_NoRefreshRun_ReturnsNull()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		IBggRefreshRunLog log = database.Repository;
+
+		(await log.GetLatestAsync(TestContext.Current.CancellationToken)).ShouldBeNull();
+	}
+
+	[Theory]
+	[InlineData(null)]
+	[InlineData(BggRunFailure.BggUnavailable)]
+	[InlineData(BggRunFailure.JobsServiceStopped)]
+	[InlineData(BggRunFailure.CollectionRead)]
+	[InlineData(BggRunFailure.Save)]
+	[Trait("AC", "145UC4")]
+	public async Task RecordAsync_SyncRunWithAFailureKind_ReadsTheSameKindBack(BggRunFailure? failure)
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		await database.Repository.RecordAsync(SyncRun(BggSyncRunResult.Failed, "raw") with { Failure = failure }, cancellationToken);
+
+		var latest = await database.Repository.GetLatestAsync(cancellationToken);
+		var errors = await database.Repository.GetErrorsAsync(cancellationToken);
+
+		latest.ShouldNotBeNull().Failure.ShouldBe(failure);
+		errors.ShouldHaveSingleItem().Failure.ShouldBe(failure);
+	}
+
+	[Fact]
+	[Trait("AC", "145UC4")]
+	public async Task GetLatestAsync_PayloadWithoutAFailureKind_ReadsNone()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		await database.ExecuteAsync(
+			"""
+			insert into bgg_job_log (job_type, account, payload, result, attempts, started_at, ended_at)
+			values ('BGG sync', 'owner', '{"trigger":"manual","added":0,"removed":0,"failedBggIds":[]}', 'stopped', 1, now(), now())
+			""");
+
+		var latest = await database.Repository.GetLatestAsync(TestContext.Current.CancellationToken);
+
+		latest.ShouldNotBeNull().Failure.ShouldBeNull();
+	}
+
+	[Fact]
+	[Trait("AC", "145UC4")]
+	public async Task GetErrorsAsync_MixedRows_ReturnsOnlyTheRunsThatDidNotGoWellNewestFirst()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		IBggRefreshRunLog refreshLog = database.Repository;
+		BggSyncRunRecord Sync(int minute, BggSyncRunResult result, BggSyncTrigger trigger) =>
+			SyncRun(result, null) with { Trigger = trigger, EndedAt = _createdAt.AddMinutes(minute) };
+		BggRefreshRunRecord Refresh(int minute, BggSyncRunResult result, params int[] failedBggIds) =>
+			BggRefreshRunRecordFactory.Create(failedBggIds: failedBggIds, result: result) with { EndedAt = _createdAt.AddMinutes(minute) };
+
+		await refreshLog.RecordAsync(Refresh(6, BggSyncRunResult.Succeeded, 230802), cancellationToken);
+		await database.Repository.RecordAsync(Sync(1, BggSyncRunResult.Failed, BggSyncTrigger.Manual), cancellationToken);
+		await database.Repository.RecordAsync(Sync(2, BggSyncRunResult.Succeeded, BggSyncTrigger.Scheduled), cancellationToken);
+		await database.Repository.RecordAsync(Sync(3, BggSyncRunResult.Stopped, BggSyncTrigger.Scheduled), cancellationToken);
+		await refreshLog.RecordAsync(Refresh(4, BggSyncRunResult.Succeeded), cancellationToken);
+		await refreshLog.RecordAsync(Refresh(5, BggSyncRunResult.Stopped), cancellationToken);
+		await refreshLog.RecordAsync(Refresh(0, BggSyncRunResult.Failed), cancellationToken);
+		await database.Repository.RecordAsync(
+			Sync(7, BggSyncRunResult.Failed, BggSyncTrigger.Manual) with { JobType = "BGG live test" },
+			cancellationToken);
+		await CompleteAsync(database, await CreatedRequestAsync(database), BggWriteRequestStatus.Failed);
+
+		var errors = await database.Repository.GetErrorsAsync(cancellationToken);
+
+		errors.Select(e => (e.Job, e.Trigger, e.Result, (int)(e.EndedAt - _createdAt).TotalMinutes)).ShouldBe(
+		[
+			(BggRunJob.Refresh, null, BggSyncRunResult.Succeeded, 6),
+			(BggRunJob.Refresh, null, BggSyncRunResult.Stopped, 5),
+			(BggRunJob.MembershipSync, BggSyncTrigger.Scheduled, BggSyncRunResult.Stopped, 3),
+			(BggRunJob.MembershipSync, BggSyncTrigger.Manual, BggSyncRunResult.Failed, 1),
+			(BggRunJob.Refresh, null, BggSyncRunResult.Failed, 0)
+		]);
+		errors[0].FailedBggIds.ShouldBe([230802]);
+	}
+
+	private static async Task<Guid> CreatedRequestAsync(JobsTestDatabase database)
+	{
+		var id = Guid.NewGuid();
+		await CreateAsync(database, id);
+		return id;
 	}
 
 	private static BggSyncRunRecord SyncRun(BggSyncRunResult result, string? error) =>

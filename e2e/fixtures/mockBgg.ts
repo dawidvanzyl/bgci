@@ -181,6 +181,14 @@ export class MockBgg {
 		await this.post('/__control/collection-lookup', { enabled });
 	}
 
+	/**
+	 * While enabled, every full collection read answers HTTP 200 with a body that is not XML, so BGG is up but its
+	 * answer cannot be read. The collection item lookup still works. `reset()` disables it.
+	 */
+	async setCollectionReadError(enabled: boolean): Promise<void> {
+		await this.post('/__control/collection-read-error', { enabled });
+	}
+
 	async setCollection(items: MockCollectionItem[]): Promise<void> {
 		await this.post('/__control/collection', { items });
 	}
