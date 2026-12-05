@@ -51,11 +51,13 @@ public class RunBggRefreshCommandHandler : IRequestHandler<RunBggRefreshCommand>
 		}
 		catch (BggUnavailableException ex)
 		{
+			run.Failure = BggRunFailure.BggUnavailable;
 			await RecordAsync(run, BggSyncRunResult.Stopped, $"BGG was unavailable: {ex.Message}");
 			throw;
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{
+			run.Failure = BggRunFailure.JobsServiceStopped;
 			await RecordAsync(run, BggSyncRunResult.Stopped, "The jobs service stopped during the run.");
 			throw;
 		}
@@ -117,14 +119,30 @@ public class RunBggRefreshCommandHandler : IRequestHandler<RunBggRefreshCommand>
 			return;
 		}
 
-		var result = await _mediator.Send(
-			new RefreshGamesFromBggCommand(refreshes, _timeProvider.GetUtcNow().UtcDateTime),
-			cancellationToken);
+		var result = await SaveAsync(refreshes, run, cancellationToken);
 		run.Refreshed += result.Refreshed;
 		run.Changed += result.Changed;
 		foreach (var gameId in result.FailedGameIds)
 		{
 			run.AddFailed(batch.First(c => c.GameId == gameId).BggId);
+		}
+	}
+
+	private async Task<RefreshGamesFromBggResult> SaveAsync(
+		IReadOnlyList<BggGameRefresh> refreshes,
+		RefreshRun run,
+		CancellationToken cancellationToken)
+	{
+		try
+		{
+			return await _mediator.Send(
+				new RefreshGamesFromBggCommand(refreshes, _timeProvider.GetUtcNow().UtcDateTime),
+				cancellationToken);
+		}
+		catch (Exception ex) when (ex is not BggUnavailableException and not OperationCanceledException)
+		{
+			run.Failure = BggRunFailure.Save;
+			throw;
 		}
 	}
 
@@ -156,7 +174,8 @@ public class RunBggRefreshCommandHandler : IRequestHandler<RunBggRefreshCommand>
 			result,
 			error,
 			run.StartedAt,
-			_timeProvider.GetUtcNow());
+			_timeProvider.GetUtcNow(),
+			run.Failure);
 
 		_logger.LogInformation(
 			"BGG refresh ended as {Result}: refreshed {Refreshed}, changed {Changed}, failed {Failed}. {Error}",
@@ -186,6 +205,8 @@ public class RunBggRefreshCommandHandler : IRequestHandler<RunBggRefreshCommand>
 		public int Changed { get; set; }
 
 		public IReadOnlyList<int> FailedBggIds => _failedBggIds;
+
+		public BggRunFailure? Failure { get; set; }
 
 		public bool AddFailed(int bggId)
 		{

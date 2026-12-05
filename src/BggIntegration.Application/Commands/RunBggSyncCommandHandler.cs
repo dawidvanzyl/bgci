@@ -55,11 +55,13 @@ public class RunBggSyncCommandHandler : IRequestHandler<RunBggSyncCommand>
 		}
 		catch (BggUnavailableException ex)
 		{
+			run.Failure = BggRunFailure.BggUnavailable;
 			await RecordAsync(run, BggSyncRunResult.Stopped, $"BGG was unavailable: {ex.Message}");
 			throw;
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{
+			run.Failure = BggRunFailure.JobsServiceStopped;
 			await RecordAsync(run, BggSyncRunResult.Stopped, "The jobs service stopped during the run.");
 			throw;
 		}
@@ -77,9 +79,9 @@ public class RunBggSyncCommandHandler : IRequestHandler<RunBggSyncCommand>
 		var localByBggId = await GetLocalBggGamesAsync(cancellationToken);
 		var pendingRemoveBggIds = (await _mediator.Send(new GetPendingBggRemovesQuery(), cancellationToken)).ToHashSet();
 
-		var collectionById = (await _bggClient.GetCollectionAsync(username, cancellationToken))
+		var collectionById = (await ReadCollectionAsync(() => _bggClient.GetCollectionAsync(username, cancellationToken), run))
 			.ToDictionary(item => item.BggId);
-		var expansionsById = (await _bggClient.GetExpansionCollectionAsync(username, cancellationToken))
+		var expansionsById = (await ReadCollectionAsync(() => _bggClient.GetExpansionCollectionAsync(username, cancellationToken), run))
 			.ToDictionary(item => item.BggId);
 
 		var baseIdsToAdd = collectionById.Keys.Except(localByBggId.Keys).Except(pendingRemoveBggIds).ToList();
@@ -112,6 +114,21 @@ public class RunBggSyncCommandHandler : IRequestHandler<RunBggSyncCommand>
 				await _mediator.Send(new DeleteGameCommand(game.Id, SkipBggWrite: true), cancellationToken);
 				run.Removed++;
 			});
+		}
+	}
+
+	private static async Task<IReadOnlyList<BggCollectionItem>> ReadCollectionAsync(
+		Func<Task<IReadOnlyList<BggCollectionItem>>> read,
+		SyncRun run)
+	{
+		try
+		{
+			return await read();
+		}
+		catch (Exception ex) when (ex is not BggUnavailableException and not OperationCanceledException)
+		{
+			run.Failure = BggRunFailure.CollectionRead;
+			throw;
 		}
 	}
 
@@ -234,7 +251,8 @@ public class RunBggSyncCommandHandler : IRequestHandler<RunBggSyncCommand>
 			result,
 			error,
 			run.StartedAt,
-			_timeProvider.GetUtcNow());
+			_timeProvider.GetUtcNow(),
+			run.Failure);
 
 		_logger.LogInformation(
 			"BGG sync ended as {Result}: added {Added}, removed {Removed}. {Error}",
@@ -264,5 +282,7 @@ public class RunBggSyncCommandHandler : IRequestHandler<RunBggSyncCommand>
 		public int Removed { get; set; }
 
 		public List<int> FailedBggIds { get; } = [];
+
+		public BggRunFailure? Failure { get; set; }
 	}
 }

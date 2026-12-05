@@ -25,6 +25,12 @@ public class SyncController : ControllerBase
 			: Accepted();
 	}
 
+	[HttpGet("status")]
+	public async Task<IActionResult> GetSyncStatus(CancellationToken cancellationToken)
+	{
+		return Ok(await _mediator.Send(new GetSyncStatusQuery(), cancellationToken));
+	}
+
 	[HttpGet("bgg/status")]
 	public async Task<IActionResult> GetBggSyncStatus(CancellationToken cancellationToken)
 	{
