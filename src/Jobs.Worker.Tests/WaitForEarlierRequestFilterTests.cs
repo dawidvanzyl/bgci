@@ -12,6 +12,7 @@ using Xunit;
 
 namespace Jobs.Worker.Tests;
 
+[Collection(GlobalJobFiltersCollection.Name)]
 public sealed class WaitForEarlierRequestFilterTests
 {
 	private readonly Mock<IStorageConnection> _connection = new();

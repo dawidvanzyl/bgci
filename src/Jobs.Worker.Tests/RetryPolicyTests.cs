@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Jobs.Worker.Tests;
 
+[Collection(GlobalJobFiltersCollection.Name)]
 public sealed class RetryPolicyTests
 {
 	[Fact]
