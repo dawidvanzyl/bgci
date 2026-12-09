@@ -72,7 +72,8 @@ New logic is split so it can be unit tested without a browser.
   (see `design-standards.md` §2). Do not hard-code a colour that a variable covers.
 - Use class selectors. Use no IDs for styling and no inline `style` attributes, except to
   toggle visibility through the `hidden` class or attribute.
-- Name modifier classes with the existing pattern: `btn-primary`, `game-grid--large`.
+- Name classes as `design-standards.md` §6 names them: a component class plus a state class, for
+  example `pill primary` or `card fail`.
 
 ## 5. Configuration
 
