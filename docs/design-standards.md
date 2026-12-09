@@ -305,6 +305,8 @@ A part that is not text, and that carries meaning, gives at least 3:1.
 This is an adjustment of the desktop layout, not a third layout.
 
 - The tabs move to a fixed bottom bar.
+- The active tab on that bar has the shape mark of the phone bottom bar (§6.28), as well as its
+  colour and `aria-current="page"`.
 - The top bar has a solid `--bg` ground and no blur.
 - The cover grid has two columns with a 12px gap.
 - Panels, the family band and the top block of the game page stack to one column.
@@ -622,6 +624,8 @@ Desktop components
   - Open problems are the failed, pending and old-values games, and the failed, stale or
     unscheduled jobs while BGG is configured.
   - With no open problem there is no badge.
+  - At 860px or less the tabs form a bottom bar (§4.3). Its active tab also has the shape mark of
+    §6.28.
   - The bottom bar of the phone layout is §6.28.
 
 ### 6.14 Stacked history chart, All (`stack`)
@@ -1093,7 +1097,7 @@ A reviewer applies this list to one Shelf screen.
 - [ ] Focus ring and keyboard use on every control. A sheet returns focus when it closes.
 - [ ] Status is not shown by colour alone, except the pointer dot of §7.2. Dots and flags have a
   screen-reader name.
-- [ ] The active tab of the phone bottom bar has its shape mark (§6.28).
+- [ ] The active tab of a bottom bar, at 860px or less, has its shape mark (§4.3, §6.28).
 - [ ] Tap targets are at least 44px on a phone.
 - [ ] The loading, empty, error and no-match states show where the screen loads data.
 - [ ] The screen works with BGG unavailable and with BGG not configured, and shows the banner of
