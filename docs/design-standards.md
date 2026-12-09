@@ -299,6 +299,7 @@ A part that is not text, and that carries meaning, gives at least 3:1.
   `From BGG`, `By hand`, `Needs attention`.
 - The count line reads `{n} base games · {n} expansions`, and ends with `match` while a filter is on.
   With expansions only it reads `{n} of {total} expansions`.
+- A count of one takes the singular: `1 base game`, `1 expansion`.
 
 ### 4.3 Narrow desktop, 860px wide or less
 
@@ -319,12 +320,12 @@ This is an adjustment of the desktop layout, not a third layout.
 - A 58px bottom tab bar replaces the top bar.
 - Side padding is 14px.
 - Covers show three across.
-- The Shelf opens in the list.
+- The Shelf opens in the list, unless the owner saved another phone view.
 - A change across the breakpoint closes any open sheet.
 - Pulse and Charts start with a title line (`mtitle`) that names the page: `Pulse` with
   `Times in UTC`, and `Charts` with `Updated {time}`. The line is not a heading element.
 - On the Shelf, the count line (`{n} games · {n} expansions`) and the freshness line sit at the end
-  of the list.
+  of the list. A count of one takes the singular: `1 game`, `1 expansion`.
 
 ### 4.5 Spacing
 

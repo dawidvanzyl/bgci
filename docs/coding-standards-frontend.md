@@ -14,23 +14,33 @@ Vite.
 
 ```text
 frontend/
-├── index.html          # Static page shell: header, toolbar, grid, modals
+├── index.html          # Static page shell: tab bars, tab pages, dialogs
 ├── public/
 │   ├── style.css       # All styles (design tokens as CSS variables)
 │   ├── config.js       # Runtime config (untracked); config.js.example is the template
 │   ├── bgg-logo.svg
 │   ├── box-dragon-logo.png  # Header logo, 80px copy shown at 40px
+│   ├── fonts/               # Space Grotesk woff2 files and their licence
 │   ├── favicon-32.png       # Tab icon
 │   └── favicon-16.png       # Tab icon
 └── src/
     ├── main.js         # Entry point: DOM wiring and event binding only
     ├── state.js        # Shared mutable state and its setters
     ├── api.js          # The only module that calls fetch
-    ├── render.js       # Builds the game grid / cards from state
+    ├── shell.js        # Tab bars, tab pages and the phone breakpoint
+    ├── router.js       # The tabs and the tab of an address
+    ├── shelfScreen.js  # Draws the Shelf and turns its events into changes
+    ├── shelfView.js    # Desktop Shelf markup
+    ├── shelfPhone.js   # Phone Shelf markup and sheets
+    ├── shelfMarkup.js  # Markup that both Shelf layouts share
+    ├── shelfModel.js   # Card values, families, groups, sort and counts
+    ├── shelfFilters.js # Filter choices and matching
+    ├── shelfSelections.js # The saved sort, filters, mode and views
+    ├── coverFlag.js    # The one status flag of a game
+    ├── freshness.js    # Old values, the freshness line and the banner
     ├── modal.js        # Add, edit, info and confirm dialogs
     ├── bgg.js          # BGG search and availability UI
     ├── expansions.js   # Expansions tab
-    ├── sort.js         # Multi-level sort
     └── helpers.js      # Small pure utilities and button-loading helpers
 ```
 
