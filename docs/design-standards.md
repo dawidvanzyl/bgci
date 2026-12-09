@@ -750,8 +750,8 @@ Phone components
   - The status dot has `role="img"` and an `aria-label` with the status word.
   - The expansion button has `aria-expanded` and an `aria-label`:
     `{n} expansions`, or `{n} expansions, {k} with a problem`.
-  - The dot on the expansion button shows its status by colour only. This does not meet §7.2, and
-    the owner has not ruled on it. Ask the owner before you build it.
+  - The dot on the expansion button shows its status by colour only. This is an exception to §7.2.
+    The dot is a pointer, and the rows of the family that the button opens show the status words.
   - A value that is missing is left out.
 
 ### 6.19 Inline family tree (`mkid`)
@@ -777,8 +777,8 @@ Phone components
   - The expansion badge (`mgx`) on a phone cover opens it.
   - The badge holds the puzzle icon, the count, and a dot in the worst status. Its `aria-label` is
     `{n} expansions`.
-  - The dot on the badge shows its status by colour only. The rule for the expansion button in §6.18
-    applies.
+  - The dot on the badge shows its status by colour only. This is an exception to §7.2. The dot is a
+    pointer, and the family sheet that the badge opens shows the status words.
 
 Phone covers (`mgc`):
 - A cover is square, with the title under it in at most two lines.
@@ -903,9 +903,11 @@ Phone covers (`mgc`):
 - Parts: a fixed 58px `--s1` bar with a `--line` top border and four tabs. Each tab has a line icon
   and a label.
 - States:
-  - active tab: `--accent` and `aria-current="page"`;
-  - other tabs: `--muted`.
+  - active tab: `--accent`, a shape mark such as a bar or a pill, and `aria-current="page"`;
+  - other tabs: `--muted`, with no mark.
 - Rules:
+  - The active tab is never marked by colour alone. The shape mark gives at least 3:1 against
+    `--s1`, and the label and icon on it keep an allowed pair of §2.
   - The bar is a `nav` with `aria-label="Main"`.
   - The Pulse badge (§6.13) sits on the Pulse icon, 18px high.
 
@@ -1061,6 +1063,8 @@ Number and date formats:
   search field of Find and the phone search box mark focus with an `--accent` border.
 - Every control works with the keyboard, the stacked chart included (left and right arrow keys).
 - Status is never shown by colour alone. A word, a flag or a chip gives it.
+- One exception: the pointer dot on the phone expansion button (§6.18) and on the cover expansion
+  badge (§6.20). The family that each one opens shows the status words.
 - The active tab has `aria-current="page"` on both tab bars.
 - The status dot and the cover flag have a screen-reader name.
 - A sheet moves focus into itself when it opens.
@@ -1085,7 +1089,9 @@ A reviewer applies this list to one Shelf screen.
 - [ ] The screen has its desktop layout and its phone layout, at the breakpoints of §4.
 - [ ] Tab pages have the hidden `h1`. The active tab has `aria-current="page"`.
 - [ ] Focus ring and keyboard use on every control. A sheet returns focus when it closes.
-- [ ] Status is not shown by colour alone. Dots and flags have a screen-reader name.
+- [ ] Status is not shown by colour alone, except the pointer dot of §7.2. Dots and flags have a
+  screen-reader name.
+- [ ] The active tab of the phone bottom bar has its shape mark (§6.28).
 - [ ] Tap targets are at least 44px on a phone.
 - [ ] The loading, empty, error and no-match states show where the screen loads data.
 - [ ] The screen works with BGG unavailable and with BGG not configured, and shows the banner of
