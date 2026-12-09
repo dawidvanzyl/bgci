@@ -51,8 +51,9 @@ Colours come from the CSS variables in `:root`. Do not add a colour that a varia
 Rules:
 - Use one primary action in each view or sheet.
 - Use `--fail` for failed status, removal and a worse value only.
-- Use the status colours (`--ok`, `--pend`, `--fail`, `--stale`) for status only. The one other use
-  is the ratings line of the stacked chart (`--pend`).
+- Use the status colours (`--ok`, `--pend`, `--fail`, `--stale`) for status only. The other uses are
+  removal and a worse value (`--fail`), a better value (`--ok`) and the ratings line of the stacked
+  chart (`--pend`).
 - A new token needs a reason in the story. Add it to `:root` and to this document.
 
 ### 2.2 Fixed values
@@ -95,7 +96,7 @@ A cover with no image shows an initials tile: a 160 degree gradient with up to t
   (hash × 31 + character code) modulo 360. The class number is the hash divided by 45, rounded down.
 - An expansion uses the name of its base game, so a family shares one tile colour.
 - The ratio below is for `rgba(255,255,255,.92)` initials on the lighter end of the gradient, which
-  is the lowest ratio of the tile.
+  is the lowest ratio of the tile. `#fff` initials give a higher ratio on every tile.
 
 | Class | From | To | Ratio |
 |---|---|---|---|
@@ -201,9 +202,9 @@ A part that is not text, and that carries meaning, gives at least 3:1.
 
 ## 3. Typography
 
-| Token | Value |
-|---|---|
-| `--font` | `'Space Grotesk', system-ui, 'Segoe UI', sans-serif` |
+| Token | Value | Use |
+|---|---|---|
+| `--font` | `'Space Grotesk', system-ui, 'Segoe UI', sans-serif` | All text, controls included |
 
 - Weights: 400, 500, 600 and 700.
 - Base: 15px with a line height of 1.5.
@@ -283,7 +284,8 @@ A part that is not text, and that carries meaning, gives at least 3:1.
 - The list is one column with an 8px gap.
 - Each tab page starts with a muted line in place of a heading:
   - Shelf: the freshness line `BGG values from {time} · next refresh {time}`. With no refresh
-    scheduled, the second part is `next refresh not scheduled`.
+    scheduled, the second part is `next refresh not scheduled`. With no run yet, the line is the
+    job status word of §6.27.
   - Find: `Search BGG and add in one tap. Not on BGG? Add it by hand below.`
   - Pulse: `Is Box Dragon in step with BGG? Times in UTC.`
   - Charts: `How BGG sees your collection, from the nightly refresh.`, then the freshness line.
@@ -353,8 +355,8 @@ These values are rules, not tokens.
 
 ### 4.6 Forms
 
-- A form has two columns on the desktop and in a phone sheet. It has one column at 860px or less
-  outside a phone sheet.
+- A form has two columns on the desktop and in a phone bottom sheet (§6.21).
+- Elsewhere it has one column at 860px or less, the phone edit sheet included.
 - A field that needs the full width spans both columns.
 - Every input has a visible label, in `--muted`, above the field.
 - A field is `--s2` with a 1.5px `--line` border, `--r-m` corners and a height of at least 44px.
@@ -878,7 +880,7 @@ Phone covers (`mgc`):
   primary pill, and the folded details.
 - Details: `Schedule`, `Last run`, `Next run`, `Result`, and one line on what the job does.
   - Collection sync result: `{trigger}: {n} added, {n} removed`, with the failure when there is one.
-  - Game refresh result: `{n} read, {n} changed, {n} not read`.
+  - Game refresh result: `{n} changed, {n} not read`.
 - States:
 
 | Level | Status word | Word colour | Ring |
