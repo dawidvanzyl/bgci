@@ -44,8 +44,10 @@ function keepingFocus(draw) {
 	if (!testId) return;
 	const target = byTestId(container, testId);
 	if (!target) return;
-	target.focus({ preventScroll: true });
-	if (selection) target.setSelectionRange(...selection);
+	// A control that became disabled cannot take the focus, and an open sheet must keep it
+	const next = target.disabled ? byTestId(container, 'filters-done') : target;
+	next?.focus({ preventScroll: true });
+	if (selection) next.setSelectionRange(...selection);
 }
 
 function drawSheet(ctx) {
