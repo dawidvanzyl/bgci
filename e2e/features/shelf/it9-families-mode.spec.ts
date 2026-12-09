@@ -41,6 +41,7 @@ test.describe('Shelf — Families mode opens every family', { tag: ['@162IT9'] }
 		const games = await seedHandFamilies(request);
 		const shelf = new ShelfPage(page);
 		await shelf.goto();
+		await expect(shelf.modeButton('families')).toBeVisible();
 		await shelf.modeButton('families').click();
 		await expectBothFamiliesOpen(shelf, games);
 
@@ -56,6 +57,7 @@ test.describe('Shelf — Families mode opens every family', { tag: ['@162IT9'] }
 		const games = await seedHandFamilies(request);
 		const shelf = new ShelfPage(page);
 		await shelf.goto();
+		await expect(shelf.openFiltersButton).toBeVisible();
 
 		await shelf.openFiltersButton.click();
 		await shelf.filtersSheet.getByTestId('mode-families').click();
@@ -78,6 +80,7 @@ test.describe('Shelf — Families mode opens every family', { tag: ['@162IT9'] }
 		const games = await seedHandFamilies(request, { quietMeadow: values, ferryCrossing: values });
 		const shelf = new ShelfPage(page);
 		await shelf.goto();
+		await expect(shelf.modeButton('families')).toBeVisible();
 		await shelf.modeButton('families').click();
 		await shelf.listButton.click();
 		await shelf.sortSelect.selectOption({ label: 'Recently added' });

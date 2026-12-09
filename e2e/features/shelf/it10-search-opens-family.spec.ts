@@ -22,6 +22,7 @@ test.describe('Shelf — a search that matches an expansion opens its family', {
 		const games = await seedHandFamilies(request);
 		const shelf = new ShelfPage(page);
 		await shelf.goto();
+		await expect(shelf.search).toBeVisible();
 
 		await shelf.search.fill('storm');
 
@@ -36,6 +37,7 @@ test.describe('Shelf — a search that matches an expansion opens its family', {
 		const games = await seedHandFamilies(request);
 		const shelf = new ShelfPage(page);
 		await shelf.goto();
+		await expect(shelf.search).toBeVisible();
 		await shelf.search.fill('storm');
 		await expect(shelf.familyBand('Harbour Lights')).toBeVisible();
 
@@ -50,6 +52,7 @@ test.describe('Shelf — a search that matches an expansion opens its family', {
 		const games = await seedHandFamilies(request);
 		const shelf = new ShelfPage(page);
 		await shelf.goto();
+		await expect(shelf.search).toBeVisible();
 
 		await shelf.search.fill('zzqx');
 
@@ -67,6 +70,7 @@ test.describe('Shelf — a search that matches an expansion opens its family', {
 		const games = await seedHandFamilies(request);
 		const shelf = new ShelfPage(page);
 		await shelf.goto();
+		await expect(shelf.search).toBeVisible();
 
 		await shelf.search.fill('storm');
 

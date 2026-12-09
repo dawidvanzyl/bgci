@@ -33,6 +33,7 @@ test.describe('Shelf — Expansions mode groups the expansions by base game', { 
 		const games = await seedFamiliesWithOrphan(request);
 		const shelf = new ShelfPage(page);
 		await shelf.goto();
+		await expect(shelf.modeButton('expansions')).toBeVisible();
 
 		await shelf.modeButton('expansions').click();
 
@@ -45,6 +46,7 @@ test.describe('Shelf — Expansions mode groups the expansions by base game', { 
 		const games = await seedFamiliesWithOrphan(request);
 		const shelf = new ShelfPage(page);
 		await shelf.goto();
+		await expect(shelf.modeButton('expansions')).toBeVisible();
 		await shelf.modeButton('expansions').click();
 
 		await shelf.search.fill('storm');
@@ -60,6 +62,7 @@ test.describe('Shelf — Expansions mode groups the expansions by base game', { 
 		await seedFamiliesWithOrphan(request);
 		const shelf = new ShelfPage(page);
 		await shelf.goto();
+		await expect(shelf.modeButton('expansions')).toBeVisible();
 		await shelf.modeButton('expansions').click();
 
 		await shelf.search.fill('zzqx');
@@ -72,6 +75,7 @@ test.describe('Shelf — Expansions mode groups the expansions by base game', { 
 		await addByHand(request, { name: 'Quiet Meadow' });
 		const shelf = new ShelfPage(page);
 		await shelf.goto();
+		await expect(shelf.modeButton('expansions')).toBeVisible();
 
 		await shelf.modeButton('expansions').click();
 
@@ -84,6 +88,7 @@ test.describe('Shelf — Expansions mode groups the expansions by base game', { 
 		const games = await seedFamiliesWithOrphan(request);
 		const shelf = new ShelfPage(page);
 		await shelf.goto();
+		await expect(shelf.modeButton('expansions')).toBeVisible();
 
 		await shelf.modeButton('expansions').click();
 
@@ -96,6 +101,7 @@ test.describe('Shelf — Expansions mode groups the expansions by base game', { 
 		const games = await seedFamiliesWithOrphan(request);
 		const shelf = new ShelfPage(page);
 		await shelf.goto();
+		await expect(shelf.modeButton('expansions')).toBeVisible();
 		await shelf.modeButton('expansions').click();
 
 		await shelf.reload();

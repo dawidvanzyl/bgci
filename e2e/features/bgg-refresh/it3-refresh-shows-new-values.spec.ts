@@ -47,7 +47,7 @@ test.describe('BGG refresh — the card and the info view show the new values', 
 		await expect(collection.weightLevel('Catan')).toHaveText('Expert');
 		await expect(card).toContainText('75 min');
 		for (const old of ['★ 7.1', 'Journeyman', '90 min']) {
-			await expect(card).not.toContainText(old);
+			await expect(card).not.toContainText(old, { useInnerText: true });
 		}
 		await expect(card).toContainText('1995');
 

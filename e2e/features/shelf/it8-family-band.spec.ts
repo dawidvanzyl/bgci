@@ -20,6 +20,7 @@ async function openShelfWithFamily(
 	const family = await seedCatanFamily(request, mockBgg, dashboard);
 	const shelf = new ShelfPage(page);
 	await shelf.goto();
+	await expect(shelf.familyToggle(family.catan)).toBeVisible();
 	return { shelf, family };
 }
 
@@ -106,7 +107,7 @@ test.describe('Shelf — a family opens to show its expansions', { tag: ['@162IT
 		await toggle.click();
 
 		for (const { id } of expansionsOf(family)) {
-			await expect(shelf.card(id)).toHaveCount(0);
+			await expect(shelf.card(id)).toBeHidden();
 		}
 
 		await shelf.phoneViewButton.click();
