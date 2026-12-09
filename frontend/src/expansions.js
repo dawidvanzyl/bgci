@@ -40,7 +40,7 @@ export async function renderExpansionsTab(game, { onRefresh } = {}) {
 
 		const knownAddBtn = document.createElement('button');
 		knownAddBtn.type = 'button';
-		knownAddBtn.className = 'btn btn-primary';
+		knownAddBtn.className = 'pill primary';
 		knownAddBtn.textContent = 'Add';
 		knownAddBtn.disabled = true;
 		knownRow.appendChild(knownAddBtn);
@@ -197,7 +197,7 @@ export async function renderExpansionsTab(game, { onRefresh } = {}) {
 
 	const manualAddBtn = document.createElement('button');
 	manualAddBtn.type = 'button';
-	manualAddBtn.className = 'btn btn-primary';
+	manualAddBtn.className = 'pill primary';
 	manualAddBtn.textContent = 'Add';
 	manualRow.appendChild(manualAddBtn);
 
@@ -238,7 +238,7 @@ export async function renderExpansionsTab(game, { onRefresh } = {}) {
 			const detailContent = (() => {
 				const bggLinkHtml =
 					exp.bggId && bggReachable
-						? `<a class="btn btn-secondary btn-sm exp-bgg-link" href="https://boardgamegeek.com/boardgame/${exp.bggId}" target="_blank" rel="noopener">&#128279; View on BGG</a>`
+						? `<a class="pill sm exp-bgg-link" href="https://boardgamegeek.com/boardgame/${exp.bggId}" target="_blank" rel="noopener">&#128279; View on BGG</a>`
 						: '';
 
 				const historySlotHtml = exp.isBggSourced ? '<div class="hist-exp-slot"></div>' : '';
@@ -278,8 +278,8 @@ export async function renderExpansionsTab(game, { onRefresh } = {}) {
 						${ratingBadge}
 					</span>
 					<div class="exp-owned-actions">
-						<button class="btn btn-danger btn-sm exp-remove-btn">Remove</button>
-						<button class="btn btn-secondary btn-sm exp-toggle-btn" aria-label="Toggle details">&#9660;</button>
+						<button class="pill sm danger exp-remove-btn">Remove</button>
+						<button class="pill sm exp-toggle-btn" aria-label="Toggle details">&#9660;</button>
 					</div>
 				</div>
 				<div class="exp-owned-detail hidden">

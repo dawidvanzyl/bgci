@@ -9,74 +9,40 @@
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
-  <header>
-    <div class="header-inner">
-      <h1><img src="/box-dragon-logo.png" alt="" class="header-logo" width="40" height="40" />Box Dragon <span id="app-version" class="version-badge"></span></h1>
-      <div id="view-toggle" class="view-toggle">
-        <span class="tip-host">
-          <button type="button" class="view-toggle-btn active" data-view="large" aria-label="Large icons" aria-describedby="view-tip-large">&#8862;</button>
-          <span class="tip" id="view-tip-large" role="tooltip"><strong>Large icons</strong> — big covers with all badges and details</span>
-        </span>
-        <span class="tip-host">
-          <button type="button" class="view-toggle-btn" data-view="medium" aria-label="Medium icons" aria-describedby="view-tip-medium">&#8863;</button>
-          <span class="tip" id="view-tip-medium" role="tooltip"><strong>Medium icons</strong> — covers with the key badges</span>
-        </span>
-        <span class="tip-host">
-          <button type="button" class="view-toggle-btn" data-view="small" aria-label="Small icons" aria-describedby="view-tip-small">&#8942;</button>
-          <span class="tip" id="view-tip-small" role="tooltip"><strong>Small icons</strong> — compact covers with the rating only</span>
-        </span>
-        <span class="tip-host">
-          <button type="button" class="view-toggle-btn" data-view="list" aria-label="List" aria-describedby="view-tip-list">&#9776;</button>
-          <span class="tip" id="view-tip-list" role="tooltip"><strong>List</strong> — one row per game; click a row to expand it</span>
-        </span>
-        <span class="tip-host">
-          <button type="button" class="view-toggle-btn" data-view="details" aria-label="Details" aria-describedby="view-tip-details">&#8801;</button>
-          <span class="tip tip-end" id="view-tip-details" role="tooltip" data-tip-static="end"><strong>Details</strong> — cover, badges and description side by side</span>
-        </span>
-      </div>
-      <div class="header-actions">
-        <div class="sync-status-wrap">
-          <button id="sync-status-line" class="sync-status-line" type="button" aria-haspopup="dialog" aria-expanded="false" hidden></button>
-          <div id="sync-panel" class="dropdown sync-panel" role="dialog" aria-label="BGG sync status" hidden></div>
-        </div>
-        <button id="btn-sync-bgg" class="btn btn-secondary" style="display:none">&#8635; Sync BGG</button>
-        <button id="btn-add-manual" class="btn btn-primary">+ Add Manually</button>
-      </div>
+  <nav class="nav" aria-label="Main">
+    <div class="wrap">
+      <a class="logo" href="#/shelf"><img src="/box-dragon-logo.png" alt="" width="40" height="40" />Box Dragon</a>
+      <span id="app-version" class="version-badge"></span>
+      <div class="tabs" id="tabs"></div>
     </div>
-  </header>
+  </nav>
 
-  <main>
-    <div class="sticky-controls">
-    <!-- Search / Filter Bar -->
-    <section class="toolbar">
-      <input id="filter-input" type="text" placeholder="Filter your collection..." autocomplete="off" />
-      <div class="bgg-search-wrap">
-        <input id="bgg-search-input" type="text" placeholder="Search BGG to add a game..." autocomplete="off" />
-        <ul id="bgg-search-results" class="dropdown" hidden></ul>
-      </div>
-    </section>
-
-    <!-- Sort Bar -->
-    <section id="sort-bar" class="sort-bar">
-      <span class="sort-bar-label">Order by:</span>
-      <div id="sort-chips" class="sort-chips"></div>
-      <div class="sort-bar-actions">
-        <div class="sort-add-wrap">
-          <button id="btn-sort-add" class="btn btn-secondary sort-btn-add">+ Add</button>
-          <ul id="sort-add-dropdown" class="dropdown sort-dropdown" hidden></ul>
+  <main class="wrap">
+    <section id="page-shelf">
+      <h1 class="sr">Shelf</h1>
+      <div id="shelf-head"></div>
+      <div class="interim">
+        <div class="bgg-search-wrap">
+          <input id="bgg-search-input" type="text" placeholder="Search BGG to add a game..." aria-label="Search BGG to add a game" autocomplete="off" />
+          <ul id="bgg-search-results" class="dropdown" hidden></ul>
         </div>
-        <button id="btn-sort-clear" class="btn btn-secondary sort-btn-clear" hidden>Clear</button>
+        <div class="interim-actions">
+          <div class="sync-status-wrap">
+            <button id="sync-status-line" class="sync-status-line" type="button" aria-haspopup="dialog" aria-expanded="false" hidden></button>
+            <div id="sync-panel" class="dropdown sync-panel" role="dialog" aria-label="BGG sync status" hidden></div>
+          </div>
+          <button type="button" id="btn-sync-bgg" class="pill" hidden>&#8635; Sync BGG</button>
+          <button type="button" id="btn-add-manual" class="pill">+ Add Manually</button>
+        </div>
       </div>
+      <div id="shelf-controls"></div>
+      <div id="shelf-body"></div>
     </section>
-    </div>
-
-    <!-- Game Cards -->
-    <section id="game-grid" class="game-grid">
-      <div class="empty-state" id="empty-state">
-        <p>No games in your collection yet.<br>Search BGG or add one manually.</p>
-      </div>
-    </section>
+    <section id="page-other" hidden></section>
   </main>
+
+  <nav id="mbar" aria-label="Main"></nav>
+  <div id="sheet-root"></div>
 
   <!-- Modal: Add / Edit Game -->
   <div id="modal-overlay" class="modal-overlay hidden">
@@ -184,8 +150,8 @@
         </div>
 
         <div class="form-actions">
-          <button type="button" id="btn-cancel" class="btn btn-secondary">Cancel</button>
-          <button type="submit" id="btn-save" class="btn btn-primary">Save</button>
+          <button type="button" id="btn-cancel" class="pill">Cancel</button>
+          <button type="submit" id="btn-save" class="pill primary">Save</button>
         </div>
       </form>
       <div id="game-info-panel" class="hidden"></div>
@@ -200,8 +166,8 @@
       <h2>Remove Game?</h2>
       <p id="confirm-message"></p>
       <div class="form-actions">
-        <button id="btn-confirm-cancel" class="btn btn-secondary">Cancel</button>
-        <button id="btn-confirm-delete" class="btn btn-danger">Remove</button>
+        <button id="btn-confirm-cancel" class="pill">Cancel</button>
+        <button id="btn-confirm-delete" class="pill danger solid">Remove</button>
       </div>
     </div>
   </div>
