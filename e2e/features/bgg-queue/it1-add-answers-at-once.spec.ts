@@ -13,12 +13,10 @@ test.describe('Queue BGG writes — adding a game from BGG does not wait for BGG
 
 		await expect(page.locator('#modal-overlay')).toHaveClass(/hidden/);
 		await expect(collection.card('Catan')).toBeVisible();
-		await expect(collection.bggBadge('Catan')).toBeVisible();
-		const mark = collection.bggStatusMark('Catan');
-		await expect(mark).toHaveAttribute('data-bgg-status', 'pending');
-		await expect(mark.locator('.bgg-status-glyph')).toHaveText('…');
-		await expect(mark.locator('.bgg-status-text')).toHaveText('Pending');
-		await expect(mark.locator('.bgg-status-text')).toBeVisible();
+		const coverFlag = collection.coverFlag('Catan');
+		await expect(coverFlag).toHaveAttribute('data-status', 'pending');
+		await expect(coverFlag).toHaveText('Pending');
+		await expect(coverFlag).toBeVisible();
 		await collection.expectNoWriteWarning();
 		await mockBgg.releaseWrites();
 	});
@@ -33,8 +31,8 @@ test.describe('Queue BGG writes — adding a game from BGG does not wait for BGG
 		await collection.reload();
 
 		await expect(collection.card('Catan')).toBeVisible();
-		await expect(collection.bggStatusMark('Catan')).toHaveAttribute('data-bgg-status', 'pending');
-		await expect(collection.bggStatusMark('Catan').locator('.bgg-status-text')).toHaveText('Pending');
+		await expect(collection.coverFlag('Catan')).toHaveAttribute('data-status', 'pending');
+		await expect(collection.coverFlag('Catan')).toHaveText('Pending');
 		await mockBgg.releaseWrites();
 	});
 });

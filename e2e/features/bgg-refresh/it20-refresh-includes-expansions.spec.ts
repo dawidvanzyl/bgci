@@ -9,6 +9,7 @@ import {
 	seedSentExpansion,
 	seedSentGame,
 } from '../../fixtures/bggSeeds';
+import { refreshedRatingLine } from '../../fixtures/ratingLine';
 import { CollectionPage } from '../../pages/CollectionPage';
 
 /** Catan and its expansion Seafarers, both from BGG. The page is reloaded and no dialog is open. */
@@ -50,7 +51,7 @@ test.describe('BGG refresh — a stored expansion is refreshed', { tag: ['@74IT2
 		await runRefresh(jobsDashboard);
 		await collection.reload();
 
-		await expect(collection.card('Catan').locator('.badge-rating')).toHaveText('★ 8.4');
+		await expect(collection.ratingBadge('Catan')).toHaveText(refreshedRatingLine('★ 8.4 · 52.9k'));
 		await openCatanExpansions(collection);
 		await expect(collection.ownedExpansionRating(catanSeafarersName)).toHaveText('★ 8.2 · 18.4k');
 	});

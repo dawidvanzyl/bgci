@@ -9,7 +9,7 @@ test.describe('Collection smoke', { tag: '@smoke' }, () => {
 
 		await collection.goto();
 
-		await expect(collection.emptyState).toBeVisible();
+		await expect(collection.emptyState).toContainText('Your shelf is empty');
 	});
 
 	test('adds a game manually and removes it', async ({ page }) => {

@@ -20,7 +20,7 @@ test.describe('Queue BGG writes — one BGG write runs at a time across adds', {
 		await addCatanFromBgg(collection);
 		await waitUntilWriteHeld(mockBgg, 'add', isAddOf(catanBggId));
 		await addAzulFromBgg(collection);
-		await expect(collection.bggStatusMark('Azul')).toHaveAttribute('data-bgg-status', 'pending');
+		await expect(collection.coverFlag('Azul')).toHaveAttribute('data-status', 'pending');
 
 		const whileHeld = (await mockBgg.report()).attempts;
 		expect(whileHeld).toHaveLength(1);

@@ -39,8 +39,8 @@ test.describe('Standard data set — mock BGG serves the games the data set defi
 
 		await collection.saveForm();
 		const card = collection.card(azul.name);
-		await expect(card.locator('.game-card-title')).toContainText(`(${azul.year})`);
-		await expect(card.locator('.badge-rating')).toContainText(azul.rating.toFixed(1));
+		await expect(card).toContainText(String(azul.year));
+		await expect(collection.ratingBadge(azul.name)).toContainText(azul.rating.toFixed(1));
 
 		await collection.openInfo(azul.name);
 		await expect(collection.infoPanel.getByRole('link', { name: /View on BGG/ })).toHaveAttribute(

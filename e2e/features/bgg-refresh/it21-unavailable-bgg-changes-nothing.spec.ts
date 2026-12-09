@@ -1,6 +1,7 @@
 import { expect, test } from '../../fixtures/base';
 import { runStoppedRefresh, stoppedRefreshTestTimeoutMs } from '../../fixtures/bggRefresh';
 import { catanBggId, seedSentGame } from '../../fixtures/bggSeeds';
+import { refreshedRatingLine } from '../../fixtures/ratingLine';
 import { CollectionPage } from '../../pages/CollectionPage';
 
 test.describe('BGG refresh — an unavailable BGG changes nothing', { tag: ['@74IT21'] }, () => {
@@ -15,7 +16,7 @@ test.describe('BGG refresh — an unavailable BGG changes nothing', { tag: ['@74
 		await runStoppedRefresh(jobsDashboard);
 		await collection.reload();
 
-		await expect(collection.card('Catan').locator('.badge-rating')).toHaveText('★ 7.1');
+		await expect(collection.ratingBadge('Catan')).toHaveText(refreshedRatingLine('★ 7.1 · 52.9k'));
 		expect(await jobsDashboard.succeededCount('BGG refresh')).toBe(0);
 	});
 });

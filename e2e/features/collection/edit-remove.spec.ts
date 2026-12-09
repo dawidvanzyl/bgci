@@ -70,10 +70,10 @@ test.describe('Remove game — removals persist after a reload', { tag: ['@61IT4
 		await collection.addGame({ name: 'Lonely Game' });
 
 		await collection.remove('Lonely Game');
-		await expect(collection.emptyState).toBeVisible();
+		await expect(collection.emptyState).toContainText('Your shelf is empty');
 		await collection.reload();
 
-		await expect(collection.emptyState).toBeVisible();
+		await expect(collection.emptyState).toContainText('Your shelf is empty');
 		await expect(collection.cards).toHaveCount(0);
 	});
 });
