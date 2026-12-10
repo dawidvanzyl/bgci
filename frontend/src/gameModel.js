@@ -15,6 +15,8 @@ const PENDING_TEXT = 'Waiting to be sent to BGG.';
 const BGG_REMOVE_TEXT =
 	'It is also removed from your BGG collection. You cannot add it again until that remove is done.';
 
+const BGG_EXPANSIONS_TEXT = 'Its BGG expansions are also removed from your BGG collection.';
+
 export const READ_ONLY_REASON = 'BGG games are read-only. The nightly refresh keeps their values.';
 
 const READ_ONLY_CODE = 'bgg-game-read-only';
@@ -113,9 +115,18 @@ export function expansionSentence(count) {
 	return count === 1 ? 'Its 1 expansion goes too.' : `Its ${count} expansions go too.`;
 }
 
-export function removeNote(game, expansionCount) {
-	const consequence = game.bggId && game.bggStatus !== 'failed' ? BGG_REMOVE_TEXT : 'This cannot be undone.';
-	return [expansionSentence(expansionCount), consequence].filter(Boolean).join(' ');
+// A failed add never reached the BGG collection, so its remove takes nothing out of it
+const isOnBgg = (game) => Boolean(game.bggId) && game.bggStatus !== 'failed';
+
+export function removeNote(game, expansions) {
+	const gameLeavesBgg = isOnBgg(game);
+	return [
+		expansionSentence(expansions.length),
+		!gameLeavesBgg && expansions.some(isOnBgg) ? BGG_EXPANSIONS_TEXT : '',
+		gameLeavesBgg ? BGG_REMOVE_TEXT : 'This cannot be undone.',
+	]
+		.filter(Boolean)
+		.join(' ');
 }
 
 /** The expansions go first, so a remove that stops part way never leaves one without its base game. */
@@ -136,7 +147,7 @@ export function gamePageModel(game, games, { refresh, now, config }) {
 		freshness: freshnessText(game, staleText, refresh, now),
 		isBgg: Boolean(game.bggId),
 		canEdit: !game.bggId,
-		removeNote: removeNote(game, ownedExpansions.length),
+		removeNote: removeNote(game, ownedExpansions),
 	};
 }
 

@@ -624,7 +624,14 @@ a.chip.hand { text-decoration: none; }
 .skel-hero { height: 320px; margin-top: 24px; }
 
 /* ── Metric history ───────────────────────────────────────── */
-svg.chart { display: block; width: 100%; height: auto; margin: 12px 0; border-radius: var(--r-m); background: var(--s2); }
+.chart { margin: 12px 0; padding: 0 8px 8px 56px; border-radius: var(--r-m); background: var(--s2); color: var(--muted); font-size: 12px; }
+.chart-plot { position: relative; }
+.chart-plot svg { display: block; width: 100%; height: auto; }
+/* Level with the two guides, at 30 and 160 of the 200 units of the plot */
+.chart-top, .chart-bottom { position: absolute; left: -48px; line-height: 1; transform: translateY(-50%); }
+.chart-top { top: calc((100% - 18px) * .15); }
+.chart-bottom { top: calc((100% - 18px) * .8); }
+.chart-dates { display: flex; justify-content: space-between; line-height: 18px; }
 .hist-wrap { overflow-x: auto; }
 table.hist { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .hist th, .hist td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
@@ -829,7 +836,7 @@ body.m .game-page { padding-bottom: 24px; }
 .mdet summary { position: relative; display: flex; align-items: center; min-height: 40px; color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; }
 body.m table.hist { font-size: 13px; }
 body.m .hist th, body.m .hist td { padding: 7px 6px; }
-.mx.add { padding: 0 12px 0 9px; border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.mx.add { padding: 0 12px 0 9px; }
 .mx .btn-spinner { margin-right: 2px; }
 .mact { display: flex; flex-direction: column; margin: 0 -16px; }
 .mactb { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 16px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }

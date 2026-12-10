@@ -39,7 +39,9 @@ function errorState(onRetry) {
 function chartNode(snapshots, metric) {
 	const chart = metric ? metricChart(snapshots, metric) : { enough: false };
 	if (!chart.enough) return testElement('p', 'history-no-values', 'muted', NO_VALUES);
-	const { width, height, left, right, top, bottom } = METRIC_PLOT;
+	const { height, left, right, top, bottom } = METRIC_PLOT;
+	// Room around the plot for the points at its edges
+	const edge = 12;
 	const places = chart.points.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
 	const points = chart.points
 		.map(
@@ -47,16 +49,17 @@ function chartNode(snapshots, metric) {
 				`<circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="6" fill="var(--bg)" stroke="var(--accent)" stroke-width="3"><title>${esc(point.title)}</title></circle>`
 		)
 		.join('');
-	const label = (x, y, text, anchor = 'start') =>
-		`<text x="${x}" y="${y}" fill="var(--muted)" font-size="12" text-anchor="${anchor}">${esc(text)}</text>`;
-	const node = testElement('div', 'history-chart');
-	node.innerHTML = `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(chart.ariaLabel)}">
-		<path d="M${left} ${bottom}H${right}M${left} ${top}H${right}" stroke="var(--line)" stroke-dasharray="4 6" />
-		${label(8, top + 4, chart.topText)}${label(8, bottom + 4, chart.bottomText)}
-		<polyline fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" points="${places}" />
-		${points}
-		${label(left, height - 10, chart.firstDate)}${label(right, height - 10, chart.lastDate, 'end')}
-	</svg>`;
+	const node = testElement('div', 'history-chart', 'chart');
+	// The labels stay outside the svg, which scales with the panel and would scale their text with it
+	node.innerHTML = `<div class="chart-plot">
+		<span class="chart-top">${esc(chart.topText)}</span><span class="chart-bottom">${esc(chart.bottomText)}</span>
+		<svg viewBox="${left - edge} 0 ${right - left + 2 * edge} ${height}" role="img" aria-label="${esc(chart.ariaLabel)}">
+			<path d="M${left} ${bottom}H${right}M${left} ${top}H${right}" stroke="var(--line)" stroke-dasharray="4 6" />
+			<polyline fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" points="${places}" />
+			${points}
+		</svg>
+		<div class="chart-dates"><span>${esc(chart.firstDate)}</span><span>${esc(chart.lastDate)}</span></div>
+	</div>`;
 	return node;
 }
 

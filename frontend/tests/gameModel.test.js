@@ -158,6 +158,8 @@ describe('the family of a game page', () => {
 });
 
 describe('removeNote', () => {
+	const expansions = (count, fields) => Array.from({ length: count }, () => createGame(fields));
+	const bggExpansions = 'Its BGG expansions are also removed from your BGG collection.';
 	const bggRemove = 'It is also removed from your BGG collection. You cannot add it again until that remove is done.';
 
 	it.each([
@@ -168,7 +170,28 @@ describe('removeNote', () => {
 		['a BGG game with expansions', { bggId: 13 }, 3, `Its 3 expansions go too. ${bggRemove}`],
 		['a failed add', { bggId: 13, bggStatus: 'failed' }, 0, 'This cannot be undone.'],
 	])('says what goes for %s', (_, fields, count, text) => {
-		expect(removeNote(createGame(fields), count)).toBe(text);
+		expect(removeNote(createGame(fields), expansions(count))).toBe(text);
+	});
+
+	it.each([
+		['a game added by hand', {}],
+		['a failed add', { bggId: 13, bggStatus: 'failed' }],
+	])('says that the BGG expansions of %s leave the BGG collection', (_, fields) => {
+		const note = removeNote(createGame(fields), [createGame(), createGame({ bggId: 325, bggStatus: 'pending' })]);
+
+		expect(note).toBe(`Its 2 expansions go too. ${bggExpansions} This cannot be undone.`);
+	});
+
+	it('does not say it for expansions whose add failed', () => {
+		const note = removeNote(createGame(), expansions(2, { bggId: 325, bggStatus: 'failed' }));
+
+		expect(note).toBe('Its 2 expansions go too. This cannot be undone.');
+	});
+
+	it('does not say it for a BGG game, whose own sentence covers the remove', () => {
+		const note = removeNote(createGame({ bggId: 13 }), expansions(1, { bggId: 325 }));
+
+		expect(note).not.toContain(bggExpansions);
 	});
 });
 

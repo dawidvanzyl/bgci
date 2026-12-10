@@ -430,6 +430,8 @@ Desktop components
 - Rules:
   - Use one primary button in each view or sheet.
   - Use the solid danger form only to confirm a removal.
+  - An action that repeats on each row of a list, such as `Add` on each known expansion, is not
+    primary.
 
 ### 6.2 Base game card (`card base`)
 
@@ -603,6 +605,9 @@ Desktop components
   - the body says what else goes and whether BGG changes: `Its {n} expansions go too.`, then
     `It is also removed from your BGG collection. You cannot add it again until that remove is done.`
     or `This cannot be undone.`;
+  - when the game is added by hand or its add to BGG failed, and one of its expansions is on BGG, the
+    body also says `Its BGG expansions are also removed from your BGG collection.`, before
+    `This cannot be undone.`;
   - actions: `Remove` (solid danger), then `Keep it`.
 - States: idle, saving (`Saving…`), removing (`Removing…`) and error (the form error line).
 - Rules:
@@ -679,6 +684,8 @@ Desktop components
   - The chart has `role="img"` and `aria-label="{metric} from {first} to {last}"`.
   - The rank chart is upside down, so that up is better.
   - The charts always show all snapshots.
+  - The labels are 12px to 13px at every width. The plot scales with its panel, and the labels do
+    not scale with it.
 
 ### 6.16 Snapshot table (`hist`)
 

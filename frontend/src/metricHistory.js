@@ -1,7 +1,7 @@
 import { formatRatingCount } from './ratingCount.js';
 
 const PLOT = { left: 5, right: 255, top: 5, bottom: 59 };
-export const METRIC_PLOT = Object.freeze({ width: 620, height: 200, left: 40, right: 580, top: 30, bottom: 160 });
+export const METRIC_PLOT = Object.freeze({ height: 200, left: 40, right: 580, top: 30, bottom: 160 });
 
 const oneDecimal = (value) => (value == null ? null : Number(value.toFixed(1)));
 const inTenths = (value) => Math.round(oneDecimal(value) * 10);

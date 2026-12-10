@@ -61,7 +61,7 @@ export function pageHtml({ game, model, dashboardUrl }) {
 
 function rowHtml(row, searchEnabled) {
 	const year = row.year ? ` <span class="muted">${esc(row.year)}</span>` : '';
-	let end = searchEnabled ? addButton(row, 'pill primary sm', 'Add') : '';
+	let end = searchEnabled ? addButton(row, 'pill sm', 'Add') : '';
 	if (row.owned) {
 		end = `${chipHtml(gameStatus(row.owned), `expansion-status-${esc(row.bggId)}`)}<a class="pill sm" href="${gameHref(row.owned.id)}" data-testid="open-expansion-${esc(row.bggId)}">Open</a>`;
 	}
