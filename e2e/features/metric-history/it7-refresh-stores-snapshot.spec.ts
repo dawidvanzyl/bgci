@@ -65,8 +65,9 @@ test.describe('Metric history — a refresh that changes a metric stores a snaps
 			ratingCount: '52.9k',
 			rank: '#512',
 		});
-		await expect(history.metricButtons).toHaveText(['Rating', 'Weight', 'Ratings', 'Rank']);
-		await expect(history.chartImage('Rating')).toBeVisible();
+		await expect(history.metricButtons).toHaveText(['All', 'Rating', 'Weight', 'Ratings', 'Rank']);
+		await expect(history.metric('all')).toHaveAttribute('aria-pressed', 'true');
+		await expect(history.stackChart).toBeVisible();
 		await expect(history.oneSnapshotLine).toBeHidden();
 	});
 
@@ -131,7 +132,7 @@ test.describe('Metric history — a refresh that changes a metric stores a snaps
 			rank: '#512',
 		});
 		await expect(history.oneSnapshotLine).toHaveText(oneSnapshotLine);
-		await expect(history.chart.filter({ visible: true })).toHaveCount(0);
+		await expect(history.charts.filter({ visible: true })).toHaveCount(0);
 	});
 
 	test('S4 — the history survives a reload and a second opening', async ({ page, request, mockBgg, jobsDashboard }) => {
