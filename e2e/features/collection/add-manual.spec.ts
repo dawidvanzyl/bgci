@@ -1,6 +1,9 @@
 import { expect, test } from '../../fixtures/base';
 import { expectEditFormValues } from '../../fixtures/formValues';
+import { storedGame } from '../../fixtures/storedGames';
 import { CollectionPage, listFields, type GameDetails } from '../../pages/CollectionPage';
+
+const noListEntries = Object.fromEntries(listFields.map((field) => [field, '']));
 
 const quillmaker: GameDetails = {
 	name: 'Quillmaker Guild',
@@ -26,7 +29,7 @@ const quillmaker: GameDetails = {
 };
 
 test.describe('Add game — user adds a game manually with every detail', { tag: ['@61IT1'] }, () => {
-	test('S1 — every detail and every list order survive a reload', async ({ page }) => {
+	test('S1 — every detail and every list order survive a reload', async ({ page, request }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
 		await expect(collection.emptyState).toBeVisible();
@@ -36,10 +39,10 @@ test.describe('Add game — user adds a game manually with every detail', { tag:
 
 		await expect(collection.cards).toHaveCount(1);
 		await expect(collection.card('Quillmaker Guild')).toContainText('2019');
-		await expectEditFormValues(collection, 'Quillmaker Guild', quillmaker);
+		await expectEditFormValues(collection, request, 'Quillmaker Guild', quillmaker);
 	});
 
-	test('S2 — two games keep their own lists', async ({ page }) => {
+	test('S2 — two games keep their own lists', async ({ page, request }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
 		await collection.addGame({ name: 'Ferry Lines', categories: 'Transport, Puzzle' });
@@ -48,13 +51,13 @@ test.describe('Add game — user adds a game manually with every detail', { tag:
 		await collection.reload();
 
 		await expect(collection.cards).toHaveCount(2);
-		await expectEditFormValues(collection, 'Ferry Lines', { categories: 'Transport, Puzzle' });
-		await expectEditFormValues(collection, 'Moss Garden', { categories: 'Nature' });
+		await expectEditFormValues(collection, request, 'Ferry Lines', { categories: 'Transport, Puzzle' });
+		await expectEditFormValues(collection, request, 'Moss Garden', { categories: 'Nature' });
 	});
 });
 
 test.describe('Add game — user adds a game manually without lists', { tag: ['@61IT2'] }, () => {
-	test('S1 — a game with only a name shows no list entries', async ({ page }) => {
+	test('S1 — a game with only a name shows no list entries', async ({ page, request }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
 
@@ -62,32 +65,24 @@ test.describe('Add game — user adds a game manually without lists', { tag: ['@
 		await collection.reload();
 
 		await expect(collection.card('Bare Bones Game')).toBeVisible();
-		await collection.openEdit('Bare Bones Game');
+		const stored = await storedGame(request, 'Bare Bones Game');
 		for (const field of listFields) {
-			await expect(collection.formField(field), field).toHaveValue('');
+			expect(stored[field], field).toEqual([]);
 		}
 	});
 
-	test('S2 — clearing every list on edit leaves no entries', async ({ page }) => {
+	test('S2 — an edit through the sheet leaves a game without lists with no entries', async ({ page, request }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
-		await collection.addGame({ name: 'Clearout Game', categories: 'Cards', mechanics: 'Drafting' });
+		await collection.addGame({ name: 'Clearout Game' });
 
 		await collection.openEdit('Clearout Game');
-		await collection.fillForm({
-			categories: '',
-			mechanics: '',
-			designers: '',
-			artists: '',
-			publishers: '',
-			subdomains: '',
-		});
-		await collection.saveForm();
+		await collection.gamePage.fillEdit({ year: '2020' });
+		await collection.gamePage.saveEdit();
 		await collection.reload();
 
-		await collection.openEdit('Clearout Game');
-		for (const field of listFields) {
-			await expect(collection.formField(field), field).toHaveValue('');
-		}
+		await collection.backToShelf();
+
+		await expectEditFormValues(collection, request, 'Clearout Game', { year: '2020', ...noListEntries });
 	});
 });
