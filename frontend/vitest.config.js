@@ -44,6 +44,11 @@ export default defineConfig({
 			{ name: '164UC6', description: 'A game matches only when it meets every active filter' },
 			{ name: '164UC7', description: 'Each active filter is counted and has a chip that removes only that filter' },
 			{ name: '164UC8', description: 'The shelf count covers base games, orphan expansions and matching expansions' },
+			{
+				name: '166UC1',
+				description: 'A row whose values span less than its smallest span uses the smallest span centred on the values',
+			},
+			{ name: '166UC2', description: 'The nearest snapshot is the one whose time is closest to the pointer' },
 		],
 	},
 });
