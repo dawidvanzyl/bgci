@@ -7,7 +7,7 @@ async function addHandGame(collection: CollectionPage): Promise<void> {
 	await collection.addGame({ name: handGameName, rating: '7.5' });
 }
 
-test.describe('Rating count — a game added by hand shows no count and no hero line', { tag: ['@74IT12'] }, () => {
+test.describe('Rating count — a game added by hand shows no count', { tag: ['@74IT12'] }, () => {
 	test("S1 — a hand game's rating badge has no count in any view", async ({ page }) => {
 		const collection = new CollectionPage(page);
 		await addHandGame(collection);
@@ -23,16 +23,16 @@ test.describe('Rating count — a game added by hand shows no count and no hero 
 		}
 	});
 
-	test('S2 — the dialog of a hand game has no hero line', async ({ page }) => {
+	test('S2 — the page of a hand game has no count', async ({ page }) => {
 		const collection = new CollectionPage(page);
 		await addHandGame(collection);
 
-		await collection.openEdit(handGameName);
+		await collection.openInfo(handGameName);
 
-		await expect(collection.formField('name')).toHaveValue(handGameName);
-		await expect(collection.infoHeroUpdated).toBeHidden();
-		await expect(collection.dialog).not.toContainText('ratings', { useInnerText: true });
-		await expect(collection.dialog).not.toContainText('Updated from BGG', { useInnerText: true });
+		const rating = collection.gamePage.fact('rating');
+		await expect(rating).toContainText('7.5');
+		await expect(rating).not.toContainText('ratings', { useInnerText: true });
+		await expect(rating).not.toContainText('updated today', { useInnerText: true });
 	});
 
 	test('S3 — a BGG game beside it still shows its count (control)', async ({ page }) => {

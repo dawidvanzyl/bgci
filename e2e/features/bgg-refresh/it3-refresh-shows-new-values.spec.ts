@@ -1,9 +1,9 @@
 import { expect, test } from '../../fixtures/base';
-import { bggGame } from '../../fixtures/bggGames';
 import { refreshTestTimeoutMs, runRefresh } from '../../fixtures/bggRefresh';
 import { catanBggId, seedSentGame } from '../../fixtures/bggSeeds';
 import type { BggGameMetrics } from '../../fixtures/mockBgg';
 import { refreshedRatingLine } from '../../fixtures/ratingLine';
+import { storedGame } from '../../fixtures/storedGames';
 import { CollectionPage } from '../../pages/CollectionPage';
 
 const newDescription = 'Harbour masters chart a quieter coastline.';
@@ -22,15 +22,14 @@ const newMetrics: BggGameMetrics = {
 	mechanics: ['Network and Route Building'],
 };
 
-test.describe('BGG refresh — the card and the info view show the new values', { tag: ['@74IT3'] }, () => {
-	test('S1 — every refreshed value reaches the card and the info view', async ({
+test.describe('BGG refresh — the card and the game page show the new values', { tag: ['@74IT3'] }, () => {
+	test('S1 — every refreshed value reaches the card and the game page', async ({
 		page,
 		request,
 		mockBgg,
 		jobsDashboard,
 	}) => {
 		test.setTimeout(refreshTestTimeoutMs);
-		const oldDescription = bggGame(catanBggId).description;
 		const collection = new CollectionPage(page);
 		await collection.goto();
 		await seedSentGame(collection, request, 'catan', 'Catan');
@@ -53,22 +52,23 @@ test.describe('BGG refresh — the card and the info view show the new values', 
 
 		await collection.openInfo('Catan');
 
-		const hero = collection.infoHero;
-		await expect(hero.locator('.info-hero-rating')).toHaveText('★ 8.4');
-		await expect(hero.locator('.badge-difficulty')).toHaveText('Expert');
-		await expect(hero).toContainText('⏱ 45–100 min');
-		await expect(hero.locator('.badge-age')).toHaveText('13+');
-		await expect(hero.locator('.badge-best-players')).toHaveText('★ Best 3–4p');
-		const panel = collection.infoPanel;
-		await expect(panel).toContainText(newDescription);
-		await expect(panel.locator('.tag', { hasText: 'Economic' })).toBeVisible();
-		await expect(panel.locator('.tag', { hasText: 'Network and Route Building' })).toBeVisible();
-		for (const old of ['Journeyman', '60–120 min']) {
-			await expect(hero).not.toContainText(old);
-		}
-		for (const old of [oldDescription, 'Negotiation', 'Dice Rolling', 'Trading']) {
-			await expect(panel).not.toContainText(old);
-		}
+		const { gamePage } = collection;
+		await expect(gamePage.heading).toHaveText('Catan');
+		await expect(gamePage.fact('rating')).toContainText('8.4');
+		await expect(gamePage.fact('weight')).toContainText('3.60');
+		await expect(gamePage.fact('weight')).toContainText('Expert');
+		await expect(gamePage.fact('time')).toContainText('75′');
+		await expect(gamePage.freshness).toHaveText(/^\s*Read from BGG/);
+		expect(await storedGame(request, 'Catan')).toMatchObject({
+			description: newDescription,
+			categories: ['Economic'],
+			mechanics: ['Network and Route Building'],
+			minAge: 13,
+			bestPlayerCountMin: 3,
+			bestPlayerCountMax: 4,
+			minPlayTimeMinutes: 45,
+			maxPlayTimeMinutes: 100,
+		});
 	});
 
 	test('S2 — the change survives a second reload', async ({ page, request, mockBgg, jobsDashboard }) => {
