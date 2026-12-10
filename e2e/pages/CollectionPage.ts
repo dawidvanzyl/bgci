@@ -1,6 +1,6 @@
 import { type Locator, type Page } from '@playwright/test';
 import { expect } from '../fixtures/expect';
-import { WeightBadge } from './WeightBadge';
+import { GamePage } from './GamePage';
 
 export interface GameDetails {
 	name: string;
@@ -70,40 +70,16 @@ export class CollectionPage {
 	/** Every card of the Shelf. */
 	readonly cards: Locator;
 	readonly noMatchState: Locator;
-	readonly infoPanel: Locator;
-	/** The title, rating and badges above the tabs of the Info dialog. */
-	readonly infoHero: Locator;
-	readonly infoHeroTitle: Locator;
-	readonly infoHeroRating: Locator;
-	/** The line with the rating count and the last change, under the hero title. */
-	readonly infoHeroUpdated: Locator;
-	readonly infoHeroBadges: Locator;
-	/** The open Add, Edit or Info dialog. */
-	readonly dialog: Locator;
-	readonly expansionsTab: Locator;
+	/** The page of the open game. */
+	readonly gamePage: GamePage;
 	readonly bggResults: Locator;
-	readonly knownExpansionOptions: Locator;
 	readonly statusBanner: Locator;
-	/** The Edit button of the Info dialog. Only a game added by hand has it. */
-	readonly infoEditButton: Locator;
-	/** The link to BoardGameGeek of the Info dialog. Only a game from BGG has it. */
-	readonly infoBggLink: Locator;
 	private readonly bggSearchInput: Locator;
 	readonly saveButton: Locator;
 	readonly modalTitle: Locator;
 	readonly cancelButton: Locator;
 	/** The inline warning of the Add from BGG form. */
 	readonly modalWarning: Locator;
-	/** The inline warning of the Known BGG expansions block. */
-	readonly knownExpansionWarning: Locator;
-	/** The inline warning of the BGG search block of the Expansions tab. */
-	readonly expansionSearchWarning: Locator;
-	readonly knownExpansionLabel: Locator;
-	readonly knownExpansionRow: Locator;
-	readonly knownAddButton: Locator;
-	readonly expansionSearchLabel: Locator;
-	readonly expansionSearchRow: Locator;
-	readonly expansionSearchInput: Locator;
 	private readonly shelfSearch: Locator;
 
 	constructor(private readonly page: Page) {
@@ -111,33 +87,15 @@ export class CollectionPage {
 		this.syncButton = page.locator('#btn-sync-bgg');
 		this.cards = page.getByTestId(/^game-card-/);
 		this.noMatchState = page.getByTestId('state-no-match');
-		this.infoPanel = page.locator('#game-info-panel');
-		this.infoHero = page.locator('#modal-info-hero');
-		this.infoHeroTitle = this.infoHero.locator('.info-hero-title');
-		this.infoHeroRating = this.infoHero.locator('.info-hero-rating');
-		this.infoHeroUpdated = this.infoHero.locator('.info-hero-updated');
-		this.infoHeroBadges = this.infoHero.locator('.info-hero-badges');
-		this.dialog = page.locator('#modal-overlay .modal');
-		this.expansionsTab = page.locator('#expansions-tab-content');
+		this.gamePage = new GamePage(page);
 		this.bggResults = page.locator('#bgg-search-results');
-		this.knownExpansionOptions = page.locator('.exp-known-select option:not([value=""])');
 		this.statusBanner = page.getByTestId('banner-unreachable');
 		this.bggSearchInput = page.locator('#bgg-search-input');
 		this.saveButton = page.locator('#btn-save');
 		this.modalTitle = page.locator('#modal-title');
 		this.cancelButton = page.locator('#btn-cancel');
 		this.modalWarning = page.locator('#game-form').getByTestId('inline-warning');
-		this.knownExpansionWarning = this.expansionsTab.locator('.exp-known-wrap').getByTestId('inline-warning');
-		this.expansionSearchWarning = this.expansionsTab.locator('.exp-search-wrap').getByTestId('inline-warning');
-		this.knownExpansionLabel = this.expansionsTab.locator('.exp-known-wrap > label');
-		this.knownExpansionRow = this.expansionsTab.locator('.exp-known-row');
-		this.knownAddButton = this.knownExpansionRow.locator('button');
-		this.expansionSearchLabel = this.expansionsTab.locator('.exp-search-wrap > label');
-		this.expansionSearchRow = this.expansionsTab.locator('.exp-search-row');
-		this.expansionSearchInput = this.expansionsTab.locator('.exp-search-input');
 		this.shelfSearch = page.getByTestId('shelf-search');
-		this.infoEditButton = this.infoPanel.getByRole('button', { name: /Edit$/ });
-		this.infoBggLink = this.infoPanel.getByRole('link', { name: /View on BGG/ });
 	}
 
 	async goto(): Promise<void> {
@@ -193,31 +151,6 @@ export class CollectionPage {
 		await this.page.getByTestId(view === 'Covers' ? 'view-grid' : 'view-list').click();
 	}
 
-	/** The weight badge in the hero of the open Info dialog. */
-	heroWeightBadge(): WeightBadge {
-		return new WeightBadge(this.infoHero);
-	}
-
-	/** The rating on the owned expansion row. */
-	ownedExpansionRating(name: string): Locator {
-		return this.ownedExpansionRow(name).locator('.badge-rating');
-	}
-
-	/** The BGG badge on the owned expansion row. */
-	ownedExpansionBadge(name: string): Locator {
-		return this.ownedExpansionRow(name).getByTestId('bgg-badge');
-	}
-
-	ownedExpansionStatusMark(name: string): Locator {
-		return this.ownedExpansionBadge(name).getByTestId('bgg-status-mark');
-	}
-
-	ownedExpansionRow(name: string): Locator {
-		return this.expansionsTab.locator('.exp-owned-item', {
-			has: this.page.locator('.exp-owned-name', { hasText: name }),
-		});
-	}
-
 	/** Reloads the page until the condition holds. */
 	async reloadUntil(condition: () => Promise<boolean>, message: string): Promise<void> {
 		await expect
@@ -261,18 +194,25 @@ export class CollectionPage {
 		return this.page.locator(fieldIds[field]);
 	}
 
-	/** Opens the edit form of a game added by hand, through its Info dialog. */
+	/** Opens the edit sheet of a game added by hand, from its card on the Shelf. */
 	async openEdit(name: string): Promise<void> {
 		await this.openInfo(name);
-		await this.infoEditButton.click();
-		await this.page.locator('#game-form').waitFor();
+		await this.gamePage.openEdit();
 	}
 
+	/** Opens the page of the game from its card on the Shelf. */
 	async openInfo(name: string): Promise<void> {
 		await this.cardLink(name).click();
-		await this.infoPanel.waitFor();
+		await this.gamePage.heading.filter({ hasText: name }).waitFor();
 	}
 
+	/** Leaves the open game page through its back link and waits until the page is gone. */
+	async backToShelf(): Promise<void> {
+		await this.gamePage.backLink.click();
+		await this.gamePage.root.waitFor({ state: 'hidden' });
+	}
+
+	/** Saves the Add dialog and waits until it is closed. */
 	async saveForm(): Promise<void> {
 		await this.saveButton.click();
 		await this.page.locator('#modal-overlay.hidden').waitFor({ state: 'attached' });
@@ -283,63 +223,25 @@ export class CollectionPage {
 		await this.page.locator('#modal-overlay.hidden').waitFor({ state: 'attached' });
 	}
 
-	async openExpansionsTab(): Promise<void> {
-		await this.page.locator('.modal-tab-btn[data-tab="expansions"]').click();
-		await this.expansionsTab.waitFor();
-	}
-
-	async addManualExpansion(name: string): Promise<void> {
-		await this.expansionsTab.getByPlaceholder('Expansion name…').fill(name);
-		await this.expansionsTab.locator('.exp-manual-row').getByRole('button', { name: 'Add' }).click();
-		await this.expansionsTab.locator('.exp-owned-name', { hasText: name }).waitFor();
-	}
-
+	/** Adds a known expansion on the open base game page and waits until its row shows that it is owned. */
 	async addKnownBggExpansion(name: string): Promise<void> {
-		const select = this.expansionsTab.locator('.exp-known-select');
-		await this.page.locator('.exp-known-select:not([disabled])').waitFor();
-		const value = await select.locator('option', { hasText: name }).getAttribute('value');
-		await select.selectOption(value ?? '');
-		await this.expansionsTab.locator('.exp-known-row').getByRole('button', { name: 'Add' }).click();
-		await this.expansionsTab.locator('.exp-owned-name', { hasText: name }).waitFor();
+		await this.tryAddKnownBggExpansion(name);
+		await this.gamePage.expansionStatus(name).waitFor();
 	}
 
 	/** As `addKnownBggExpansion`, but it does not wait for the owned row, because the add may be refused. */
 	async tryAddKnownBggExpansion(name: string): Promise<void> {
-		const select = this.expansionsTab.locator('.exp-known-select');
-		await this.page.locator('.exp-known-select:not([disabled])').waitFor();
-		const value = await select.locator('option', { hasText: name }).getAttribute('value');
-		await select.selectOption(value ?? '');
-		await this.knownAddButton.click();
+		await this.gamePage.addExpansionButton(name).click();
 	}
 
-	/** Types the query in the Expansions tab search, waits for the result row and clicks it. */
-	async pickExpansionSearchResult(query: string, resultName: string): Promise<void> {
-		await this.typeExpansionSearch(query, resultName);
-		await this.expansionSearchResultRow(resultName).click();
-	}
-
-	/** Types the query in the Expansions tab search and waits for the result row. */
-	async typeExpansionSearch(query: string, resultName: string): Promise<void> {
-		await this.fillAndAwaitSearch(this.expansionSearchInput, query);
-		await this.expansionSearchResultRow(resultName).waitFor();
-	}
-
-	/**
-	 * Types the query and waits for the answer of the BGG search that it starts. The page searches 400 ms after the last
-	 * key. Without this wait, the next step finds the result rows only on a later retry, up to half a second after they show.
-	 */
-	private async fillAndAwaitSearch(input: Locator, query: string): Promise<void> {
-		const answered = this.page.waitForResponse((response) => response.url().includes('/api/bgg/search?'));
-		await input.fill(query);
-		await answered;
-	}
-
-	expansionSearchResultRow(resultName: string): Locator {
-		return this.expansionsTab.locator('.exp-search-results li', { hasText: resultName });
-	}
-
+	/** The row of the owned known expansion on the open base game page. */
 	ownedExpansion(name: string): Locator {
-		return this.expansionsTab.locator('.exp-owned-name', { hasText: name });
+		return this.gamePage.ownedKnownRow(name);
+	}
+
+	/** The status chip of the owned known expansion on the open base game page. */
+	ownedExpansionStatus(name: string): Locator {
+		return this.gamePage.expansionStatus(name);
 	}
 
 	async searchBgg(query: string): Promise<void> {
@@ -411,14 +313,16 @@ export class CollectionPage {
 		await this.page.locator('#btn-sync-bgg:not([disabled])').waitFor();
 	}
 
+	/** Removes the game through its page, from its card on the Shelf. */
 	async remove(name: string): Promise<void> {
 		await this.openInfo(name);
-		await this.page.getByTestId('dialog-remove').click();
-		await this.page.locator('#btn-confirm-delete').click();
+		await this.gamePage.remove();
 	}
 
+	/** Removes an owned expansion through its own page, from the open base game page. It ends on the Shelf. */
 	async removeExpansion(name: string): Promise<void> {
-		await this.expansionsTab.locator('.exp-owned-item', { hasText: name }).locator('.exp-remove-btn').click();
+		await this.gamePage.openOwnedExpansion(name);
+		await this.gamePage.remove();
 	}
 
 	/** Reads the bounding box of an element that is on the page. */
