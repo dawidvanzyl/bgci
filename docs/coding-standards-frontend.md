@@ -14,7 +14,7 @@ Vite.
 
 ```text
 frontend/
-├── index.html          # Static page shell: tab bars, tab pages, dialogs
+├── index.html          # Static page shell: tab bars, tab pages, game page, dialogs
 ├── public/
 │   ├── style.css       # All styles (design tokens as CSS variables)
 │   ├── config.js       # Runtime config (untracked); config.js.example is the template
@@ -28,7 +28,7 @@ frontend/
     ├── state.js        # Shared mutable state and its setters
     ├── api.js          # The only module that calls fetch
     ├── shell.js        # Tab bars, tab pages and the phone breakpoint
-    ├── router.js       # The tabs and the tab of an address
+    ├── router.js       # The tabs, and the tab and game of an address
     ├── shelfScreen.js  # Draws the Shelf and turns its events into changes
     ├── shelfView.js    # Desktop Shelf markup
     ├── shelfPhone.js   # Phone Shelf markup and sheets
@@ -38,9 +38,16 @@ frontend/
     ├── shelfSelections.js # The saved sort, filters, mode and views
     ├── coverFlag.js    # The one status flag of a game
     ├── freshness.js    # Old values, the freshness line and the banner
-    ├── modal.js        # Add, edit, info and confirm dialogs
+    ├── gameScreen.js   # Draws the game page and turns its events into changes
+    ├── gameView.js     # Desktop game page markup
+    ├── gamePhone.js    # Phone game page markup
+    ├── gameMarkup.js   # Markup that both game page layouts share
+    ├── gameSheets.js   # Edit, confirm and actions sheets
+    ├── gameModel.js    # Facts, callout, freshness, known expansions, payloads and error texts
+    ├── historyView.js  # The History section: metric switch, chart and snapshot table
+    ├── metricHistory.js # Snapshot rows, change marks and chart points
+    ├── modal.js        # Add dialog
     ├── bgg.js          # BGG search and availability UI
-    ├── expansions.js   # Expansions tab
     └── helpers.js      # Small pure utilities and button-loading helpers
 ```
 
