@@ -1116,7 +1116,7 @@ body.m .sync-panel { top: 100%; right: 14px; width: min(400px, calc(100vw - 28px
 
 .mtop { position: sticky; top: 0; z-index: 85; padding: 10px 14px 0; background: var(--bg); }
 .mtop .row { display: flex; align-items: center; gap: 8px; }
-.msearch { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; height: 42px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: var(--pill); background: var(--s1); color: var(--muted); }
+.msearch { display: flex; flex: 1; align-items: center; gap: 8px; font-size: 15px; font-weight: 400; min-width: 0; height: 42px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: var(--pill); background: var(--s1); color: var(--muted); }
 .msearch input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--text); font-size: 15px; }
 .msearch input:focus-visible { outline: 0; }
 .msearch:focus-within { border-color: var(--accent); }
@@ -1124,7 +1124,7 @@ body.m .sync-panel { top: 100%; right: 14px; width: min(400px, calc(100vw - 28px
 .ibtn.flat { border: 0; background: none; }
 .ibtn .n { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--pill); background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; }
 .mscope { display: flex; align-items: center; gap: 20px; margin-top: 6px; border-bottom: 1px solid var(--line); }
-.mscope button[data-act="mode"] { position: relative; margin-bottom: -1px; padding: 9px 0 8px; border: 0; border-bottom: 2.5px solid transparent; background: none; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+.mscope button[data-act="mode"] { position: relative; margin-bottom: -1px; padding: 9px 0 8px; border: 0; border-bottom: 2.5px solid transparent; background: none; color: var(--muted); font-size: 15px; font-weight: 600; cursor: pointer; }
 .mscope button[data-act="mode"][aria-pressed="true"] { border-bottom-color: var(--accent); color: var(--text); }
 .mscope small { margin-left: 5px; color: var(--muted); font-size: inherit; font-weight: 500; }
 .mscope .ibtn { width: 36px; height: 36px; margin-left: auto; color: var(--muted); }
