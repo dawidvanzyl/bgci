@@ -8,6 +8,7 @@ import {
 	importBySync,
 	isRemoveOf,
 	jobTimeoutMs,
+	openCatanExpansions,
 	seafarersItem,
 	seedSentGame,
 	waitForBggStatus,
@@ -100,16 +101,16 @@ test.describe('Sync BGG — a delete made by the sync queues no BGG remove', { t
 		await mockBgg.setCollection([catanItem]);
 
 		await collection.sync();
-		await collection.openInfo('Catan');
-		await collection.openExpansionsTab();
+		await openCatanExpansions(collection);
+		await expect(collection.gamePage.addExpansionButton(seafarersItem.name)).toBeVisible();
 		await expect(collection.ownedExpansion(seafarersItem.name)).toHaveCount(0);
-		await collection.closeModal();
+		await collection.backToShelf();
 
 		await collection.reload();
-		await collection.openInfo('Catan');
-		await collection.openExpansionsTab();
+		await openCatanExpansions(collection);
+		await expect(collection.gamePage.addExpansionButton(seafarersItem.name)).toBeVisible();
 		await expect(collection.ownedExpansion(seafarersItem.name)).toHaveCount(0);
-		await collection.closeModal();
+		await collection.backToShelf();
 		await expect(collection.card('Catan')).toBeVisible();
 
 		await expectNoRemoveSent(collection, request, mockBgg, jobsDashboard, seafarersItem.collId);

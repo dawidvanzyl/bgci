@@ -13,6 +13,9 @@ const PHONE_ICONS = {
 	close: '<path d="M6 6l12 12M18 6L6 18"/>',
 	chevron: '<path d="M6 9l6 6 6-6"/>',
 	warning: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>',
+	back: '<path d="M15 5l-7 7 7 7"/>',
+	more: '<circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/>',
+	plus: '<path d="M12 5v14M5 12h14"/>',
 };
 
 export const icon = (name, size = 20) => lineIcon(size, 24, 2, PHONE_ICONS[name]);
@@ -43,7 +46,18 @@ export function weightHtml(game, sortKey, tagName, className) {
 	return `<${tagName} class="${className}" data-testid="weight-${esc(game.id)}" title="${esc(tag.title)}"><b>${tag.label}</b>${figure}</${tagName}>`;
 }
 
-const stateBox = (testId, content) => `<div class="state" data-testid="${testId}">${content}</div>`;
+export const stateBox = (testId, content) => `<div class="state" data-testid="${testId}">${content}</div>`;
+
+/** A phone bottom sheet. Its close button and its backdrop carry `data-act="close-sheet"`. */
+export function bottomSheet(testId, title, body, footer = '') {
+	return `<div class="msback" data-act="close-sheet" data-testid="sheet-backdrop"></div>
+		<div class="msheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" data-testid="${testId}">
+			<div class="grab" aria-hidden="true"></div>
+			<div class="mshh"><h2 id="sheet-title">${esc(title)}</h2><button type="button" class="ibtn flat" data-act="close-sheet" data-testid="sheet-close" aria-label="Close">${icon('close')}</button></div>
+			<div class="mshb">${body}</div>
+			${footer ? `<div class="mshf">${footer}</div>` : ''}
+		</div>`;
+}
 
 export const errorState = (message) =>
 	stateBox(

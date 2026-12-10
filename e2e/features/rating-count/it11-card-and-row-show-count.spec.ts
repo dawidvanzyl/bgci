@@ -34,18 +34,20 @@ test.describe('Rating count — the rating badge shows the count of a BGG game',
 		await expect(collection.card('Catan')).not.toContainText('512', { useInnerText: true });
 	});
 
-	test('S4 — an owned expansion row from BGG shows the count and gets the count title', async ({ page, request }) => {
+	test('S4 — the page of an owned expansion from BGG shows the count', async ({ page, request }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
 		await seedSentGame(collection, request, 'catan', 'Catan');
 		await seedSentExpansion(collection, request, catanSeafarersName);
 
+		await collection.backToShelf();
 		await collection.reload();
 		await openCatanExpansions(collection);
+		await collection.gamePage.openOwnedExpansion(catanSeafarersName);
 
-		const badge = collection.ownedExpansionRating(catanSeafarersName);
-		await expect(badge).toHaveAttribute('title', '18.4k ratings');
-		await expect(badge).toHaveText('★ 7.4 · 18.4k');
+		const rating = collection.gamePage.fact('rating');
+		await expect(rating).toContainText('7.4');
+		await expect(rating).toContainText('18.4k ratings');
 	});
 
 	test('S5 — the count survives a reload', async ({ page }) => {

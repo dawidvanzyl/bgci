@@ -1,51 +1,41 @@
 import { expect, test } from '../../fixtures/base';
 import { expectEditFormValues } from '../../fixtures/formValues';
+import { expectShelfAddress } from '../../fixtures/gamePage';
+import { seedHandFamilies } from '../../fixtures/shelfSeeds';
 import { CollectionPage } from '../../pages/CollectionPage';
 
 test.describe('Edit game — edits persist after a reload', { tag: ['@61IT3'] }, () => {
-	test('S1 — edited details and a reordered list persist', async ({ page }) => {
+	test('S1 — edited details persist', async ({ page, request }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
-		await collection.addGame({
-			name: 'Draft Original',
-			year: '2001',
-			minAge: '8',
-			mechanics: 'Set Collection, Dice Rolling, Bluffing',
-		});
+		await collection.addGame({ name: 'Draft Original', year: '2001', playTime: '30', weight: '2' });
 
 		await collection.openEdit('Draft Original');
-		await collection.fillForm({
-			name: 'Draft Revised',
-			year: '2015',
-			minAge: '14',
-			mechanics: 'Bluffing, Set Collection',
-		});
-		await collection.saveForm();
+		await collection.gamePage.fillEdit({ name: 'Draft Revised', year: '2015', playTime: '45', weight: '3.5' });
+		await collection.gamePage.saveEdit();
 		await collection.reload();
+		await collection.backToShelf();
 
 		await expect(collection.card('Draft Revised')).toBeVisible();
 		await expect(collection.card('Draft Original')).toHaveCount(0);
-		await expectEditFormValues(collection, 'Draft Revised', {
-			year: '2015',
-			minAge: '14',
-			mechanics: 'Bluffing, Set Collection',
-		});
+		await expectEditFormValues(collection, request, 'Draft Revised', { year: '2015', playTime: '45', weight: '3.5' });
 	});
 
-	test('S2 — editing one game does not change another', async ({ page }) => {
+	test('S2 — editing one game does not change another', async ({ page, request }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
-		await collection.addGame({ name: 'Edit Target', categories: 'Racing' });
-		await collection.addGame({ name: 'Bystander', categories: 'Trivia' });
+		await collection.addGame({ name: 'Edit Target', weight: '2' });
+		await collection.addGame({ name: 'Bystander', weight: '3' });
 
 		await collection.openEdit('Edit Target');
-		await collection.fillForm({ categories: 'Racing, Pirates' });
-		await collection.saveForm();
+		await collection.gamePage.fillEdit({ weight: '4.5' });
+		await collection.gamePage.saveEdit();
 		await collection.reload();
+		await collection.backToShelf();
 
 		await expect(collection.cards).toHaveCount(2);
-		await expectEditFormValues(collection, 'Edit Target', { categories: 'Racing, Pirates' });
-		await expectEditFormValues(collection, 'Bystander', { categories: 'Trivia' });
+		await expectEditFormValues(collection, request, 'Edit Target', { weight: '4.5' });
+		await expectEditFormValues(collection, request, 'Bystander', { weight: '3' });
 	});
 });
 
@@ -75,5 +65,29 @@ test.describe('Remove game — removals persist after a reload', { tag: ['@61IT4
 
 		await expect(collection.emptyState).toContainText('Your shelf is empty');
 		await expect(collection.cards).toHaveCount(0);
+	});
+
+	test('S3 — removing a base game removes its expansions, and that persists', async ({ page, request }) => {
+		const games = await seedHandFamilies(request);
+		const collection = new CollectionPage(page);
+		const { gamePage } = collection;
+		await gamePage.goto(games.harbourLights);
+		await expect(gamePage.heading).toHaveText('Harbour Lights');
+
+		await gamePage.removeButton.click();
+
+		await expect(gamePage.removeSheet).toContainText('Remove Harbour Lights?');
+		await expect(gamePage.removeSheet).toContainText('Its 2 expansions go too. This cannot be undone.');
+
+		await gamePage.confirmRemoveButton.click();
+		await expectShelfAddress(page);
+		await collection.reload();
+
+		const listed = ((await (await request.get('/api/games')).json()) as { name: string }[]).map((game) => game.name);
+		expect(listed).toContain('Lantern Road');
+		for (const removed of ['Harbour Lights', 'Harbour Lights: Storm Season', 'Harbour Lights: Night Market']) {
+			expect(listed).not.toContain(removed);
+		}
+		await expect(collection.card('Lantern Road')).toBeVisible();
 	});
 });

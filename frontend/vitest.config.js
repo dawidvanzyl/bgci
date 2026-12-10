@@ -32,7 +32,7 @@ export default defineConfig({
 			{ name: '145UC8', description: 'A time of day reads as a relative time, past or future' },
 			{ name: '145UC9', description: 'The newest 5 errors show with a Show all label when there are more' },
 			{ name: '145UC10', description: 'An error names its job and marks a manual sync' },
-			{ name: '155UC1', description: 'One module holds the five weight levels for the cards and the dialog' },
+			{ name: '155UC1', description: 'One module holds the five weight levels for the cards and the game page' },
 			{ name: '155UC2', description: 'The level lookup returns the right level at each bound and above 5' },
 			{ name: '155UC3', description: 'The weight tooltip text uses two decimals and the level range' },
 			{ name: '155UC4', description: 'The expansion rating badge text matches the list format with or without count' },

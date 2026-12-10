@@ -10,6 +10,7 @@ import {
 	catanSeafarersName,
 	isRemoveOf,
 	jobTimeoutMs,
+	openCatanExpansions,
 	seafarersBggId,
 	seedSentExpansion,
 	seedSentGame,
@@ -38,7 +39,7 @@ export async function seedHeldRemove(
 
 /**
  * Catan (sent) owns Catan: Seafarers (sent). The expansion is removed and mock BGG holds the remove.
- * Catan's Expansions tab is left open. Returns the collection item id of the remove.
+ * Catan's page is left open. Returns the collection item id of the remove.
  */
 export async function seedHeldExpansionRemove(
 	collection: CollectionPage,
@@ -52,6 +53,7 @@ export async function seedHeldExpansionRemove(
 	await mockBgg.holdWrites('all');
 	await collection.removeExpansion(catanSeafarersName);
 	await waitUntilWriteHeld(mockBgg, 'remove', isRemoveOf(collId));
+	await openCatanExpansions(collection);
 	return collId;
 }
 

@@ -33,15 +33,15 @@ test.describe('Sync BGG — sync keeps games whose BGG add has failed', { tag: [
 		await importBySync(collection, 'Catan');
 		await openCatanExpansions(collection);
 		await seedFailedKnownExpansion(collection, request, mockBgg, jobsDashboard, seafarers);
-		await collection.closeModal();
+		await collection.backToShelf();
 
 		await collection.sync();
 		await openCatanExpansions(collection);
-		await expect(collection.ownedExpansionStatusMark(seafarers)).toHaveAttribute('data-bgg-status', 'failed');
-		await collection.closeModal();
+		await expect(collection.ownedExpansionStatus(seafarers)).toHaveText('Failed');
+		await collection.backToShelf();
 
 		await collection.reload();
 		await openCatanExpansions(collection);
-		await expect(collection.ownedExpansionStatusMark(seafarers)).toHaveAttribute('data-bgg-status', 'failed');
+		await expect(collection.ownedExpansionStatus(seafarers)).toHaveText('Failed');
 	});
 });

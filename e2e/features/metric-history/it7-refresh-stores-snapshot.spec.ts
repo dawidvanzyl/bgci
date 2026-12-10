@@ -4,12 +4,13 @@ import { refreshTestTimeoutMs, runRefresh } from '../../fixtures/bggRefresh';
 import { catanBggId, seedSentGame } from '../../fixtures/bggSeeds';
 import { expectSnapshotRow, oneSnapshotLine } from '../../fixtures/metricHistory';
 import type { MockBgg } from '../../fixtures/mockBgg';
+import { storedGame } from '../../fixtures/storedGames';
 import { CollectionPage } from '../../pages/CollectionPage';
 import { HistoryPanel } from '../../pages/HistoryPanel';
 
 const minus = '−';
 const newDescription = 'A longer story about island trade.';
-const tableColumns = ['Date', 'Status', 'Rating', 'Weight', 'Ratings', 'Rank'];
+const tableColumns = ['Date', '', 'Rating', 'Weight', 'Ratings', 'Rank'];
 
 async function seedSentCatan(page: Page, request: APIRequestContext): Promise<CollectionPage> {
 	const collection = new CollectionPage(page);
@@ -25,11 +26,6 @@ async function seedBetterCatan(page: Page, request: APIRequestContext, mockBgg: 
 	return collection;
 }
 
-async function openCatanHistory(collection: CollectionPage, history: HistoryPanel): Promise<void> {
-	await collection.openInfo('Catan');
-	await history.open();
-}
-
 test.describe('Metric history — a refresh that changes a metric stores a snapshot', { tag: ['@74IT7'] }, () => {
 	test('S1 — a better rating and rank are listed first with better marks', async ({
 		page,
@@ -43,9 +39,8 @@ test.describe('Metric history — a refresh that changes a metric stores a snaps
 
 		await runRefresh(jobsDashboard);
 		await collection.reload();
-		await openCatanHistory(collection, history);
+		await collection.openInfo('Catan');
 
-		await expect(history.snapshotsTitle).toHaveText('Snapshots (2)');
 		await expect(history.columns).toHaveText(tableColumns);
 		await expect(history.rows).toHaveCount(2);
 		await expectSnapshotRow(history.rows.nth(0), {
@@ -70,11 +65,9 @@ test.describe('Metric history — a refresh that changes a metric stores a snaps
 			ratingCount: '52.9k',
 			rank: '#512',
 		});
-		await expect(history.chartNames).toHaveText(['Rating', 'Weight', 'Ratings', 'Rank']);
-		for (const name of ['Rating', 'Weight', 'Ratings', 'Rank']) {
-			await expect(history.chartImage(name)).toBeVisible();
-		}
-		await expect(history.trendMessage).toBeHidden();
+		await expect(history.metricButtons).toHaveText(['Rating', 'Weight', 'Ratings', 'Rank']);
+		await expect(history.chartImage('Rating')).toBeVisible();
+		await expect(history.oneSnapshotLine).toBeHidden();
 	});
 
 	test('S2 — a worse rating and rank get worse marks', async ({ page, request, mockBgg, jobsDashboard }) => {
@@ -85,9 +78,8 @@ test.describe('Metric history — a refresh that changes a metric stores a snaps
 
 		await runRefresh(jobsDashboard);
 		await collection.reload();
-		await openCatanHistory(collection, history);
+		await collection.openInfo('Catan');
 
-		await expect(history.snapshotsTitle).toHaveText('Snapshots (2)');
 		await expect(history.rows).toHaveCount(2);
 		await expectSnapshotRow(history.rows.nth(0), {
 			date: await history.today(),
@@ -126,11 +118,9 @@ test.describe('Metric history — a refresh that changes a metric stores a snaps
 
 		await runRefresh(jobsDashboard);
 		await collection.reload();
+		expect((await storedGame(request, 'Catan')).description).toBe(newDescription);
 		await collection.openInfo('Catan');
-		await expect(collection.infoPanel.locator('.info-description-box')).toHaveText(newDescription);
-		await history.open();
 
-		await expect(history.snapshotsTitle).toHaveText('Snapshots (1)');
 		await expect(history.rows).toHaveCount(1);
 		await expectSnapshotRow(history.rows.nth(0), {
 			date: await history.today(),
@@ -140,8 +130,8 @@ test.describe('Metric history — a refresh that changes a metric stores a snaps
 			ratingCount: '52.9k',
 			rank: '#512',
 		});
-		await expect(history.trendMessage).toHaveText(oneSnapshotLine);
-		await expect(history.charts.filter({ visible: true })).toHaveCount(0);
+		await expect(history.oneSnapshotLine).toHaveText(oneSnapshotLine);
+		await expect(history.chart.filter({ visible: true })).toHaveCount(0);
 	});
 
 	test('S4 — the history survives a reload and a second opening', async ({ page, request, mockBgg, jobsDashboard }) => {
@@ -149,26 +139,23 @@ test.describe('Metric history — a refresh that changes a metric stores a snaps
 		const collection = await seedBetterCatan(page, request, mockBgg);
 		const history = new HistoryPanel(page);
 		const expectNewValuesFirst = async (): Promise<void> => {
-			await expect(history.snapshotsTitle).toHaveText('Snapshots (2)');
+			await expect(history.rows).toHaveCount(2);
 			await expect(history.rows.nth(0).locator('td').nth(2)).toContainText('7.3');
 			await expect(history.rows.nth(0).locator('td').nth(5)).toContainText('#509');
 		};
 
 		await runRefresh(jobsDashboard);
 		await collection.reload();
-		await openCatanHistory(collection, history);
-		await expect(history.snapshotsTitle).toHaveText('Snapshots (2)');
+		await collection.openInfo('Catan');
+		await expect(history.rows).toHaveCount(2);
 
-		await history.infoTab.click();
-		await expect(collection.infoPanel).toBeVisible();
-		await expect(history.panel).toBeHidden();
-		await history.open();
-		await expect(collection.infoPanel).toBeHidden();
+		await collection.backToShelf();
+		await collection.openInfo('Catan');
 		await expectNewValuesFirst();
 
-		await collection.closeModal();
+		await collection.backToShelf();
 		await collection.reload();
-		await openCatanHistory(collection, history);
+		await collection.openInfo('Catan');
 		await expectNewValuesFirst();
 	});
 });

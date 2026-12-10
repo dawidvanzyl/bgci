@@ -26,6 +26,8 @@ export class ShelfPage {
 	readonly phoneViewButton: Locator;
 	readonly familySheet: Locator;
 	readonly sheetCloseButton: Locator;
+	/** The Shelf tab of the top bar, or of the bottom bar on a phone. */
+	readonly shelfTab: Locator;
 
 	constructor(private readonly page: Page) {
 		this.search = page.getByTestId('shelf-search');
@@ -44,6 +46,7 @@ export class ShelfPage {
 		this.phoneViewButton = page.getByTestId('view-toggle');
 		this.familySheet = page.getByTestId('family-sheet');
 		this.sheetCloseButton = page.getByTestId('sheet-close');
+		this.shelfTab = page.getByTestId('nav-shelf');
 	}
 
 	async goto(): Promise<void> {
@@ -59,6 +62,11 @@ export class ShelfPage {
 	/** The card, row or cover of the game. Give a scope to read the one inside a family band or sheet. */
 	card(id: string, scope: Page | Locator = this.page): Locator {
 		return scope.getByTestId(`game-card-${id}`);
+	}
+
+	/** The link of the card, row or cover. It opens the game. */
+	cardLink(id: string, scope: Page | Locator = this.page): Locator {
+		return scope.getByTestId(`open-game-${id}`);
 	}
 
 	/** Every card, row or cover inside the scope. */

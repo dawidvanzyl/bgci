@@ -71,3 +71,8 @@ export function expectLeftUnderHeading(layout: TableLayout, column: number, edge
 	const label = edgesOf(layout.headings[column].label, `The heading text of column ${column}`);
 	expectSameEdge(edgesOf(edges, what).left, label.left, `Left edge of ${what}`);
 }
+
+/** The left edge of a value or a badge is at the left edge of the content of its heading cell, which may be empty. */
+export function expectLeftInHeadingCell(layout: TableLayout, column: number, edges: Edges | null, what: string): void {
+	expectSameEdge(edgesOf(edges, what).left, layout.headings[column].contentLeft, `Left edge of ${what}`);
+}

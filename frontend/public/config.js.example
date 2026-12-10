@@ -1,1 +1,2 @@
 window.API_OVERRIDE = 'http://localhost:5074/api';
+window.JOBS_DASHBOARD_URL = 'http://localhost:15003';

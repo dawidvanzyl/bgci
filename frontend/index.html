@@ -39,26 +39,21 @@
       <div id="shelf-body"></div>
     </section>
     <section id="page-other" hidden></section>
+    <section id="page-game" class="game-page" data-testid="game-page" hidden></section>
   </main>
 
   <nav id="mbar" class="mbar" aria-label="Main"></nav>
   <div id="sheet-root"></div>
+  <div id="game-sheet-root"></div>
 
-  <!-- Modal: Add / Edit Game -->
+  <!-- Modal: Add Game -->
   <div id="modal-overlay" class="modal-overlay hidden">
     <div class="modal">
       <div class="modal-header">
         <h2 id="modal-title">Add Game</h2>
         <button id="modal-close" class="btn-icon">&times;</button>
       </div>
-      <div id="modal-info-hero" class="hidden"></div>
-      <div id="modal-tabs" class="modal-tabs hidden">
-        <button class="modal-tab-btn active" data-tab="info">Info</button>
-        <button class="modal-tab-btn" data-tab="expansions">Expansions</button>
-        <button class="modal-tab-btn hidden" data-tab="history">History</button>
-      </div>
       <form id="game-form" novalidate>
-        <input type="hidden" id="form-id" />
         <input type="hidden" id="form-bgg-id" />
         <input type="hidden" id="form-bgg-rating-count" />
         <input type="hidden" id="form-bgg-rank" />
@@ -154,21 +149,6 @@
           <button type="submit" id="btn-save" class="pill primary">Save</button>
         </div>
       </form>
-      <div id="game-info-panel" class="hidden"></div>
-      <div id="expansions-tab-content" class="hidden"></div>
-      <div id="history-tab-content" class="hist-panel hidden"></div>
-    </div>
-  </div>
-
-  <!-- Confirm Delete Dialog -->
-  <div id="confirm-overlay" class="modal-overlay hidden">
-    <div class="modal modal-sm">
-      <h2>Remove Game?</h2>
-      <p id="confirm-message"></p>
-      <div class="form-actions">
-        <button id="btn-confirm-cancel" class="pill">Cancel</button>
-        <button id="btn-confirm-delete" class="pill danger solid">Remove</button>
-      </div>
     </div>
   </div>
 

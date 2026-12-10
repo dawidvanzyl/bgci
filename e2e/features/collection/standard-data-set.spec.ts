@@ -2,8 +2,6 @@ import { bggGame, readBggGames } from '../../fixtures/bggGames';
 import { expect, test } from '../../fixtures/base';
 import { CollectionPage, listFields } from '../../pages/CollectionPage';
 
-const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 test.describe('Standard data set — mock BGG serves the games the data set defines', { tag: ['@72IT20'] }, () => {
 	test('S1 — a base game search result and details match its data-set entry', async ({ page }) => {
 		const azul = bggGame(230802);
@@ -41,12 +39,6 @@ test.describe('Standard data set — mock BGG serves the games the data set defi
 		const card = collection.card(azul.name);
 		await expect(card).toContainText(String(azul.year));
 		await expect(collection.ratingBadge(azul.name)).toContainText(azul.rating.toFixed(1));
-
-		await collection.openInfo(azul.name);
-		await expect(collection.infoPanel.getByRole('link', { name: /View on BGG/ })).toHaveAttribute(
-			'href',
-			new RegExp(`boardgame/${azul.id}$`)
-		);
 	});
 
 	test('S2 — a parent game offers the expansions its data-set entry lists', async ({ page }) => {
@@ -64,15 +56,13 @@ test.describe('Standard data set — mock BGG serves the games the data set defi
 		await collection.saveForm();
 		await expect(collection.card(parent.name)).toBeVisible();
 		await collection.openInfo(parent.name);
-		await collection.openExpansionsTab();
 
-		await expect(collection.knownExpansionOptions).toHaveText(
-			parent.expansions.map((entry) => new RegExp(`^${escapeRegExp(entry.name)}(?: \\(\\d{4}\\))?$`))
-		);
+		await expect(collection.gamePage.knownRows).toHaveCount(parent.expansions.length);
+		await expect(collection.gamePage.knownRows).toContainText(parent.expansions.map((entry) => entry.name));
 		await collection.addKnownBggExpansion(listed.name);
 
 		await expect(collection.ownedExpansion(listed.name)).toBeVisible();
-		await collection.closeModal();
+		await collection.backToShelf();
 		await expect(collection.card(listed.name)).toHaveCount(0);
 	});
 

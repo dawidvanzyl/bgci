@@ -11,7 +11,6 @@ const head = document.getElementById('shelf-head');
 const controls = document.getElementById('shelf-controls');
 const body = document.getElementById('shelf-body');
 const sheetRoot = document.getElementById('sheet-root');
-const GAME_LINK = '#/game/';
 
 let handlers;
 let sheet = null;
@@ -117,19 +116,7 @@ const CHANGES = {
 	},
 };
 
-function openLinkedGame(event, link) {
-	if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
-	event.preventDefault();
-	closeSheet();
-	handlers.onOpenGame(link.getAttribute('href').slice(GAME_LINK.length));
-}
-
 function onClick(event) {
-	const link = event.target.closest(`a[href^="${GAME_LINK}"]`);
-	if (link) {
-		openLinkedGame(event, link);
-		return;
-	}
 	const control = event.target.closest('[data-act]');
 	if (!control || control.matches('select, input')) return;
 	const { act, value } = control.dataset;
