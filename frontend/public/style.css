@@ -825,7 +825,7 @@ body.m #page-game { padding-bottom: 24px; }
 .mseg button { position: relative; flex: none; min-height: 34px; padding: 0 13px; border: 1.5px solid var(--line); border-radius: var(--pill); background: transparent; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
 .mseg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .mdet { margin-top: 12px; }
-.mdet summary { display: flex; align-items: center; min-height: 44px; color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; }
+.mdet summary { position: relative; display: flex; align-items: center; min-height: 40px; color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; }
 body.m table.hist { font-size: 13px; }
 body.m .hist th, body.m .hist td { padding: 7px 6px; }
 .mx.add { padding: 0 12px 0 9px; border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
@@ -853,7 +853,8 @@ body.m .pill.sm::after,
 .opt button::after,
 .mscope button[data-act="mode"]::after,
 .mseg button::after,
-.mpar:not(.base)::after {
+.mpar:not(.base)::after,
+.mdet summary::after {
   content: '';
   position: absolute;
   top: 50%;
