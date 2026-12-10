@@ -654,7 +654,6 @@ a.chip.hand { text-decoration: none; }
 .readout b { color: var(--text); font-weight: 600; }
 .readout .k { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .readout .k svg { width: 22px; height: 8px; }
-.readout .sep { color: var(--muted); }
 .hist-wrap { overflow-x: auto; }
 table.hist { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .hist th, .hist td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }

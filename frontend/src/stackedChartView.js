@@ -108,11 +108,17 @@ function readoutEntry({ metric, name, text }) {
 	return entry;
 }
 
+function separator() {
+	const node = element('span', 'sep', '•');
+	node.setAttribute('aria-hidden', 'true');
+	return node;
+}
+
 function readoutNodes({ date, added, values }) {
 	const heading = element('b', '', added ? `${date} · Added` : date);
 	heading.dataset.testid = 'history-all-readout-date';
 	const entries = values.flatMap((value, index) =>
-		index === 0 ? [readoutEntry(value)] : [element('span', 'sep', '•'), readoutEntry(value)]
+		index === 0 ? [readoutEntry(value)] : [separator(), readoutEntry(value)]
 	);
 	return [heading, ...entries];
 }
@@ -160,7 +166,8 @@ export function renderStackedChart(slot, snapshots, ui, { name, isExpansion, pho
 		next.addEventListener('click', pickAt);
 		next.addEventListener('keydown', (event) => {
 			const step = KEY_STEPS[event.key];
-			if (!step) return;
+			// With a modifier the arrow belongs to the browser, such as Alt+Left for Back
+			if (!step || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
 			event.preventDefault();
 			pick(selected + step);
 		});
