@@ -805,6 +805,7 @@ body.m .state h2 { font-size: 21px; }
 .mby { color: var(--muted); font-size: 13px; }
 body.m .callout { margin: 12px 14px 0; padding: 10px 12px; font-size: 13.5px; }
 body.m .msec .callout { margin: 0 0 8px; }
+body.m .callout a { position: relative; }
 .mstats { display: grid; margin: 14px 14px 0; border-radius: var(--r-m); background: var(--s1); }
 .mstats.n-1 { grid-template-columns: minmax(0, 1fr); }
 .mstats.n-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -820,7 +821,7 @@ body.m .msec .callout { margin: 0 0 8px; }
 .msec > h2 { margin-bottom: 10px; font-size: 17px; }
 .msec .mlist { margin: 0 -14px; }
 .msec > .muted { margin-bottom: 8px; }
-body.m #page-game { padding-bottom: 24px; }
+body.m .game-page { padding-bottom: 24px; }
 .mseg { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 4px; padding: 5px 0; scrollbar-width: none; }
 .mseg button { position: relative; flex: none; min-height: 34px; padding: 0 13px; border: 1.5px solid var(--line); border-radius: var(--pill); background: transparent; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
 .mseg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
@@ -854,7 +855,8 @@ body.m .pill.sm::after,
 .mscope button[data-act="mode"]::after,
 .mseg button::after,
 .mpar:not(.base)::after,
-.mdet summary::after {
+.mdet summary::after,
+body.m .callout a::after {
   content: '';
   position: absolute;
   top: 50%;

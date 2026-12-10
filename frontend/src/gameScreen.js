@@ -90,7 +90,6 @@ function drawExpansions() {
 	}
 }
 
-/** Draws one section when its answer arrives, unless the owner has left the game since the request. */
 async function load(key, request, draw) {
 	const asked = visit;
 	asked[key] = { status: 'loading' };
@@ -135,7 +134,6 @@ function draw() {
 	drawExpansions();
 }
 
-/** Draws the page of the game that the address names. On any other address it forgets the last visit. */
 export function renderGame() {
 	const { gameId } = currentRoute();
 	if (!gameId) {

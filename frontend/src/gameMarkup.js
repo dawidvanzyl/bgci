@@ -29,7 +29,6 @@ export const loadErrorState = (message) =>
 		`<h2>The shelf did not load</h2><p>${esc(message)}</p><button type="button" class="pill primary" data-act="retry" data-testid="game-retry-load">Try again</button>`
 	);
 
-/** What stands above the known expansions: why they cannot be read, and why an add did not happen. */
 export function expansionNotices({ searchEnabled, addError }) {
 	const off = searchEnabled
 		? ''
