@@ -80,6 +80,7 @@ test.describe('Game page — the History section opens with all metrics on one t
 	test('S3 — picking one metric and then All again', async ({ page, request, mockBgg, jobsDashboard }) => {
 		test.setTimeout(refreshTestTimeoutMs);
 		const history = await openSeafarersWithThreeSnapshots(page, request, mockBgg, jobsDashboard);
+		await expect(history.metric('all')).toBeVisible();
 
 		await history.metric('rating').click();
 
