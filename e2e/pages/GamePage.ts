@@ -107,9 +107,18 @@ export class GamePage {
 		return this.root.getByTestId(`fact-${name}`);
 	}
 
-	/** Opens the edit sheet. On a phone it goes through the actions sheet. */
+	/** Chooses Edit or Remove: the desktop button, or on a phone the action of the actions sheet. */
+	private async choose(testId: 'edit-game' | 'remove-game'): Promise<void> {
+		if (await this.actionsButton.isVisible()) {
+			await this.actionsButton.click();
+			await this.actionsSheet.getByTestId(testId).click();
+			return;
+		}
+		await this.root.getByTestId(testId).click();
+	}
+
 	async openEdit(): Promise<void> {
-		await this.editButton.click();
+		await this.choose('edit-game');
 		await this.editSheet.waitFor();
 	}
 
@@ -135,7 +144,7 @@ export class GamePage {
 
 	/** Removes the open game and waits for the Shelf. */
 	async remove(): Promise<void> {
-		await this.removeButton.click();
+		await this.choose('remove-game');
 		await this.confirmRemoveButton.click();
 		await this.page.waitForURL(/#\/shelf$/);
 	}

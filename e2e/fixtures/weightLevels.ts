@@ -10,3 +10,6 @@ export const weightLevels = [
 export type WeightLevelName = (typeof weightLevels)[number]['name'];
 
 export const journeymanTooltip = 'BGG weight 1.54 / 5 · Journeyman (1.51–2.40)';
+
+/** The level name and range of the Journeyman level, as a weight title ends. */
+export const journeymanLevel = 'Journeyman (1.51–2.40)';
