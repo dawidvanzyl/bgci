@@ -34,7 +34,8 @@ export function freshnessLine(config, refresh, now) {
 		if (!config.bggConfigured) return 'Not configured';
 		return nextRunAt ? 'No runs yet' : 'Not scheduled';
 	}
-	const next = nextRunAt ? relativeTime(nextRunAt, now) : 'not scheduled';
+	// A run that is already due starts soon, so it never reads as a time in the past
+	const next = nextRunAt ? relativeTime(Math.max(new Date(nextRunAt), now.getTime() + 1), now) : 'not scheduled';
 	return `BGG values from ${relativeTime(lastRun.endedAt, now)} · next refresh ${next}`;
 }
 

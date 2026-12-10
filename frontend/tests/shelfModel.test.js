@@ -11,6 +11,7 @@ import {
 	shortName,
 	sortGames,
 	tileClass,
+	unmatchedIds,
 	weightTag,
 } from '../src/shelfModel.js';
 import { createGame } from './factories/gameFactory.js';
@@ -102,6 +103,11 @@ describe('buildShelf', () => {
 		expect(names(rows[0].matchingKids)).toEqual(['Harbour: Storm']);
 		expect([...rows[0].dimmedIds]).toEqual([market.id]);
 		expect(countLine(shelfCount(games, ui, noFlags), 'desktop')).toBe('1 base game · 1 expansion match');
+	});
+
+	it('names the expansions to dim only while a filter is on', () => {
+		expect([...unmatchedIds([storm, market], createShelfUi({ q: 'storm' }), noFlags)]).toEqual([market.id]);
+		expect(unmatchedIds([storm, market], createShelfUi(), noFlags).size).toBe(0);
 	});
 
 	it('keeps families closed with no filter and opens each one in Families', () => {

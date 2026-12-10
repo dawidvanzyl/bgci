@@ -105,7 +105,6 @@ export function expansionSummary(kids, flagOf) {
 	};
 }
 
-/** The base games, the expansions of each, and the expansions whose base game is not on the shelf. */
 export function familyIndex(games) {
 	const bases = games.filter((game) => !game.parentGameId);
 	const kidsById = new Map(bases.map((base) => [base.id, []]));
@@ -118,6 +117,13 @@ export function familyIndex(games) {
 }
 
 const matcher = (ui, flagOf) => (game) => matchesFilters(game, ui, flagOf(game));
+
+/** The ids of the games that miss the filters, while a filter is on. */
+export function unmatchedIds(games, ui, flagOf) {
+	if (!filtersOn(ui)) return new Set();
+	const matches = matcher(ui, flagOf);
+	return new Set(games.filter((game) => !matches(game)).map((game) => game.id));
+}
 
 export function buildShelf(games, ui, flagOf) {
 	const { bases, kidsById, orphans } = familyIndex(games);
@@ -136,7 +142,7 @@ export function buildShelf(games, ui, flagOf) {
 			kids,
 			matchingKids,
 			open: kids.length > 0 && (ui.mode === 'families' || ui.open.has(base.id) || openedByFilter),
-			dimmedIds: new Set(filtering ? kids.filter((kid) => !matches(kid)).map((kid) => kid.id) : []),
+			dimmedIds: unmatchedIds(kids, ui, flagOf),
 		});
 	}
 	for (const orphan of orphans.filter(matches)) {

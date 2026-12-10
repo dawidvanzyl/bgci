@@ -20,13 +20,13 @@
   <main class="wrap">
     <section id="page-shelf">
       <h1 class="sr">Shelf</h1>
-      <div id="shelf-head"></div>
-      <div class="interim">
+      <div id="shelf-head" class="shelf-head"></div>
+      <div class="shelf-tools">
         <div class="bgg-search-wrap">
           <input id="bgg-search-input" type="text" placeholder="Search BGG to add a game..." aria-label="Search BGG to add a game" autocomplete="off" />
           <ul id="bgg-search-results" class="dropdown" hidden></ul>
         </div>
-        <div class="interim-actions">
+        <div class="shelf-tools-actions">
           <div class="sync-status-wrap">
             <button id="sync-status-line" class="sync-status-line" type="button" aria-haspopup="dialog" aria-expanded="false" hidden></button>
             <div id="sync-panel" class="dropdown sync-panel" role="dialog" aria-label="BGG sync status" hidden></div>
@@ -41,7 +41,7 @@
     <section id="page-other" hidden></section>
   </main>
 
-  <nav id="mbar" aria-label="Main"></nav>
+  <nav id="mbar" class="mbar" aria-label="Main"></nav>
   <div id="sheet-root"></div>
 
   <!-- Modal: Add / Edit Game -->

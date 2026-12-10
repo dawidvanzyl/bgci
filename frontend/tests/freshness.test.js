@@ -45,6 +45,10 @@ describe('freshnessLine', () => {
 		expect(freshnessLine(config, onTime, now)).toBe('BGG values from 5 hours ago · next refresh in 16 hours');
 	});
 
+	it('never puts a due refresh in the past', () => {
+		expect(freshnessLine(config, missed, now)).toBe('BGG values from yesterday · next refresh in 1 minute');
+	});
+
 	it('says when no refresh is scheduled', () => {
 		expect(freshnessLine(config, { ...onTime, nextRunAt: null }, now)).toBe(
 			'BGG values from 5 hours ago · next refresh not scheduled'

@@ -34,7 +34,6 @@ function context() {
 
 const byTestId = (container, testId) => container.querySelector(`[data-testid="${CSS.escape(testId)}"]`);
 
-/** Draws again and gives the focus back to the control that had it. */
 function keepingFocus(draw) {
 	const focused = document.activeElement;
 	const container = [head, controls, body, sheetRoot].find((candidate) => candidate.contains(focused));

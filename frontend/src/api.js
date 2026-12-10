@@ -21,7 +21,11 @@ export async function loadGames() {
 		throw new Error('The server did not answer. Check that the app is running, then try again.');
 	}
 	if (!res.ok) throw new Error(`The server answered with error ${res.status}. Try again in a moment.`);
-	setAllGames(await res.json());
+	try {
+		setAllGames(await res.json());
+	} catch {
+		throw new Error('The server sent an answer the app could not read. Try again in a moment.');
+	}
 }
 
 export async function saveGame(payload, id) {

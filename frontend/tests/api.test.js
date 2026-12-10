@@ -142,6 +142,16 @@ describe('loadGames', () => {
 		await expect(loadGames()).rejects.toThrow('The server answered with error 503. Try again in a moment.');
 	});
 
+	it('rejects with a readable reason when the answer cannot be read', async () => {
+		const json = async () => JSON.parse('<html>');
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => ({ ok: true, status: 200, json }))
+		);
+
+		await expect(loadGames()).rejects.toThrow('The server sent an answer the app could not read.');
+	});
+
 	it('rejects with a readable reason when the server does not answer', async () => {
 		vi.stubGlobal(
 			'fetch',

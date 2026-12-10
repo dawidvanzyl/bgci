@@ -37,6 +37,7 @@ const SELECTIONS_KEY = 'bgci-shelf';
 const bggSearchInput = document.getElementById('bgg-search-input');
 const bggResults = document.getElementById('bgg-search-results');
 const syncBtn = document.getElementById('btn-sync-bgg');
+const versionBadge = document.getElementById('app-version');
 
 let syncEnabled = false;
 
@@ -85,8 +86,7 @@ async function loadJobsStatus() {
 
 function showVersion(version) {
 	if (!version) return;
-	const badge = document.getElementById('app-version');
-	badge.textContent = version === 'dev' || version === 'latest' ? version : `v${version}`;
+	versionBadge.textContent = version === 'dev' || version === 'latest' ? version : `v${version}`;
 }
 
 function startSyncStatus() {

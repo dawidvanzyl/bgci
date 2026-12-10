@@ -24,6 +24,7 @@ import {
 	shortName,
 	shortRating,
 	sortGames,
+	unmatchedIds,
 	weightTag,
 } from './shelfModel.js';
 import { WEIGHT_LEVELS } from './weightLevels.js';
@@ -264,6 +265,6 @@ export function familySheetHtml(ctx, baseId) {
 	const base = bases.find((game) => game.id === baseId);
 	if (!base) return '';
 	const kids = sortGames(kidsById.get(baseId), ctx.ui.sort, ctx.flagOf);
-	const rows = rowHtml(base, ctx) + childRows(base, kids, new Set(), ctx);
+	const rows = rowHtml(base, ctx) + childRows(base, kids, unmatchedIds(kids, ctx.ui, ctx.flagOf), ctx);
 	return sheetHtml('family-sheet', base.name, `<ul class="mlist">${rows}</ul>`);
 }
