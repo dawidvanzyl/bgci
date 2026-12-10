@@ -47,6 +47,8 @@ frontend/
     ├── writeReports.js # Keeps the failure of a write where the owner will see it
     ├── historyView.js  # The History section: metric switch, chart and snapshot table
     ├── metricHistory.js # Snapshot rows, change marks and chart points
+    ├── stackedHistory.js # Rows, scales, time axis and readout of the stacked chart
+    ├── stackedChartView.js # The stacked chart of All: svg, readout and selection
     ├── modal.js        # Add dialog
     ├── bgg.js          # BGG search and availability UI
     └── helpers.js      # Small pure utilities and button-loading helpers

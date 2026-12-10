@@ -632,6 +632,29 @@ a.chip.hand { text-decoration: none; }
 .chart-top { top: calc((100% - 18px) * .15); }
 .chart-bottom { top: calc((100% - 18px) * .8); }
 .chart-dates { display: flex; justify-content: space-between; line-height: 18px; }
+.stack { margin: 12px 0; }
+.stack > svg { display: block; width: 100%; height: auto; border-radius: var(--r-m); background: var(--s2); touch-action: pan-y; }
+.stack > svg:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.stack-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.stack-point { fill: var(--s2); stroke-width: 2; }
+.stack-line.rating, .stack-point.rating { stroke: var(--accent); }
+.stack-line.ratingCount, .stack-point.ratingCount { stroke: var(--pend); }
+.stack-line.rank, .stack-point.rank { stroke: #F2B33D; }
+.stack-line.weight, .stack-point.weight { stroke: var(--muted); }
+.stack-line.rating { stroke-width: 3; }
+.stack-line.ratingCount { stroke-width: 2.5; stroke-dasharray: 7 5; }
+.stack-line.rank { stroke-width: 3.5; stroke-dasharray: 1 6; }
+.stack-line.weight { stroke-width: 1.5; stroke-opacity: .7; }
+.stack-grid { stroke: var(--line); stroke-dasharray: 2 4; }
+.stack-guide { stroke: var(--text); stroke-width: 1.5; }
+.stack-label { fill: var(--muted); font-size: 13px; }
+.stack-range { fill: var(--text); font-size: 13px; font-weight: 600; }
+.stack-date { fill: var(--muted); font-size: 12px; }
+.readout { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.readout b { color: var(--text); font-weight: 600; }
+.readout .k { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.readout .k svg { width: 22px; height: 8px; }
+.readout .sep { color: var(--muted); }
 .hist-wrap { overflow-x: auto; }
 table.hist { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .hist th, .hist td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
@@ -834,6 +857,8 @@ body.m .game-page { padding-bottom: 24px; }
 .mseg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .mdet { margin-top: 12px; }
 .mdet summary { position: relative; display: flex; align-items: center; min-height: 40px; color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; }
+body.m .stack { margin: 8px 0 0; }
+body.m .readout { gap: 4px 14px; font-size: 13px; }
 body.m table.hist { font-size: 13px; }
 body.m .hist th, body.m .hist td { padding: 7px 6px; }
 .mx.add { padding: 0 12px 0 9px; }

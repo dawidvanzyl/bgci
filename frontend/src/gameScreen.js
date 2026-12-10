@@ -45,7 +45,7 @@ const unseenAddErrors = createUnseenMessages();
 const newVisit = (id) => ({
 	id,
 	history: null,
-	historyUi: { metric: 'rating', showAll: false, tableOpen: false },
+	historyUi: { metric: 'all', selected: null, showAll: false, tableOpen: false },
 	known: null,
 	adding: new Set(),
 	addError: unseenAddErrors.take(id),
@@ -79,6 +79,7 @@ function drawHistory() {
 	const game = gameById(visit.id);
 	if (!section || !game || !visit.history) return;
 	renderHistory(section, visit.history, visit.historyUi, {
+		name: game.name,
 		phone: isPhone(),
 		isExpansion: Boolean(game.parentGameId),
 		onRetry: () => {
