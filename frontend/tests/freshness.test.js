@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { freshnessLine, gameFreshness, jobMissed, shelfBanner } from '../src/freshness.js';
+import { freshnessLine, gameFreshness, jobMissed, shelfBanner, staleReason } from '../src/freshness.js';
 import { createGame } from './factories/gameFactory.js';
 import { createJobsStatus, createRefreshRun, createSyncRun } from './factories/syncStatus.js';
 
@@ -29,6 +29,25 @@ describe('game freshness', () => {
 
 	it('does not apply to a game added by hand', { tags: ['164UC5'] }, () => {
 		expect(gameFreshness(createGame(), missed, now)).toBe('hand');
+	});
+});
+
+describe('staleReason', () => {
+	const unread = { ...missed, lastRun: createRefreshRun({ failedGames: [{ bggId: 13, name: 'Catan' }] }) };
+
+	it.each([
+		['unread', unread],
+		['missed', missed],
+		[null, onTime],
+	])('gives %s for a BGG game, and agrees with the freshness', (reason, refresh) => {
+		const game = createGame({ bggId: 13 });
+
+		expect(staleReason(game, refresh, now)).toBe(reason);
+		expect(gameFreshness(game, refresh, now)).toBe(reason ? 'stale' : 'fresh');
+	});
+
+	it('gives none for a game added by hand', () => {
+		expect(staleReason(createGame(), missed, now)).toBeNull();
 	});
 });
 

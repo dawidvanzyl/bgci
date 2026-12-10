@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-	chartModel,
+	METRIC_PLOT,
+	availableMetrics,
 	chartPoints,
-	expansionHistoryLabel,
 	formatSnapshotRow,
 	historyView,
+	metricChart,
 	rankMark,
 	ratingMark,
 } from '../src/metricHistory.js';
@@ -194,58 +195,64 @@ describe('chartPoints', () => {
 	});
 });
 
-describe('chartModel', () => {
-	it('starts the rank chart at the first ranked snapshot', () => {
-		const chart = chartModel(workedExample, 'rank');
-
-		expect(chart).toMatchObject({
-			name: 'Rank',
-			now: '#57',
-			ariaLabel: 'Rank from 2026-10-01 to 2026-12-01',
-			rangeText: 'top #57 · bottom #60',
-			showPoints: true,
-		});
-		expect(chart.points).toHaveLength(3);
+describe('availableMetrics', () => {
+	it('lists the metrics of a base game in the order of the switch', () => {
+		expect(availableMetrics(workedExample)).toEqual(['rating', 'weight', 'ratingCount', 'rank']);
 	});
 
-	it('shows the newest rating count and its range in the compact form', () => {
-		const chart = chartModel(workedExample, 'ratingCount');
-
-		expect(chart.now).toBe('52.9k');
-		expect(chart.rangeText).toBe('top 52.9k · bottom 48k');
+	it('leaves out the rank of an expansion', () => {
+		expect(availableMetrics(workedExample, { isExpansion: true })).toEqual(['rating', 'weight', 'ratingCount']);
 	});
 
-	it.each([
-		[10, true],
-		[11, false],
-	])('with %i snapshots shows every point: %s', (count, showPoints) => {
-		expect(chartModel(createHistory(count), 'rating').showPoints).toBe(showPoints);
-	});
+	it('leaves out a metric with no value in any snapshot', () => {
+		const snapshots = [createSnapshot({ bggWeight: null, bggRank: null }), createSnapshot({ bggWeight: null })];
 
-	it('shows only the last point in a long history, even for a chart with fewer values', () => {
-		const snapshots = createHistory(11).map((snapshot, index) =>
-			index < 9 ? snapshot : { ...snapshot, bggRank: null }
-		);
-
-		const chart = chartModel(snapshots, 'rank');
-
-		expect(chart.points).toHaveLength(9);
-		expect(chart.showPoints).toBe(false);
-	});
-
-	it('keeps its name and an empty plot when no snapshot has the value', () => {
-		const chart = chartModel([createSnapshot({ bggRank: null })], 'rank');
-
-		expect(chart).toMatchObject({ name: 'Rank', now: '', rangeText: '', points: [] });
+		expect(availableMetrics(snapshots)).toEqual(['rating', 'ratingCount', 'rank']);
 	});
 });
 
-describe('expansionHistoryLabel', () => {
-	it.each([
-		[0, 'History · 0 snapshots'],
-		[1, 'History · 1 snapshot, last change 2026-01-01'],
-		[4, 'History · 4 snapshots, last change 2026-01-04'],
-	])('labels a history of %i', (count, label) => {
-		expect(expansionHistoryLabel(createHistory(count))).toBe(label);
+describe('metricChart', () => {
+	it('gives a titled point for each value, oldest first, with the highest value at the top', () => {
+		const chart = metricChart(workedExample, 'rating');
+
+		expect(chart.points.map((point) => point.title)).toEqual([
+			'2026-09-01: 8.5',
+			'2026-10-01: 8.5',
+			'2026-11-10: 8.5',
+			'2026-12-01: 8.6',
+		]);
+		expect(chart).toMatchObject({
+			enough: true,
+			ariaLabel: 'Rating from 2026-09-01 to 2026-12-01',
+			topText: '8.6',
+			bottomText: '8.5',
+			firstDate: '2026-09-01',
+			lastDate: '2026-12-01',
+		});
+		expect(chart.points.at(-1)).toMatchObject({ x: METRIC_PLOT.right, y: METRIC_PLOT.top });
+	});
+
+	it('turns the rank chart upside down and starts it at the first ranked snapshot', () => {
+		const chart = metricChart(workedExample, 'rank');
+
+		expect(chart).toMatchObject({ ariaLabel: 'Rank from 2026-10-01 to 2026-12-01', topText: '#57' });
+		expect(chart.bottomText).toBe('#60');
+		expect(chart.points.at(-1).y).toBe(METRIC_PLOT.top);
+	});
+
+	it('writes the rating count in the compact form', () => {
+		const chart = metricChart(workedExample, 'ratingCount');
+
+		expect([chart.topText, chart.bottomText]).toEqual(['52.9k', '48k']);
+	});
+
+	it('shows every snapshot of a long history', () => {
+		expect(metricChart(createHistory(14), 'rating').points).toHaveLength(14);
+	});
+
+	it('has not enough to draw with fewer than two values', () => {
+		const snapshots = [createSnapshot(), createSnapshot({ bggRank: null })];
+
+		expect(metricChart(snapshots, 'rank')).toEqual({ enough: false });
 	});
 });

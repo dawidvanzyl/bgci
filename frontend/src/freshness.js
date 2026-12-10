@@ -16,12 +16,23 @@ export function jobMissed(job, now) {
 
 export const refreshMissed = (refresh, now) => jobMissed(refresh, now);
 
-export function freshnessReader(refresh, now) {
+function staleReader(refresh, now) {
 	const unread = new Set((refresh?.lastRun?.failedGames ?? []).map((game) => game.bggId));
 	const missed = refreshMissed(refresh, now);
 	return (game) => {
+		if (unread.has(game.bggId)) return 'unread';
+		return missed ? 'missed' : null;
+	};
+}
+
+/** Why the BGG values of a game are old: `unread`, `missed`, or null. A game added by hand has none. */
+export const staleReason = (game, refresh, now) => (game.bggId ? staleReader(refresh, now)(game) : null);
+
+export function freshnessReader(refresh, now) {
+	const reasonOf = staleReader(refresh, now);
+	return (game) => {
 		if (!game.bggId) return 'hand';
-		return missed || unread.has(game.bggId) ? 'stale' : 'fresh';
+		return reasonOf(game) ? 'stale' : 'fresh';
 	};
 }
 

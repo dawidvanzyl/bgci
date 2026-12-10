@@ -6,8 +6,16 @@ describe('routeOf', () => {
 		expect(routeOf(`#/${tab}`)).toEqual({ tab });
 	});
 
-	it.each(['', '#', '#/', '#/nothing', '#/game/42'])('opens the Shelf for the address "%s"', (hash) => {
+	it.each(['', '#', '#/', '#/nothing', '#/game', '#/game/'])('opens the Shelf for the address "%s"', (hash) => {
 		expect(routeOf(hash)).toEqual({ tab: 'shelf' });
+	});
+
+	it.each([
+		['#/game/42', '42'],
+		['#/game/a%20b', 'a b'],
+		['#/game/100%', '100%'],
+	])('opens the page of a game for "%s", under the Shelf tab', (hash, gameId) => {
+		expect(routeOf(hash)).toEqual({ tab: 'shelf', gameId });
 	});
 
 	it('names the heading of each tab page', () => {

@@ -1,7 +1,7 @@
 import { formatRatingCount } from './ratingCount.js';
 
 const PLOT = { left: 5, right: 255, top: 5, bottom: 59 };
-const MAX_POINTS_SHOWN = 10;
+export const METRIC_PLOT = Object.freeze({ width: 620, height: 200, left: 40, right: 580, top: 30, bottom: 160 });
 
 const oneDecimal = (value) => (value == null ? null : Number(value.toFixed(1)));
 const inTenths = (value) => Math.round(oneDecimal(value) * 10);
@@ -76,8 +76,8 @@ export function historyView(snapshots, { pageSize = 10 } = {}) {
 	};
 }
 
-/** Places `{ takenAt, value }` entries in a 260 by 64 plot. With `invert` the lowest value is at the top. */
-export function chartPoints(values, { invert = false } = {}) {
+/** Places `{ takenAt, value }` entries in a plot, 260 by 64 unless given. With `invert` the lowest value is at the top. */
+export function chartPoints(values, { invert = false, plot = PLOT } = {}) {
 	const times = values.map((entry) => Date.parse(entry.takenAt));
 	const amounts = values.map((entry) => entry.value);
 	const firstTime = Math.min(...times);
@@ -89,52 +89,47 @@ export function chartPoints(values, { invert = false } = {}) {
 		const height = amountSpan === 0 ? 0.5 : (entry.value - lowest) / amountSpan;
 		const down = invert ? height : 1 - height;
 		return {
-			x: PLOT.left + across * (PLOT.right - PLOT.left),
-			y: PLOT.top + down * (PLOT.bottom - PLOT.top),
+			x: plot.left + across * (plot.right - plot.left),
+			y: plot.top + down * (plot.bottom - plot.top),
 		};
 	});
 }
 
-/** Takes the snapshots newest first and returns one chart of `rating`, `weight`, `ratingCount` or `rank`. */
-export function chartModel(snapshots, metric) {
+/** The metrics that have a value in any snapshot. An expansion has no rank. */
+export function availableMetrics(snapshots, { isExpansion = false } = {}) {
+	return Object.keys(CHARTS).filter(
+		(metric) =>
+			!(isExpansion && metric === 'rank') && snapshots.some((snapshot) => CHARTS[metric].value(snapshot) != null)
+	);
+}
+
+export const metricName = (metric) => CHARTS[metric].name;
+
+/** Takes the snapshots newest first and returns the chart of one metric, oldest point first. */
+export function metricChart(snapshots, metric) {
 	const chart = CHARTS[metric];
 	const values = snapshots
 		.map((snapshot) => ({ takenAt: snapshot.takenAt, value: chart.value(snapshot) }))
 		.filter((entry) => entry.value != null)
 		.reverse();
-	if (values.length === 0) {
-		return {
-			name: chart.name,
-			now: '',
-			ariaLabel: chart.name,
-			firstDate: '',
-			lastDate: '',
-			rangeText: '',
-			points: [],
-			showPoints: false,
-		};
-	}
+	if (values.length < 2) return { enough: false };
 
 	const amounts = values.map((entry) => entry.value);
 	const [lowest, highest] = [Math.min(...amounts), Math.max(...amounts)];
-	const [best, worst] = chart.invert ? [lowest, highest] : [highest, lowest];
+	const [top, bottom] = chart.invert ? [lowest, highest] : [highest, lowest];
 	const firstDate = formatSnapshotDate(values[0].takenAt);
 	const lastDate = formatSnapshotDate(values.at(-1).takenAt);
+	const places = chartPoints(values, { invert: chart.invert, plot: METRIC_PLOT });
 	return {
-		name: chart.name,
-		now: chart.format(values.at(-1).value),
+		enough: true,
 		ariaLabel: `${chart.name} from ${firstDate} to ${lastDate}`,
+		topText: chart.format(top),
+		bottomText: chart.format(bottom),
 		firstDate,
 		lastDate,
-		rangeText: `top ${chart.format(best)} · bottom ${chart.format(worst)}`,
-		points: chartPoints(values, { invert: chart.invert }),
-		showPoints: snapshots.length <= MAX_POINTS_SHOWN,
+		points: values.map((entry, index) => ({
+			...places[index],
+			title: `${formatSnapshotDate(entry.takenAt)}: ${chart.format(entry.value)}`,
+		})),
 	};
-}
-
-export function expansionHistoryLabel(snapshots) {
-	const count = snapshots.length;
-	const summary = `${count} ${count === 1 ? 'snapshot' : 'snapshots'}`;
-	const lastChange = count > 0 ? `, last change ${formatSnapshotDate(snapshots[0].takenAt)}` : '';
-	return `History · ${summary}${lastChange}`;
 }
