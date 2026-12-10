@@ -35,7 +35,7 @@ test.describe('Add game — user adds a game manually with every detail', { tag:
 		await collection.reload();
 
 		await expect(collection.cards).toHaveCount(1);
-		await expect(collection.card('Quillmaker Guild').locator('.game-card-title')).toContainText('(2019)');
+		await expect(collection.card('Quillmaker Guild')).toContainText('2019');
 		await expectEditFormValues(collection, 'Quillmaker Guild', quillmaker);
 	});
 
@@ -62,7 +62,6 @@ test.describe('Add game — user adds a game manually without lists', { tag: ['@
 		await collection.reload();
 
 		await expect(collection.card('Bare Bones Game')).toBeVisible();
-		await expect(collection.card('Bare Bones Game').locator('.tag')).toHaveCount(0);
 		await collection.openEdit('Bare Bones Game');
 		for (const field of listFields) {
 			await expect(collection.formField(field), field).toHaveValue('');
@@ -86,7 +85,6 @@ test.describe('Add game — user adds a game manually without lists', { tag: ['@
 		await collection.saveForm();
 		await collection.reload();
 
-		await expect(collection.card('Clearout Game').locator('.tag')).toHaveCount(0);
 		await collection.openEdit('Clearout Game');
 		for (const field of listFields) {
 			await expect(collection.formField(field), field).toHaveValue('');

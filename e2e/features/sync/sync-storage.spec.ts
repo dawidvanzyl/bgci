@@ -16,8 +16,8 @@ test.describe('Sync BGG — sync adds the games BGG lists', { tag: ['@61IT8'] },
 		await expect(collection.card('Catan')).toBeVisible();
 		await expect(collection.card('Azul')).toBeVisible();
 		await collection.reload();
-		await expect(collection.card('Catan').locator('.btn-info')).toBeVisible();
-		await expect(collection.card('Azul').locator('.btn-info')).toBeVisible();
+		await expect(collection.cardLink('Catan')).toHaveAccessibleName('Catan');
+		await expect(collection.cardLink('Azul')).toHaveAccessibleName('Azul');
 		await collection.openInfo('Catan');
 		await expect(collection.infoPanel.locator('.info-column', { hasText: 'Mechanics' }).locator('.tag')).toHaveText([
 			'Dice Rolling',
@@ -36,7 +36,7 @@ test.describe('Sync BGG — sync adds the games BGG lists', { tag: ['@61IT8'] },
 		await collection.sync();
 		await collection.reload();
 
-		await expect(collection.expansionBadge('Catan')).toHaveText('+1 expansion');
+		await expect(collection.expansionBadge('Catan')).toHaveText('1 expansion');
 		await expect(collection.card('Catan: Seafarers')).toHaveCount(0);
 		await collection.openInfo('Catan');
 		await collection.openExpansionsTab();

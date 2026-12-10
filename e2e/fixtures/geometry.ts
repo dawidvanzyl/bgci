@@ -1,16 +1,5 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 import { expect } from './expect';
-
-/** A point in the page padding at the left edge, where no view has an element. */
-const emptySpot = { x: 5, y: 700 };
-
-export async function hoverEmptySpot(page: Page): Promise<void> {
-	await page.mouse.move(emptySpot.x, emptySpot.y);
-}
-
-export async function clickEmptySpot(page: Page): Promise<void> {
-	await page.mouse.click(emptySpot.x, emptySpot.y);
-}
 
 /** Waits until the fonts are loaded and the transitions of the element and of its ancestors have ended. */
 export async function settle(locator: Locator): Promise<void> {
@@ -75,12 +64,6 @@ async function boxProblems(locator: Locator, clippingAncestors: boolean): Promis
 	}, clippingAncestors);
 }
 
-/** The element is inside the viewport at the left, right and top edge, and inside the dialog that holds it. */
-export async function expectInViewport(locator: Locator): Promise<void> {
-	await settle(locator);
-	expect(await boxProblems(locator, false)).toEqual([]);
-}
-
 /**
  * A tooltip takes no pointer events, so the check is geometric: it is inside the viewport, inside the dialog that holds
  * it and inside every ancestor that clips its content.
@@ -120,25 +103,4 @@ export async function expectPanelNotClipped(panel: Locator): Promise<void> {
 			.map(([corner]) => corner);
 	});
 	expect(covered, 'corners of the panel that are clipped or covered').toEqual([]);
-}
-
-export interface EdgeCards {
-	/** The position, in the card list, of the first-row card with the smallest left edge. */
-	leftmost: number;
-	/** The position of the first-row card with the largest right edge. */
-	rightmost: number;
-	firstRowCount: number;
-}
-
-/** The outer cards of the first row of the grid. It does not depend on the sort order. */
-export async function firstRowEdgeCards(cards: Locator): Promise<EdgeCards> {
-	await expect(cards.first()).toBeVisible();
-	await waitForTransitions(cards.first());
-	return cards.evaluateAll((elements) => {
-		const boxes = elements.map((element, index) => ({ index, box: element.getBoundingClientRect() }));
-		const top = Math.min(...boxes.map((entry) => entry.box.top));
-		const firstRow = boxes.filter((entry) => Math.abs(entry.box.top - top) <= 4);
-		const byLeft = [...firstRow].sort((a, b) => a.box.left - b.box.left);
-		return { leftmost: byLeft[0].index, rightmost: byLeft[byLeft.length - 1].index, firstRowCount: firstRow.length };
-	});
 }

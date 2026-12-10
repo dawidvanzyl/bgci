@@ -36,7 +36,7 @@ function loadingMessage() {
 }
 
 function errorState(onRetry) {
-	const retry = button('btn btn-secondary btn-sm', 'Try again');
+	const retry = button('pill sm', 'Try again');
 	retry.addEventListener('click', onRetry);
 	return stateBlock(element('p', 'hist-msg', FAILED), retry);
 }
@@ -196,7 +196,7 @@ function snapshotsSection(view) {
 	node.appendChild(wrap);
 	if (view.showAllLabel) {
 		const more = element('div', 'hist-more');
-		const showAll = button('btn btn-secondary btn-sm', view.showAllLabel);
+		const showAll = button('pill sm', view.showAllLabel);
 		showAll.addEventListener('click', () => {
 			body.append(...view.moreRows.map((row) => snapshotRow(row, { withRank: true })));
 			more.remove();

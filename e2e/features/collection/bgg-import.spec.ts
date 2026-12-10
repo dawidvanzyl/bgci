@@ -11,11 +11,10 @@ test.describe('Add game — user adds a game from a BGG search result', { tag: [
 		await collection.reload();
 
 		const card = collection.card('Catan');
-		await expect(card.locator('.game-card-title')).toContainText('(1995)');
-		await expect(card.locator('.badge-rating')).toHaveText(/7\.1/);
-		await expect(card.locator('.badge-players')).toHaveText(/3–4/);
-		await expect(card).toContainText('60–120 min');
-		await expect(card.locator('.btn-edit')).toHaveCount(0);
+		await expect(card).toContainText('1995');
+		await expect(collection.ratingBadge('Catan')).toHaveText(/7\.1/);
+		await expect(card).toContainText('3–4 pl');
+		await expect(card).toContainText('90 min');
 
 		await collection.openInfo('Catan');
 		const column = (header: string) =>
@@ -26,10 +25,8 @@ test.describe('Add game — user adds a game from a BGG search result', { tag: [
 		await expect(column('Mechanics').locator('.tag')).toHaveText(['Dice Rolling', 'Trading']);
 		await expect(column('Credits').locator('.credits-name')).toHaveText(['Klaus Teuber', 'Michael Menzel', 'KOSMOS']);
 		await expect(collection.infoPanel.locator('.tag-subdomain')).toHaveText(['Family Games']);
-		await expect(collection.infoPanel.getByRole('link', { name: /View on BGG/ })).toHaveAttribute(
-			'href',
-			/boardgame\/13$/
-		);
+		await expect(collection.infoEditButton).toHaveCount(0);
+		await expect(collection.infoBggLink).toHaveAttribute('href', /boardgame\/13$/);
 	});
 
 	test('S2 — a BGG game and a manual game keep their source after reload', async ({ page }) => {
@@ -41,9 +38,12 @@ test.describe('Add game — user adds a game from a BGG search result', { tag: [
 
 		await collection.reload();
 
-		await expect(collection.card('Catan').locator('.btn-info')).toBeVisible();
-		await expect(collection.card('Catan').locator('.btn-edit')).toHaveCount(0);
-		await expect(collection.card('Homebrew Game').locator('.btn-edit')).toBeVisible();
-		await expect(collection.card('Homebrew Game').locator('.btn-info')).toHaveCount(0);
+		await collection.openInfo('Catan');
+		await expect(collection.infoBggLink).toBeVisible();
+		await expect(collection.infoEditButton).toHaveCount(0);
+		await collection.closeModal();
+		await collection.openInfo('Homebrew Game');
+		await expect(collection.infoEditButton).toBeVisible();
+		await expect(collection.infoBggLink).toHaveCount(0);
 	});
 });

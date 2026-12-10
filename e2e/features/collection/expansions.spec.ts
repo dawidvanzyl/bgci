@@ -25,7 +25,7 @@ test.describe('Expansions — user adds an owned expansion to a game', { tag: ['
 
 		await addManualExpansionTo(collection, 'Lighthouse Keeper', 'Stormy Seas Pack');
 
-		await expect(collection.expansionBadge('Lighthouse Keeper')).toHaveText('+1 expansion');
+		await expect(collection.expansionBadge('Lighthouse Keeper')).toHaveText('1 expansion');
 		await expect(collection.card('Stormy Seas Pack')).toHaveCount(0);
 		await collection.openEdit('Lighthouse Keeper');
 		await collection.openExpansionsTab();
@@ -38,7 +38,7 @@ test.describe('Expansions — user adds an owned expansion to a game', { tag: ['
 
 		await addSeafarersToImportedCatan(collection);
 
-		await expect(collection.expansionBadge('Catan')).toHaveText('+1 expansion');
+		await expect(collection.expansionBadge('Catan')).toHaveText('1 expansion');
 		await expect(collection.card('Catan: Seafarers')).toHaveCount(0);
 		await collection.openInfo('Catan');
 		await collection.openExpansionsTab();
@@ -53,9 +53,9 @@ test.describe('Expansions — user adds an owned expansion to a game', { tag: ['
 
 		await addManualExpansionTo(collection, 'Lighthouse Keeper', 'Stormy Seas Pack');
 
-		await expect(collection.expansionBadge('Lighthouse Keeper')).toHaveText('+1 expansion');
+		await expect(collection.expansionBadge('Lighthouse Keeper')).toHaveText('1 expansion');
 		await expect(collection.card('Orchard Party')).toBeVisible();
-		await expect(collection.card('Orchard Party').locator('.badge-expansions')).toHaveCount(0);
+		await expect(collection.expansionBadge('Orchard Party')).toHaveCount(0);
 	});
 });
 
@@ -68,7 +68,7 @@ test.describe('Expansions — owned expansions persist after a reload', { tag: [
 
 		await collection.reload();
 
-		await expect(collection.expansionBadge('Lighthouse Keeper')).toHaveText('+1 expansion');
+		await expect(collection.expansionBadge('Lighthouse Keeper')).toHaveText('1 expansion');
 		await expect(collection.card('Stormy Seas Pack')).toHaveCount(0);
 		await collection.openEdit('Lighthouse Keeper');
 		await collection.openExpansionsTab();
@@ -82,7 +82,7 @@ test.describe('Expansions — owned expansions persist after a reload', { tag: [
 
 		await collection.reload();
 
-		await expect(collection.expansionBadge('Catan')).toHaveText('+1 expansion');
+		await expect(collection.expansionBadge('Catan')).toHaveText('1 expansion');
 		await expect(collection.card('Catan: Seafarers')).toHaveCount(0);
 		await collection.openInfo('Catan');
 		await collection.openExpansionsTab();

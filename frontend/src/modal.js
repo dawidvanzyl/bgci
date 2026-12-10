@@ -188,8 +188,8 @@ function buildInfoPanel(game) {
 			: '';
 
 	const footerBtn = game.isBggSourced
-		? `<a class="btn btn-secondary" href="https://boardgamegeek.com/boardgame/${game.bggId}" target="_blank" rel="noopener" style="text-decoration:none">&#128279; View on BGG</a>`
-		: `<button class="btn btn-secondary btn-edit-from-info">&#9998; Edit</button>`;
+		? `<a class="pill" href="https://boardgamegeek.com/boardgame/${Number(game.bggId)}" target="_blank" rel="noopener">&#128279; View on BGG</a>`
+		: `<button type="button" class="pill btn-edit-from-info">&#9998; Edit</button>`;
 
 	return `
 		${game.description ? `<div class="info-description-box">${esc(game.description)}</div>` : ''}
@@ -210,6 +210,7 @@ function buildInfoPanel(game) {
 		${subdomainHtml}
 		<div class="info-footer">
 			${footerBtn}
+			<button type="button" class="pill danger btn-remove-from-info" data-testid="dialog-remove">Remove</button>
 		</div>
 	`;
 }
@@ -284,6 +285,7 @@ export function openModal(gameId = null, readOnly = false, bggPreview = null, { 
 			if (editFromInfo) {
 				editFromInfo.addEventListener('click', () => openModal(gameId, false, null, { onRefresh }));
 			}
+			gameInfoPanel.querySelector('.btn-remove-from-info').addEventListener('click', () => confirmDelete(game));
 		} else {
 			// Edit view — fill form
 			modalTitle.textContent = 'Edit Game';
@@ -460,6 +462,8 @@ export async function handleConfirmDelete({ onDeleted } = {}) {
 		await deleteGame(deleteTargetId);
 		confirmOverlay.classList.add('hidden');
 		setDeleteTargetId(null);
+		// The dialog of the removed game must not stay open
+		closeModal();
 		if (onDeleted) await onDeleted();
 	} catch (err) {
 		showInlineError(confirmBtn, err.message);

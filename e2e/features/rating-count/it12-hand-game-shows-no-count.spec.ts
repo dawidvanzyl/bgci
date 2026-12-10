@@ -1,14 +1,6 @@
 import { expect, test } from '../../fixtures/base';
 import { addCatanFromBgg, handGameName } from '../../fixtures/bggSeeds';
-import { CollectionPage, type ViewMode } from '../../pages/CollectionPage';
-
-const badgeTextByView: [ViewMode, string][] = [
-	['Large icons', '★ 7.5'],
-	['Medium icons', '★ 7.5'],
-	['Small icons', '7.5'],
-	['List', '★ 7.5'],
-	['Details', '★ 7.5'],
-];
+import { CollectionPage } from '../../pages/CollectionPage';
 
 async function addHandGame(collection: CollectionPage): Promise<void> {
 	await collection.goto();
@@ -23,11 +15,10 @@ test.describe('Rating count — a game added by hand shows no count and no hero 
 		await collection.reload();
 
 		const badge = collection.ratingBadge(handGameName);
-		for (const [view, text] of badgeTextByView) {
+		for (const view of ['Covers', 'List'] as const) {
 			await test.step(view, async () => {
-				await collection.setView(view);
-				await expect(badge).toHaveText(text);
-				await expect(badge).not.toHaveAttribute('title');
+				await collection.setShelfView(view);
+				await expect(badge).toHaveText('★ 7.5');
 			});
 		}
 	});
@@ -50,7 +41,7 @@ test.describe('Rating count — a game added by hand shows no count and no hero 
 		await addCatanFromBgg(collection);
 
 		await collection.reload();
-		await collection.setView('List');
+		await collection.setShelfView('List');
 
 		await expect(collection.ratingBadge('Catan')).toHaveText('★ 7.1 · 52.9k');
 		await expect(collection.ratingBadge(handGameName)).toHaveText('★ 7.5');

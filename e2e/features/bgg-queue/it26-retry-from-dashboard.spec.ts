@@ -22,9 +22,8 @@ test.describe('Queue BGG writes — the owner retries a failed add from the dash
 			)
 			.toBe(true);
 		await collection.reloadUntil(
-			async () =>
-				(await collection.bggStatusMark('Catan').count()) === 0 && (await collection.bggBadge('Catan').count()) === 1,
-			'Catan shows its BGG badge with no status mark'
+			async () => (await collection.card('Catan').count()) === 1 && (await collection.coverFlag('Catan').count()) === 0,
+			'Catan shows its card with no cover flag'
 		);
 
 		const adds = await mockBgg.attempts('add');
@@ -34,8 +33,8 @@ test.describe('Queue BGG writes — the owner retries a failed add from the dash
 			`${catanBggId}:failed`,
 			`${catanBggId}:accepted`,
 		]);
-		await expect(collection.bggBadge('Catan')).toBeVisible();
-		await expect(collection.bggBadge('Catan')).toHaveAccessibleName('BGG: In your BGG collection');
+		await expect(collection.card('Catan')).toBeVisible();
+		await expect(collection.cardLink('Catan')).toHaveAccessibleName('Catan');
 		await jobsDashboard.waitUntilNotFailed('BGG add');
 	});
 });

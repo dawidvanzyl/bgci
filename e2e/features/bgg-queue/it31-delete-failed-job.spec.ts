@@ -28,7 +28,7 @@ test.describe('Queue BGG writes — the owner deletes a failed job in the dashbo
 		await collection.reload();
 
 		await expect(collection.card('Catan')).toBeVisible();
-		await expect(collection.bggStatusMark('Catan')).toHaveAttribute('data-bgg-status', 'failed');
-		await expect(collection.bggStatusMark('Catan').locator('.bgg-status-text')).toHaveText('Failed');
+		await expect(collection.coverFlag('Catan')).toHaveAttribute('data-status', 'failed');
+		await expect(collection.coverFlag('Catan')).toHaveText('Failed');
 	});
 });

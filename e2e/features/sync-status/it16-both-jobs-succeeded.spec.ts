@@ -1,9 +1,10 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures/base';
 import { refreshTestTimeoutMs, runRefresh } from '../../fixtures/bggRefresh';
-import { catanBggId, seedSentGame } from '../../fixtures/bggSeeds';
+import { catanBggId, handGameName, seedSentGame } from '../../fixtures/bggSeeds';
+import { addByHand } from '../../fixtures/shelfSeeds';
 import { nextRunPattern, recentTime, statusWithoutIcon } from '../../fixtures/syncStatus';
-import { CollectionPage, type ViewMode } from '../../pages/CollectionPage';
+import { CollectionPage } from '../../pages/CollectionPage';
 import { SyncStatusPanel } from '../../pages/SyncStatusPanel';
 
 const synced = statusWithoutIcon('Synced');
@@ -48,21 +49,22 @@ test.describe('Sync status — a sync and a refresh that succeeded', { tag: ['@7
 		await expect(status.noErrors).toHaveText('No errors.');
 	});
 
-	test('S2 — the status text shows in all five view modes', async ({ page }) => {
+	test('S2 — the status text shows in both Shelf views', async ({ page, request }) => {
+		// An empty shelf has no view controls.
+		await addByHand(request, { name: handGameName });
 		const collection = await seedSucceededSync(page);
 		const status = new SyncStatusPanel(page);
 		await expect(status.button).toHaveText(synced);
 		const text = (await status.button.innerText()).trim();
-		const modes: ViewMode[] = ['Large icons', 'Medium icons', 'Small icons', 'List', 'Details'];
 
-		for (const mode of modes) {
-			await collection.setView(mode);
+		for (const view of ['Covers', 'List'] as const) {
+			await collection.setShelfView(view);
 
-			await expect(status.button, `The status shows in the ${mode} view`).toBeVisible();
+			await expect(status.button, `The status shows in the ${view} view`).toBeVisible();
 			await expect(status.button).toHaveText(text);
 			const statusBox = await collection.box(status.button);
 			const syncBox = await collection.box(collection.syncButton);
-			expect(statusBox.right, `The status is left of Sync BGG in the ${mode} view`).toBeLessThanOrEqual(syncBox.left);
+			expect(statusBox.right, `The status is left of Sync BGG in the ${view} view`).toBeLessThanOrEqual(syncBox.left);
 		}
 
 		await status.open();

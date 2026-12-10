@@ -15,7 +15,7 @@ import { esc } from './helpers.js';
 
 // Single entry point for all BGG-related UI state.
 // Called on initial load and on each polling check.
-// onRenderGames() — callback to re-render cards when reachability changes
+// onRenderGames() — callback to re-render the Shelf when reachability changes
 export function applyBggAvailability(config, { onRenderGames } = {}) {
 	const wasReachable = bggReachable;
 	setBggReachable(config.bggReachable ?? false);
@@ -23,13 +23,12 @@ export function applyBggAvailability(config, { onRenderGames } = {}) {
 	setBggSearchEnabled(config.bggSearchEnabled ?? false);
 
 	initBggSearch(config);
-	applyBggBanner(bggReachable);
 
 	// Enable/disable the sync button based on current reachability
 	const syncBtn = document.getElementById('btn-sync-bgg');
 	if (syncBtn) syncBtn.disabled = !bggReachable;
 
-	// Re-render cards so BGG badge links reflect current reachability
+	// Re-render so the banner reflects current reachability
 	if (wasReachable !== bggReachable && onRenderGames) {
 		onRenderGames();
 	}
@@ -46,23 +45,6 @@ export function applyBggAvailability(config, { onRenderGames } = {}) {
 export async function checkBggStatus({ onRenderGames } = {}) {
 	const config = await loadConfig();
 	applyBggAvailability(config, { onRenderGames });
-}
-
-export function applyBggBanner(reachable) {
-	const existingBanner = document.getElementById('bgg-status-banner');
-	if (!reachable) {
-		if (!existingBanner) {
-			const banner = document.createElement('div');
-			banner.id = 'bgg-status-banner';
-			banner.className = 'bgg-status-banner';
-			banner.textContent = 'BGG is currently unavailable \u2014 your collection is loaded from cache';
-			// Insert before the main toolbar, inside <main>
-			const main = document.querySelector('main');
-			main.insertBefore(banner, main.firstChild);
-		}
-	} else {
-		if (existingBanner) existingBanner.remove();
-	}
 }
 
 // Distinguishes between BGG unconfigured (permanent, admin concern) and BGG unavailable (transient).

@@ -13,11 +13,19 @@ export async function loadConfig() {
 	}
 }
 
-export async function loadGames(onLoaded) {
-	const res = await fetch(`${API}/games`);
-	const games = await res.json();
-	setAllGames(games);
-	if (onLoaded) onLoaded();
+export async function loadGames() {
+	let res;
+	try {
+		res = await fetch(`${API}/games`);
+	} catch {
+		throw new Error('The server did not answer. Check that the app is running, then try again.');
+	}
+	if (!res.ok) throw new Error(`The server answered with error ${res.status}. Try again in a moment.`);
+	try {
+		setAllGames(await res.json());
+	} catch {
+		throw new Error('The server sent an answer the app could not read. Try again in a moment.');
+	}
 }
 
 export async function saveGame(payload, id) {

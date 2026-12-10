@@ -10,9 +10,8 @@ test.describe('Check before writing — an add that BGG applied is not added aga
 
 		await addCatanFromBgg(collection);
 		await collection.reloadUntil(
-			async () =>
-				(await collection.bggBadge('Catan').count()) === 1 && (await collection.bggStatusMark('Catan').count()) === 0,
-			'Catan shows its BGG badge with no status mark'
+			async () => (await collection.card('Catan').count()) === 1 && (await collection.coverFlag('Catan').count()) === 0,
+			'Catan shows its card with no cover flag'
 		);
 		await jobsDashboard.waitUntilSucceeded('BGG add');
 		await jobsDashboard.openJob('BGG add');
@@ -23,7 +22,7 @@ test.describe('Check before writing — an add that BGG applied is not added aga
 			(write) => write.action === 'add' && write.bggId === catanBggId
 		);
 		expect(accepted).toHaveLength(1);
-		await expect(collection.bggStatusMark('Catan')).toHaveCount(0);
+		await expect(collection.coverFlag('Catan')).toHaveCount(0);
 		await expect(jobsDashboard.stateCard('Failed')).toHaveCount(1);
 		expect((await jobsDashboard.stateTitles())[0]).toBe('Succeeded');
 	});
@@ -35,9 +34,8 @@ test.describe('Check before writing — an add that BGG applied is not added aga
 
 		await addCatanFromBgg(collection);
 		await collection.reloadUntil(
-			async () =>
-				(await collection.bggBadge('Catan').count()) === 1 && (await collection.bggStatusMark('Catan').count()) === 0,
-			'Catan shows its BGG badge with no status mark'
+			async () => (await collection.card('Catan').count()) === 1 && (await collection.coverFlag('Catan').count()) === 0,
+			'Catan shows its card with no cover flag'
 		);
 
 		const adds = await mockBgg.attempts('add', (attempt) => attempt.bggId === catanBggId);
@@ -46,6 +44,6 @@ test.describe('Check before writing — an add that BGG applied is not added aga
 			(write) => write.action === 'add' && write.bggId === catanBggId
 		);
 		expect(accepted).toHaveLength(1);
-		await expect(collection.bggStatusMark('Catan')).toHaveCount(0);
+		await expect(collection.coverFlag('Catan')).toHaveCount(0);
 	});
 });

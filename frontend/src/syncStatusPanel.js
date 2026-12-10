@@ -183,7 +183,7 @@ function errorsSection({ recentErrors, errorCount }, now) {
 	list.append(...rows.map((error) => errorRow(error, now)));
 	el.appendChild(list);
 	if (showAllLabel) {
-		const more = element('button', 'btn btn-secondary btn-sm sync-more', showAllLabel);
+		const more = element('button', 'pill sm sync-more', showAllLabel);
 		more.type = 'button';
 		more.addEventListener('click', () => {
 			showAll = true;

@@ -12,13 +12,12 @@ test.describe('Queue BGG writes — a failing add makes three attempts and then 
 
 		await addCatanFromBgg(collection);
 		await collection.reloadUntil(
-			async () => (await collection.bggStatusMark('Catan').getAttribute('data-bgg-status')) === 'failed',
-			'Catan shows the Failed mark'
+			async () => (await collection.coverFlag('Catan').getAttribute('data-status')) === 'failed',
+			'Catan shows the Failed flag'
 		);
 		await jobsDashboard.waitUntilFailed('BGG add');
 
-		await expect(collection.bggStatusMark('Catan').locator('.bgg-status-glyph')).toHaveText('!');
-		await expect(collection.bggStatusMark('Catan').locator('.bgg-status-text')).toHaveText('Failed');
+		await expect(collection.coverFlag('Catan')).toHaveText('Failed');
 		expect(await jobsDashboard.jobRows('BGG add').count()).toBeGreaterThan(0);
 		const adds = await mockBgg.attempts('add');
 		expect(adds).toHaveLength(3);
@@ -30,8 +29,8 @@ test.describe('Queue BGG writes — a failing add makes three attempts and then 
 		const card = collection.card('Catan');
 		await expect(card).toContainText(String(catan.year));
 		await expect(card).toContainText(catan.rating.toFixed(1));
-		await expect(card.locator('.badge-players')).toContainText(`${catan.minPlayers}–${catan.maxPlayers}`);
-		await expect(card.locator('.badge', { hasText: `${catan.minPlayTime}–${catan.maxPlayTime} min` })).toBeVisible();
+		await expect(card).toContainText(`${catan.minPlayers}–${catan.maxPlayers} pl`);
+		await expect(card).toContainText(`${catan.playTime} min`);
 	});
 
 	test('S2 — the Failed game keeps its details in Info', async ({ page, request, mockBgg, jobsDashboard }) => {

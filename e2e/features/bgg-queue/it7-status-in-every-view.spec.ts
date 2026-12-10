@@ -1,38 +1,18 @@
+import type { Locator } from '@playwright/test';
 import { expect, test } from '../../fixtures/base';
 import { handGameName, seedStatusGames } from '../../fixtures/bggSeeds';
-import { CollectionPage, type ViewMode } from '../../pages/CollectionPage';
+import { CollectionPage, type ShelfView } from '../../pages/CollectionPage';
 
-const failedMarkColour = 'rgb(200, 168, 64)';
-
-const views: { step: string; mode: ViewMode; wordVisible: boolean }[] = [
-	{ step: 'S1 — large view', mode: 'Large icons', wordVisible: true },
-	{ step: 'S2 — medium view', mode: 'Medium icons', wordVisible: false },
-	{ step: 'S3 — small view', mode: 'Small icons', wordVisible: false },
-	{ step: 'S4 — list view', mode: 'List', wordVisible: true },
-	{ step: 'S5 — details view', mode: 'Details', wordVisible: true },
+const views: { step: string; view: ShelfView; mark: (collection: CollectionPage, name: string) => Locator }[] = [
+	{ step: 'Covers view', view: 'Covers', mark: (collection, name) => collection.coverFlag(name) },
+	{ step: 'List view', view: 'List', mark: (collection, name) => collection.statusChip(name) },
 ];
 
-async function expectStatuses(collection: CollectionPage, wordVisible: boolean): Promise<void> {
-	const pending = collection.bggStatusMark('Action Test');
-	await expect(pending).toHaveAttribute('data-bgg-status', 'pending');
-	await expect(pending.locator('.bgg-status-glyph')).toHaveText('…');
-	const failed = collection.bggStatusMark('Azul');
-	await expect(failed).toHaveAttribute('data-bgg-status', 'failed');
-	await expect(failed.locator('.bgg-status-glyph')).toHaveText('!');
-	if (wordVisible) {
-		await expect(pending.locator('.bgg-status-text')).toBeVisible();
-		await expect(pending.locator('.bgg-status-text')).toHaveText('Pending');
-		await expect(failed.locator('.bgg-status-text')).toBeVisible();
-		await expect(failed.locator('.bgg-status-text')).toHaveText('Failed');
-	} else {
-		await expect(pending.locator('.bgg-status-text')).toBeHidden();
-		await expect(failed.locator('.bgg-status-text')).toBeHidden();
-	}
-	await expect(collection.bggBadge('Catan')).toBeVisible();
-	await expect(collection.bggStatusMark('Catan')).toHaveCount(0);
-	await expect(collection.card(handGameName)).toBeVisible();
-	await expect(collection.bggBadge(handGameName)).toHaveCount(0);
-}
+const marked = [
+	{ name: 'Action Test', status: 'pending', word: 'Pending' },
+	{ name: 'Azul', status: 'failed', word: 'Failed' },
+	{ name: handGameName, status: 'hand', word: 'By hand' },
+];
 
 test.describe('Queue BGG writes — the BGG status shows in every view mode', { tag: ['@86IT7'] }, () => {
 	test('S1 to S5 — pending, failed, sent and hand-added games in each view', async ({
@@ -46,30 +26,45 @@ test.describe('Queue BGG writes — the BGG status shows in every view mode', { 
 		await seedStatusGames(collection, request, mockBgg, jobsDashboard, { withHandGame: true });
 		await expect(collection.cards).toHaveCount(4);
 
-		for (const view of views) {
-			await test.step(view.step, async () => {
-				await collection.setView(view.mode);
-				await expectStatuses(collection, view.wordVisible);
+		for (const { step, view, mark } of views) {
+			await test.step(step, async () => {
+				await collection.setShelfView(view);
+				for (const { name, status, word } of marked) {
+					await expect(mark(collection, name), name).toHaveAttribute('data-status', status);
+					await expect(mark(collection, name), name).toBeVisible();
+					await expect(mark(collection, name), name).toHaveText(word);
+				}
+				await expect(collection.card('Catan')).toBeVisible();
+				await expect(collection.cardLink('Catan')).toHaveAccessibleName('Catan');
+				await expect(mark(collection, 'Catan')).toHaveCount(0);
 			});
 		}
 
 		await mockBgg.releaseWrites();
 	});
 
-	test('S6 — the failed mark is amber, not danger', async ({ page, request, mockBgg, jobsDashboard }) => {
+	test('S6 — the failed flag has the failed colour', async ({ page, request, mockBgg, jobsDashboard }) => {
 		test.setTimeout(120_000);
 		const collection = new CollectionPage(page);
 		await seedStatusGames(collection, request, mockBgg, jobsDashboard, { withHandGame: true });
-		await collection.setView('Large icons');
+		await collection.setShelfView('Covers');
 
-		const markColour = await collection.bggStatusMark('Azul').evaluate((element) => getComputedStyle(element).color);
-		const removeButton = collection.card('Azul').locator('.btn-delete');
-		const dangerText = await removeButton.evaluate((element) => getComputedStyle(element).color);
-		const dangerFill = await removeButton.evaluate((element) => getComputedStyle(element).backgroundColor);
+		const colours = await collection.coverFlag('Azul').evaluate((flag) => {
+			// A probe turns the token into the same form as a computed colour.
+			const probe = document.createElement('span');
+			probe.style.color = 'var(--fail)';
+			document.body.append(probe);
+			const token = getComputedStyle(probe).color;
+			probe.remove();
+			return {
+				ground: getComputedStyle(flag).backgroundColor,
+				token,
+				defined: getComputedStyle(document.documentElement).getPropertyValue('--fail').trim() !== '',
+			};
+		});
 
-		expect(markColour).toBe(failedMarkColour);
-		expect(markColour).not.toBe(dangerText);
-		expect(markColour).not.toBe(dangerFill);
+		expect(colours.defined, 'The --fail token is defined').toBe(true);
+		expect(colours.ground).toBe(colours.token);
 		await mockBgg.releaseWrites();
 	});
 });

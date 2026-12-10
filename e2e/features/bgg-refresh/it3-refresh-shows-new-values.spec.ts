@@ -3,6 +3,7 @@ import { bggGame } from '../../fixtures/bggGames';
 import { refreshTestTimeoutMs, runRefresh } from '../../fixtures/bggRefresh';
 import { catanBggId, seedSentGame } from '../../fixtures/bggSeeds';
 import type { BggGameMetrics } from '../../fixtures/mockBgg';
+import { refreshedRatingLine } from '../../fixtures/ratingLine';
 import { CollectionPage } from '../../pages/CollectionPage';
 
 const newDescription = 'Harbour masters chart a quieter coastline.';
@@ -35,23 +36,20 @@ test.describe('BGG refresh — the card and the info view show the new values', 
 		await seedSentGame(collection, request, 'catan', 'Catan');
 		await mockBgg.setGameMetrics(catanBggId, newMetrics);
 		const card = collection.card('Catan');
-		await expect(card.locator('.badge-rating')).toHaveText('★ 7.1');
-		await expect(card.locator('.badge-difficulty')).toHaveText('Journeyman');
-		await expect(card).toContainText('60–120 min');
+		await expect(collection.ratingBadge('Catan')).toHaveText(refreshedRatingLine('★ 7.1 · 52.9k'));
+		await expect(collection.weightLevel('Catan')).toHaveText('Journeyman');
+		await expect(card).toContainText('90 min');
 
 		await runRefresh(jobsDashboard);
 		await collection.reload();
 
-		await expect(card.locator('.badge-rating')).toHaveText('★ 8.4');
-		await expect(card.locator('.badge-difficulty')).toHaveText('Expert');
-		await expect(card).toContainText('⏱ 45–100 min');
-		await expect(card.locator('.badge-age')).toHaveText('13+');
-		await expect(card.locator('.badge-best-players')).toHaveText('★ Best 3–4p');
-		await expect(card.locator('.tag')).toHaveText(['Economic', 'Network and Route Building']);
-		for (const old of ['★ 7.1', 'Journeyman', '60–120 min', '10+', 'Negotiation', 'Trading']) {
-			await expect(card).not.toContainText(old);
+		await expect(collection.ratingBadge('Catan')).toHaveText(refreshedRatingLine('★ 8.4 · 52.9k'));
+		await expect(collection.weightLevel('Catan')).toHaveText('Expert');
+		await expect(card).toContainText('75 min');
+		for (const old of ['★ 7.1', 'Journeyman', '90 min']) {
+			await expect(card).not.toContainText(old, { useInnerText: true });
 		}
-		await expect(card.locator('.game-card-title')).toHaveText('Catan (1995)');
+		await expect(card).toContainText('1995');
 
 		await collection.openInfo('Catan');
 
@@ -84,6 +82,6 @@ test.describe('BGG refresh — the card and the info view show the new values', 
 		await collection.reload();
 		await collection.reload();
 
-		await expect(collection.card('Catan').locator('.badge-rating')).toHaveText('★ 8.4');
+		await expect(collection.ratingBadge('Catan')).toHaveText(refreshedRatingLine('★ 8.4 · 52.9k'));
 	});
 });

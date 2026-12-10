@@ -23,7 +23,7 @@ describe('weight levels', () => {
 		]);
 	});
 
-	it.each(['render.js', 'modal.js'])(
+	it.each(['shelfModel.js', 'modal.js'])(
 		'is the only level list that %s uses, through an import',
 		{ tags: ['155UC1'] },
 		(name) => {

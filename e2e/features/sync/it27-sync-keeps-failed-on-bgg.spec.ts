@@ -11,11 +11,11 @@ test.describe('Sync BGG — a failed game that BGG now lists keeps the status Fa
 
 		await collection.sync();
 		await expect(collection.card('Azul')).toHaveCount(1);
-		await expect(collection.bggStatusMark('Azul')).toHaveAttribute('data-bgg-status', 'failed');
+		await expect(collection.coverFlag('Azul')).toHaveAttribute('data-status', 'failed');
 
 		await collection.reload();
 		await expect(collection.card('Azul')).toHaveCount(1);
-		await expect(collection.bggStatusMark('Azul')).toHaveAttribute('data-bgg-status', 'failed');
+		await expect(collection.coverFlag('Azul')).toHaveAttribute('data-status', 'failed');
 
 		expect(await mockBgg.attempts('add', (attempt) => attempt.bggId === azulBggId)).toHaveLength(3);
 		expect(await mockBgg.attempts('remove')).toEqual([]);

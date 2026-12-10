@@ -19,11 +19,11 @@ test.describe('Sync BGG — sync keeps games whose BGG add has failed', { tag: [
 		await collection.sync();
 
 		await expect(collection.card('Azul')).toHaveCount(1);
-		await expect(collection.bggStatusMark('Azul')).toHaveAttribute('data-bgg-status', 'failed');
+		await expect(collection.coverFlag('Azul')).toHaveAttribute('data-status', 'failed');
 
 		await collection.reload();
 		await expect(collection.card('Azul')).toHaveCount(1);
-		await expect(collection.bggStatusMark('Azul')).toHaveAttribute('data-bgg-status', 'failed');
+		await expect(collection.coverFlag('Azul')).toHaveAttribute('data-status', 'failed');
 	});
 
 	test('S2 — a failed expansion survives the sync', async ({ page, request, mockBgg, jobsDashboard }) => {

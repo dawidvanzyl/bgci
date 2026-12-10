@@ -23,7 +23,7 @@ test.describe('Cancel queued writes — removing a game whose add is still queue
 		await addAzulFromBgg(collection);
 		await waitUntilWriteHeld(mockBgg, 'add', isAddOf(azulBggId));
 		await addCatanFromBgg(collection);
-		await expect(collection.bggStatusMark('Catan')).toHaveAttribute('data-bgg-status', 'pending');
+		await expect(collection.coverFlag('Catan')).toHaveAttribute('data-status', 'pending');
 
 		await collection.remove('Catan');
 		await expect(collection.card('Catan')).toHaveCount(0);
@@ -43,7 +43,7 @@ test.describe('Cancel queued writes — removing a game whose add is still queue
 		expect(await acceptedWriteLabels(mockBgg)).toContain(`add:${azulBggId}`);
 		await collection.reload();
 		await expect(collection.card('Catan')).toHaveCount(0);
-		await expect(collection.bggBadge('Azul')).toBeVisible();
-		await expect(collection.bggStatusMark('Azul')).toHaveCount(0);
+		await expect(collection.card('Azul')).toBeVisible();
+		await expect(collection.coverFlag('Azul')).toHaveCount(0);
 	});
 });

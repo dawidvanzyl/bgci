@@ -50,8 +50,8 @@ test.describe('BGG write client — add after BGG rejects the held session', { t
 		await collection.reload();
 
 		await expect(collection.card('Catan')).toBeVisible();
-		await expect(collection.bggBadge('Catan')).toBeVisible();
-		await expect(collection.bggStatusMark('Catan')).toHaveCount(0);
+		await expect(collection.coverFlag('Catan')).toHaveCount(0);
+		await expect(collection.cardLink('Catan')).toHaveAccessibleName('Catan');
 		await collection.expectNoWriteWarning();
 
 		await collection.remove('Catan');

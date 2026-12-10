@@ -1,10 +1,10 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-let syncBgg, saveGameFromBgg, saveExpansionFromBgg, deleteGame, BggAddRefusedError;
+let loadGames, syncBgg, saveGameFromBgg, saveExpansionFromBgg, deleteGame, BggAddRefusedError;
 
 beforeAll(async () => {
 	vi.stubGlobal('window', {});
-	({ syncBgg, saveGameFromBgg, saveExpansionFromBgg, deleteGame } = await import('../src/api.js'));
+	({ loadGames, syncBgg, saveGameFromBgg, saveExpansionFromBgg, deleteGame } = await import('../src/api.js'));
 	({ BggAddRefusedError } = await import('../src/bggRefusal.js'));
 	vi.unstubAllGlobals();
 });
@@ -129,5 +129,37 @@ describe('adding from BGG while a remove is not finished', () => {
 			expect(error).not.toBeInstanceOf(BggAddRefusedError);
 			expect(error.message).toBe(message);
 		}
+	});
+});
+
+describe('loadGames', () => {
+	it('rejects with a readable reason when the server answers with an error', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => ({ ok: false, status: 503 }))
+		);
+
+		await expect(loadGames()).rejects.toThrow('The server answered with error 503. Try again in a moment.');
+	});
+
+	it('rejects with a readable reason when the answer cannot be read', async () => {
+		const json = async () => JSON.parse('<html>');
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => ({ ok: true, status: 200, json }))
+		);
+
+		await expect(loadGames()).rejects.toThrow('The server sent an answer the app could not read.');
+	});
+
+	it('rejects with a readable reason when the server does not answer', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => {
+				throw new TypeError('Failed to fetch');
+			})
+		);
+
+		await expect(loadGames()).rejects.toThrow('The server did not answer.');
 	});
 });

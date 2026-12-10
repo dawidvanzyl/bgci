@@ -45,8 +45,6 @@ function buildPanel({ levels, weightText }) {
 	const foot = element('div', 'weight-scale-foot', 'weight-scale-foot', 'This game: BGG weight ');
 	foot.appendChild(element('strong', '', '', weightText));
 	panel.append(head, list, foot);
-	// The panel sits inside a card, so its clicks must not reach the card
-	panel.addEventListener('click', (e) => e.stopPropagation());
 	return panel;
 }
 

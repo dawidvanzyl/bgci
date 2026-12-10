@@ -74,6 +74,6 @@ test.describe('Remove not finished — user adds a game whose BGG remove is not 
 		await expect(page.locator('#modal-overlay')).toHaveClass(/hidden/);
 		await expect(collection.modalWarning).toBeHidden();
 		await expect(collection.card('Catan')).toBeVisible();
-		await expect(collection.bggStatusMark('Catan')).toBeVisible();
+		await expect(collection.coverFlag('Catan')).toBeVisible();
 	});
 });

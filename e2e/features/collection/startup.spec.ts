@@ -19,7 +19,7 @@ test.describe('Start-up — the app runs against a database it prepares itself',
 		const collection = new CollectionPage(page);
 		await collection.goto();
 
-		await expect(collection.emptyState).toBeVisible();
+		await expect(collection.emptyState).toContainText('Your shelf is empty');
 		await expect(collection.cards).toHaveCount(0);
 		expect(failedResponses).toEqual([]);
 	});

@@ -62,21 +62,14 @@ export interface Box {
 	width: number;
 }
 
-export type ViewMode = 'Large icons' | 'Medium icons' | 'Small icons' | 'List' | 'Details';
-
-const viewTooltipIds: Record<ViewMode, string> = {
-	'Large icons': '#view-tip-large',
-	'Medium icons': '#view-tip-medium',
-	'Small icons': '#view-tip-small',
-	List: '#view-tip-list',
-	Details: '#view-tip-details',
-};
+export type ShelfView = 'Covers' | 'List';
 
 export class CollectionPage {
 	readonly emptyState: Locator;
 	readonly syncButton: Locator;
+	/** Every card of the Shelf. */
 	readonly cards: Locator;
-	readonly cardTitles: Locator;
+	readonly noMatchState: Locator;
 	readonly infoPanel: Locator;
 	/** The title, rating and badges above the tabs of the Info dialog. */
 	readonly infoHero: Locator;
@@ -91,8 +84,10 @@ export class CollectionPage {
 	readonly bggResults: Locator;
 	readonly knownExpansionOptions: Locator;
 	readonly statusBanner: Locator;
-	readonly header: Locator;
-	readonly toolbarBlock: Locator;
+	/** The Edit button of the Info dialog. Only a game added by hand has it. */
+	readonly infoEditButton: Locator;
+	/** The link to BoardGameGeek of the Info dialog. Only a game from BGG has it. */
+	readonly infoBggLink: Locator;
 	private readonly bggSearchInput: Locator;
 	readonly saveButton: Locator;
 	readonly modalTitle: Locator;
@@ -109,13 +104,13 @@ export class CollectionPage {
 	readonly expansionSearchLabel: Locator;
 	readonly expansionSearchRow: Locator;
 	readonly expansionSearchInput: Locator;
-	private readonly filterInput: Locator;
+	private readonly shelfSearch: Locator;
 
 	constructor(private readonly page: Page) {
-		this.emptyState = page.locator('#empty-state');
+		this.emptyState = page.getByTestId('state-empty');
 		this.syncButton = page.locator('#btn-sync-bgg');
-		this.cards = page.locator('.game-card');
-		this.cardTitles = page.locator('.game-card-title');
+		this.cards = page.getByTestId(/^game-card-/);
+		this.noMatchState = page.getByTestId('state-no-match');
 		this.infoPanel = page.locator('#game-info-panel');
 		this.infoHero = page.locator('#modal-info-hero');
 		this.infoHeroTitle = this.infoHero.locator('.info-hero-title');
@@ -126,9 +121,7 @@ export class CollectionPage {
 		this.expansionsTab = page.locator('#expansions-tab-content');
 		this.bggResults = page.locator('#bgg-search-results');
 		this.knownExpansionOptions = page.locator('.exp-known-select option:not([value=""])');
-		this.statusBanner = page.locator('#bgg-status-banner');
-		this.header = page.locator('header');
-		this.toolbarBlock = page.locator('.sticky-controls');
+		this.statusBanner = page.getByTestId('banner-unreachable');
 		this.bggSearchInput = page.locator('#bgg-search-input');
 		this.saveButton = page.locator('#btn-save');
 		this.modalTitle = page.locator('#modal-title');
@@ -142,7 +135,9 @@ export class CollectionPage {
 		this.expansionSearchLabel = this.expansionsTab.locator('.exp-search-wrap > label');
 		this.expansionSearchRow = this.expansionsTab.locator('.exp-search-row');
 		this.expansionSearchInput = this.expansionsTab.locator('.exp-search-input');
-		this.filterInput = page.locator('#filter-input');
+		this.shelfSearch = page.getByTestId('shelf-search');
+		this.infoEditButton = this.infoPanel.getByRole('button', { name: /Edit$/ });
+		this.infoBggLink = this.infoPanel.getByRole('link', { name: /View on BGG/ });
 	}
 
 	async goto(): Promise<void> {
@@ -163,60 +158,44 @@ export class CollectionPage {
 		await this.page.locator('body[data-ready="true"]').waitFor();
 	}
 
-	/** Matches the card whose title is exactly the name, with or without the year suffix. */
+	/** The card whose link is named by the game, alone or followed by the word of its cover flag. */
 	card(name: string): Locator {
-		const exactTitle = new RegExp(`^${escapeRegExp(name)}(?:\\s*\\(\\d{4}\\))?$`);
-		return this.page.locator('.game-card', {
-			has: this.page.locator('.game-card-title, .list-row-title', { hasText: exactTitle }),
-		});
+		const linkName = new RegExp(`^${escapeRegExp(name)}(?:, (?:Failed|Pending|Old values|By hand))?$`);
+		return this.cards.filter({ has: this.page.getByRole('link', { name: linkName }) });
 	}
 
-	/** The rating badge of the game, in any view mode. */
+	/** The link of the card. It opens the game. */
+	cardLink(name: string): Locator {
+		return this.card(name).getByTestId(/^open-game-/);
+	}
+
+	/** The rating line of the card. */
 	ratingBadge(name: string): Locator {
-		return this.card(name).locator('.badge-rating');
+		return this.card(name).getByTestId(/^rating-/);
 	}
 
-	/** The BGG badge of the game, in any view mode. */
-	bggBadge(name: string): Locator {
-		return this.card(name).getByTestId('bgg-badge');
+	/** The flag on the cover of the card. A sent game with fresh values has none. */
+	coverFlag(name: string): Locator {
+		return this.card(name).getByTestId(/^cover-flag-/);
 	}
 
-	/** The status mark inside the BGG badge of the game. It is absent for a game whose BGG add is done. */
-	bggStatusMark(name: string): Locator {
-		return this.bggBadge(name).getByTestId('bgg-status-mark');
+	/** The status chip of the card in the List view. */
+	statusChip(name: string): Locator {
+		return this.card(name).getByTestId(/^status-chip-/);
 	}
 
-	/** Chooses a view mode through its button. */
-	async setView(mode: ViewMode): Promise<void> {
-		await this.viewButton(mode).click();
+	/** The weight level of the card. */
+	weightLevel(name: string): Locator {
+		return this.card(name).getByTestId(/^weight-/);
 	}
 
-	viewButton(mode: ViewMode): Locator {
-		return this.page.getByRole('button', { name: mode, exact: true });
-	}
-
-	viewTooltip(mode: ViewMode): Locator {
-		return this.page.locator(viewTooltipIds[mode]);
-	}
-
-	/** The weight badge of the game, in any view mode that shows it. */
-	weightBadge(name: string): WeightBadge {
-		return new WeightBadge(this.card(name));
+	async setShelfView(view: ShelfView): Promise<void> {
+		await this.page.getByTestId(view === 'Covers' ? 'view-grid' : 'view-list').click();
 	}
 
 	/** The weight badge in the hero of the open Info dialog. */
 	heroWeightBadge(): WeightBadge {
 		return new WeightBadge(this.infoHero);
-	}
-
-	/** The clickable row of the game in the List view. It expands the row. */
-	listRowHeader(name: string): Locator {
-		return this.card(name).locator('.list-row-header');
-	}
-
-	/** The detail area of the game in the List view. */
-	listRowDetail(name: string): Locator {
-		return this.card(name).locator('.list-row-detail');
 	}
 
 	/** The rating on the owned expansion row. */
@@ -252,8 +231,9 @@ export class CollectionPage {
 			.toBe(true);
 	}
 
+	/** The expansion count on the strip of the base game card. */
 	expansionBadge(name: string): Locator {
-		return this.card(name).locator('.badge-expansions').first();
+		return this.card(name).getByTestId(/^expansion-count-/);
 	}
 
 	async addManually(name: string): Promise<void> {
@@ -281,13 +261,15 @@ export class CollectionPage {
 		return this.page.locator(fieldIds[field]);
 	}
 
+	/** Opens the edit form of a game added by hand, through its Info dialog. */
 	async openEdit(name: string): Promise<void> {
-		await this.card(name).locator('.btn-edit').click();
+		await this.openInfo(name);
+		await this.infoEditButton.click();
 		await this.page.locator('#game-form').waitFor();
 	}
 
 	async openInfo(name: string): Promise<void> {
-		await this.card(name).locator('.btn-info').click();
+		await this.cardLink(name).click();
 		await this.infoPanel.waitFor();
 	}
 
@@ -430,7 +412,8 @@ export class CollectionPage {
 	}
 
 	async remove(name: string): Promise<void> {
-		await this.card(name).locator('.btn-delete').click();
+		await this.openInfo(name);
+		await this.page.getByTestId('dialog-remove').click();
 		await this.page.locator('#btn-confirm-delete').click();
 	}
 
@@ -448,23 +431,10 @@ export class CollectionPage {
 	}
 
 	async filter(text: string): Promise<void> {
-		await this.filterInput.fill(text);
+		await this.shelfSearch.fill(text);
 	}
 
 	async clearFilter(): Promise<void> {
-		await this.filterInput.fill('');
-	}
-
-	async addSort(label: string): Promise<void> {
-		await this.page.locator('#btn-sort-add').click();
-		await this.page.locator('#sort-add-dropdown li', { hasText: new RegExp(`^${escapeRegExp(label)}$`) }).click();
-	}
-
-	async removeSort(label: string): Promise<void> {
-		await this.page.locator(`.sort-chip-remove[aria-label="Remove sort for ${label}"]`).click();
-	}
-
-	async toggleSortDirection(label: string): Promise<void> {
-		await this.page.locator(`.sort-chip-dir[aria-label="Toggle sort direction for ${label}"]`).click();
+		await this.shelfSearch.fill('');
 	}
 }

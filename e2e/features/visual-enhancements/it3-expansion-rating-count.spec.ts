@@ -30,14 +30,12 @@ test.describe('Expansions tab — the rating badge shows the rating count', { ta
 		await expect(badge).toHaveAttribute('title', '18.4k ratings');
 	});
 
-	test('S2 — the same format as the list and details views', async ({ page, request }) => {
+	test('S2 — the same format as the list view', async ({ page, request }) => {
 		const collection = await seedCatanWith(page, request, catanSeafarersName);
 
-		await collection.setView('List');
+		await collection.setShelfView('List');
 		await expect(collection.ratingBadge('Catan')).toHaveText(catanBadge);
 		await expect(collection.ratingBadge('Catan')).toHaveText(badgePattern);
-		await collection.setView('Details');
-		await expect(collection.ratingBadge('Catan')).toHaveText(catanBadge);
 		await openCatanExpansions(collection);
 
 		const badge = collection.ownedExpansionRating(catanSeafarersName);
