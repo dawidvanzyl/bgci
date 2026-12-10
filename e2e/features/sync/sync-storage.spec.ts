@@ -1,9 +1,10 @@
 import { expect, test } from '../../fixtures/base';
-import { waitForBggStatus } from '../../fixtures/bggSeeds';
+import { openCatanExpansions, waitForBggStatus } from '../../fixtures/bggSeeds';
+import { storedGame } from '../../fixtures/storedGames';
 import { CollectionPage } from '../../pages/CollectionPage';
 
 test.describe('Sync BGG — sync adds the games BGG lists', { tag: ['@61IT8'] }, () => {
-	test('S1 — sync adds the listed base games', async ({ page, mockBgg }) => {
+	test('S1 — sync adds the listed base games', async ({ page, request, mockBgg }) => {
 		await mockBgg.setCollection([
 			{ bggId: 13, collId: 5101, name: 'Catan', year: 1995 },
 			{ bggId: 230802, collId: 5102, name: 'Azul', year: 2017 },
@@ -18,11 +19,7 @@ test.describe('Sync BGG — sync adds the games BGG lists', { tag: ['@61IT8'] },
 		await collection.reload();
 		await expect(collection.cardLink('Catan')).toHaveAccessibleName('Catan');
 		await expect(collection.cardLink('Azul')).toHaveAccessibleName('Azul');
-		await collection.openInfo('Catan');
-		await expect(collection.infoPanel.locator('.info-column', { hasText: 'Mechanics' }).locator('.tag')).toHaveText([
-			'Dice Rolling',
-			'Trading',
-		]);
+		expect((await storedGame(request, 'Catan')).mechanics).toEqual(['Dice Rolling', 'Trading']);
 	});
 
 	test('S2 — sync adds a listed expansion under its parent', async ({ page, mockBgg }) => {
@@ -38,8 +35,7 @@ test.describe('Sync BGG — sync adds the games BGG lists', { tag: ['@61IT8'] },
 
 		await expect(collection.expansionBadge('Catan')).toHaveText('1 expansion');
 		await expect(collection.card('Catan: Seafarers')).toHaveCount(0);
-		await collection.openInfo('Catan');
-		await collection.openExpansionsTab();
+		await openCatanExpansions(collection);
 		await expect(collection.ownedExpansion('Catan: Seafarers')).toBeVisible();
 	});
 });
@@ -81,7 +77,7 @@ test.describe('Sync BGG — sync removes BGG games it no longer lists', { tag: [
 });
 
 test.describe('Sync BGG — sync leaves manually added games alone', { tag: ['@61IT10'] }, () => {
-	test('S1 — a manual game survives a sync of an empty BGG collection', async ({ page }) => {
+	test('S1 — a manual game survives a sync of an empty BGG collection', async ({ page, request }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
 		await collection.addGame({ name: 'Shelf Copy Game', categories: 'Heirloom' });
@@ -90,8 +86,7 @@ test.describe('Sync BGG — sync leaves manually added games alone', { tag: ['@6
 		await collection.reload();
 
 		await expect(collection.card('Shelf Copy Game')).toBeVisible();
-		await collection.openEdit('Shelf Copy Game');
-		await expect(collection.formField('categories')).toHaveValue('Heirloom');
+		expect((await storedGame(request, 'Shelf Copy Game')).categories).toEqual(['Heirloom']);
 	});
 
 	test('S2 — a manual game survives a sync that adds and removes BGG games', async ({ page, request, mockBgg }) => {

@@ -8,8 +8,6 @@ import {
 } from '../../fixtures/bggSeeds';
 import { CollectionPage } from '../../pages/CollectionPage';
 
-// The scenario "add from the BGG search inside the Expansions tab" is blocked. The API's search sends
-// type=boardgame, so BGG answers no expansion for it, and the mock search is not widened.
 test.describe('Queue BGG writes — adding an expansion does not wait for BGG', { tag: ['@86IT3'] }, () => {
 	test('S1 — add from Known BGG expansions', async ({ page, request, mockBgg }) => {
 		const dialogs: string[] = [];
@@ -26,13 +24,9 @@ test.describe('Queue BGG writes — adding an expansion does not wait for BGG', 
 		await waitUntilWriteHeld(mockBgg, 'add', isAddOf(seafarersBggId));
 
 		await expect(collection.ownedExpansion('Catan: Seafarers')).toBeVisible();
-		await expect(collection.ownedExpansionBadge('Catan: Seafarers')).toBeVisible();
-		const mark = collection.ownedExpansionStatusMark('Catan: Seafarers');
-		await expect(mark).toHaveAttribute('data-bgg-status', 'pending');
-		await expect(mark.locator('.bgg-status-text')).toBeVisible();
-		await expect(mark.locator('.bgg-status-text')).toHaveText('Pending');
-		await expect(collection.expansionsTab.locator(':scope > *').first()).toContainText('Add Expansion');
-		await expect(collection.infoPanel.getByRole('alert')).toHaveCount(0);
+		await expect(collection.ownedExpansionStatus('Catan: Seafarers')).toHaveText('Pending');
+		await expect(collection.gamePage.openExpansionLink('Catan: Seafarers')).toBeVisible();
+		await expect(collection.gamePage.expansionsPanel.getByRole('alert')).toHaveCount(0);
 		await collection.expectNoWriteWarning();
 		expect(dialogs).toEqual([]);
 		await mockBgg.releaseWrites();

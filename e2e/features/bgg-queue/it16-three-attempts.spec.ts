@@ -1,6 +1,7 @@
 import { bggGame } from '../../fixtures/bggGames';
 import { expect, test } from '../../fixtures/base';
 import { addCatanFromBgg, catanBggId, seedFailedGame } from '../../fixtures/bggSeeds';
+import { storedGame } from '../../fixtures/storedGames';
 import { CollectionPage } from '../../pages/CollectionPage';
 
 test.describe('Queue BGG writes — a failing add makes three attempts and then fails', { tag: ['@86IT16'] }, () => {
@@ -33,17 +34,15 @@ test.describe('Queue BGG writes — a failing add makes three attempts and then 
 		await expect(card).toContainText(`${catan.playTime} min`);
 	});
 
-	test('S2 — the Failed game keeps its details in Info', async ({ page, request, mockBgg, jobsDashboard }) => {
+	test('S2 — the Failed game keeps its details', async ({ page, request, mockBgg, jobsDashboard }) => {
 		const catan = bggGame(catanBggId);
 		const collection = new CollectionPage(page);
 		await collection.goto();
 		await seedFailedGame(collection, request, mockBgg, jobsDashboard, 'catan', 'Catan');
 
-		await collection.openInfo('Catan');
-
-		await expect(collection.infoPanel).toContainText(catan.description);
-		for (const name of [...catan.designers, ...catan.publishers]) {
-			await expect(collection.infoPanel).toContainText(name);
-		}
+		const stored = await storedGame(request, 'Catan');
+		expect(stored.description).toBe(catan.description);
+		expect(stored.designers).toEqual(catan.designers);
+		expect(stored.publishers).toEqual(catan.publishers);
 	});
 });

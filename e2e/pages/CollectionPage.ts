@@ -244,6 +244,16 @@ export class CollectionPage {
 		return this.gamePage.expansionStatus(name);
 	}
 
+	/**
+	 * Types the query and waits for the answer of the BGG search that it starts. The page searches 400 ms after the last
+	 * key. Without this wait, the next step finds the result rows only on a later retry, up to half a second after they show.
+	 */
+	private async fillAndAwaitSearch(input: Locator, query: string): Promise<void> {
+		const answered = this.page.waitForResponse((response) => response.url().includes('/api/bgg/search?'));
+		await input.fill(query);
+		await answered;
+	}
+
 	async searchBgg(query: string): Promise<void> {
 		await this.fillAndAwaitSearch(this.bggSearchInput, query);
 	}
