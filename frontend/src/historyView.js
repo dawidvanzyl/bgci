@@ -1,5 +1,6 @@
 import { METRIC_PLOT, availableMetrics, historyView, metricChart, metricName } from './metricHistory.js';
 import { esc } from './helpers.js';
+import { renderStackedChart } from './stackedChartView.js';
 
 const LOADING = 'Loading history…';
 const FAILED = 'Could not load the history for this game. Check that the app is running, then try again.';
@@ -37,7 +38,7 @@ function errorState(onRetry) {
 }
 
 function chartNode(snapshots, metric) {
-	const chart = metric ? metricChart(snapshots, metric) : { enough: false };
+	const chart = metricChart(snapshots, metric);
 	if (!chart.enough) return testElement('p', 'history-no-values', 'muted', NO_VALUES);
 	const { height, left, right, top, bottom } = METRIC_PLOT;
 	// Room around the plot for the points at its edges
@@ -164,7 +165,7 @@ function folded(table, count, ui) {
  * Fills the History section from what the fetch gave. `ui` holds the chosen metric, Show all and the phone fold, so a
  * redraw keeps them.
  */
-export function renderHistory(section, history, ui, { phone, isExpansion, onRetry }) {
+export function renderHistory(section, history, ui, { name, phone, isExpansion, onRetry }) {
 	const heading = element('h2', '', 'History');
 	if (history.status === 'loading') {
 		section.replaceChildren(heading, testElement('p', 'history-state', 'muted', LOADING));
@@ -191,18 +192,23 @@ export function renderHistory(section, history, ui, { phone, isExpansion, onRetr
 		);
 		return;
 	}
-	const chosen = metrics.includes(ui.metric) ? ui.metric : metrics[0];
+	const chosen = metrics.includes(ui.metric) ? ui.metric : 'all';
 	const slot = element('div');
-	slot.appendChild(chartNode(snapshots, chosen));
-	const choices = metricSwitch(metrics, chosen, phone ? 'mseg' : 'seg', (metric) => {
+	const drawChart = (metric) => {
+		if (metric === 'all') renderStackedChart(slot, snapshots, ui, { name, isExpansion, phone });
+		else slot.replaceChildren(chartNode(snapshots, metric));
+	};
+	const choices = metricSwitch(['all', ...metrics], chosen, phone ? 'mseg' : 'seg', (metric) => {
 		ui.metric = metric;
-		slot.replaceChildren(chartNode(snapshots, metric));
+		drawChart(metric);
 	});
 	if (phone) {
 		section.replaceChildren(heading, choices, slot, shownTable);
-		return;
+	} else {
+		const head = element('div', 'phead');
+		head.append(heading, choices);
+		section.replaceChildren(head, slot, shownTable);
 	}
-	const head = element('div', 'phead');
-	head.append(heading, choices);
-	section.replaceChildren(head, slot, shownTable);
+	// The All chart measures its holder, so the slot is in the page first
+	drawChart(chosen);
 }

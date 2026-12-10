@@ -103,7 +103,9 @@ export function availableMetrics(snapshots, { isExpansion = false } = {}) {
 	);
 }
 
-export const metricName = (metric) => CHARTS[metric].name;
+export const metricName = (metric) => (metric === 'all' ? 'All' : CHARTS[metric].name);
+
+export const metricText = (metric, value) => CHARTS[metric].format(value);
 
 /** Takes the snapshots newest first and returns the chart of one metric, oldest point first. */
 export function metricChart(snapshots, metric) {

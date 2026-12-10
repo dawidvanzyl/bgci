@@ -50,7 +50,7 @@ test.describe('Metric history — an expansion from BGG shows its history on its
 			weight: '2.5',
 			ratingCount: '18.4k',
 		});
-		await expect(history.chart.filter({ visible: true })).toHaveCount(0);
+		await expect(history.charts.filter({ visible: true })).toHaveCount(0);
 	});
 
 	test("S2 — after a refresh changes the expansion's rating, its table lists the new values first", async ({

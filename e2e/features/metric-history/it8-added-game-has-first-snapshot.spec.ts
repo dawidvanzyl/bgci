@@ -15,7 +15,7 @@ async function expectTheAddRowWithoutCharts(history: HistoryPanel): Promise<void
 		rank: '#512',
 	});
 	await expect(history.oneSnapshotLine).toHaveText(oneSnapshotLine);
-	await expect(history.chart.filter({ visible: true })).toHaveCount(0);
+	await expect(history.charts.filter({ visible: true })).toHaveCount(0);
 }
 
 test.describe('Metric history — a game just added from BGG has its first snapshot', { tag: ['@74IT8'] }, () => {
