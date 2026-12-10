@@ -17,6 +17,7 @@ import { clearButtonLoading, setButtonLoading } from './helpers.js';
 import { renderHistory } from './historyView.js';
 import { currentRoute, isPhone } from './shell.js';
 import { allGames, bggReachable, bggSearchEnabled, jobsStatus, shelfLoad, shelfLoadError } from './state.js';
+import { createSheetSlot, createUnseenMessages } from './writeReports.js';
 
 const page = document.getElementById('page-game');
 const sheetRoot = document.getElementById('game-sheet-root');
@@ -25,11 +26,20 @@ const FIRST_CONTROL = { edit: 'field-name', remove: 'cancel-remove', actions: 's
 
 let handlers;
 let visit = null;
-let sheet = null;
 
 const byTestId = (container, testId) => container.querySelector(`[data-testid="${CSS.escape(testId)}"]`);
 
 const gameById = (id) => allGames.find((game) => game.id === id) ?? null;
+
+// A sheet keeps its elements, so one that comes back still holds what the owner typed
+const sheets = createSheetSlot({
+	show: (sheet) => sheetRoot.replaceChildren(...sheet.elements),
+	clear: (sheet) => {
+		sheetRoot.replaceChildren();
+		byTestId(page, sheet.opener)?.focus();
+	},
+});
+const unseenAddErrors = createUnseenMessages();
 
 // What a visit has read stays with it, so a redraw asks for nothing again
 const newVisit = (id) => ({
@@ -38,7 +48,7 @@ const newVisit = (id) => ({
 	historyUi: { metric: 'rating', showAll: false, tableOpen: false },
 	known: null,
 	adding: new Set(),
-	addError: '',
+	addError: unseenAddErrors.take(id),
 });
 
 function context(game) {
@@ -147,31 +157,23 @@ export function renderGame() {
 	keepingFocus(draw);
 }
 
-export function closeGameSheet() {
-	if (!sheet) return;
-	const { opener } = sheet;
-	sheet = null;
-	sheetRoot.innerHTML = '';
-	byTestId(page, opener)?.focus();
-}
+export const closeGameSheet = () => sheets.close();
 
-// A write that is on its way cannot be called back, so its sheet stays until the answer
-function dismissSheet() {
-	if (!sheet?.busy) closeGameSheet();
-}
-
-function sheetHtml(kind, game) {
+function sheetElements(kind, game) {
 	const { model } = context(game);
-	if (kind === 'edit') return editSheetHtml(game);
-	return kind === 'remove' ? removeSheetHtml(game, model.removeNote) : actionsSheetHtml(game, model);
+	let html;
+	if (kind === 'edit') html = editSheetHtml(game);
+	else html = kind === 'remove' ? removeSheetHtml(game, model.removeNote) : actionsSheetHtml(game, model);
+	const template = document.createElement('template');
+	template.innerHTML = html;
+	return [...template.content.children];
 }
 
 function openSheet(kind, control) {
 	const game = gameById(visit?.id);
 	if (!game) return;
-	const opener = sheet?.opener ?? control.dataset.testid;
-	sheet = { kind, id: game.id, opener, busy: false };
-	sheetRoot.innerHTML = sheetHtml(kind, game);
+	const opener = sheets.current()?.opener ?? control.dataset.testid;
+	sheets.open({ kind, id: game.id, opener, busy: false, elements: sheetElements(kind, game) });
 	byTestId(sheetRoot, FIRST_CONTROL[kind]).focus();
 }
 
@@ -181,50 +183,51 @@ function showSheetError(message) {
 	line.hidden = false;
 }
 
-/** Locks the sheet while the write runs, and returns how to open it again with the failure. */
+/** Locks the sheet while the write runs, and returns how the write ends. */
 function startWrite(button, label) {
-	const writing = sheet;
+	const write = sheets.startWrite();
 	const cancel = sheetRoot.querySelector('[data-act="close-sheet"]');
-	writing.busy = true;
 	cancel.disabled = true;
 	sheetRoot.querySelector('.err').hidden = true;
 	setButtonLoading(button, label);
-	return (message) => {
-		if (sheet !== writing) return;
-		writing.busy = false;
-		cancel.disabled = false;
-		clearButtonLoading(button);
-		showSheetError(message);
-		button.focus();
+	return {
+		succeed: write.succeed,
+		fail: (message) => {
+			write.fail();
+			cancel.disabled = false;
+			clearButtonLoading(button);
+			showSheetError(message);
+			button.focus();
+		},
 	};
 }
 
 async function save(form) {
-	const writing = sheet;
-	const game = gameById(writing?.id);
-	if (!game || writing.busy) return;
+	const sheet = sheets.current();
+	const game = gameById(sheet?.id);
+	if (!game || sheet.busy) return;
 	const fields = Object.fromEntries(new FormData(form));
 	if (!fields.name.trim()) {
 		showSheetError('Name is required.');
 		form.elements.namedItem('name').focus();
 		return;
 	}
-	const fail = startWrite(byTestId(sheetRoot, 'edit-save'), 'Saving…');
+	const write = startWrite(byTestId(sheetRoot, 'edit-save'), 'Saving…');
 	try {
 		await saveGame(editPayload(game, fields), game.id);
 	} catch (error) {
-		fail(saveErrorText(error));
+		write.fail(saveErrorText(error));
 		return;
 	}
-	if (sheet === writing) closeGameSheet();
+	write.succeed();
 	await handlers.onRefresh();
 }
 
 async function remove(button) {
-	const writing = sheet;
-	const game = gameById(writing?.id);
-	if (!game || writing.busy) return;
-	const fail = startWrite(button, 'Removing…');
+	const sheet = sheets.current();
+	const game = gameById(sheet?.id);
+	if (!game || sheet.busy) return;
+	const write = startWrite(button, 'Removing…');
 	let removed = 0;
 	try {
 		for (const id of removalOrder(game, allGames)) {
@@ -233,10 +236,10 @@ async function remove(button) {
 		}
 	} catch {
 		await handlers.onRefresh();
-		fail(removeErrorText(removed));
+		write.fail(removeErrorText(removed));
 		return;
 	}
-	if (sheet === writing) closeGameSheet();
+	write.succeed();
 	if (currentRoute().gameId === game.id) window.location.hash = '#/shelf';
 	await handlers.onRefresh();
 }
@@ -251,10 +254,13 @@ async function addExpansion(bggId) {
 		await saveExpansionFromBgg(bggId, asked.id);
 		await handlers.onRefresh();
 	} catch (error) {
-		asked.addError = addExpansionErrorText(error);
+		const message = addExpansionErrorText(error);
+		// The owner may have left the game, or left it and come back, since the request
+		if (visit?.id === asked.id) visit.addError = message;
+		else unseenAddErrors.keep(asked.id, message);
 	}
 	asked.adding.delete(bggId);
-	if (visit === asked) keepingFocus(drawExpansions);
+	if (visit?.id === asked.id) keepingFocus(drawExpansions);
 }
 
 const ACTIONS = {
@@ -263,14 +269,14 @@ const ACTIONS = {
 	edit: (control) => openSheet('edit', control),
 	remove: (control) => openSheet('remove', control),
 	actions: (control) => openSheet('actions', control),
-	'close-sheet': () => dismissSheet(),
+	'close-sheet': () => sheets.dismiss(),
 	'confirm-remove': (control) => remove(control),
 };
 
 function onClick(event) {
 	// A confirm sheet holds no form, so a click beside it closes it
-	if (sheet?.kind === 'remove' && event.target.matches('.scrim')) {
-		dismissSheet();
+	if (sheets.current()?.kind === 'remove' && event.target.matches('.scrim')) {
+		sheets.dismiss();
 		return;
 	}
 	const control = event.target.closest('[data-act]');
@@ -294,8 +300,8 @@ function keepFocusInside(event) {
 }
 
 function onKeydown(event) {
-	if (!sheet) return;
-	if (event.key === 'Escape') dismissSheet();
+	if (!sheets.current()) return;
+	if (event.key === 'Escape') sheets.dismiss();
 	else if (event.key === 'Tab') keepFocusInside(event);
 }
 

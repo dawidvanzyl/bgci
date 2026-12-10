@@ -64,25 +64,22 @@ function calloutOf(status, staleText, bggReachable) {
 	return staleText ? { kind: 'stale', text: staleText } : null;
 }
 
-const fact = (key, label, value, { sub = null, title = null, phoneLabel = label } = {}) => ({
+const fact = (key, label, value, { sub = null, title = null, phoneLabel = label, phoneSub = sub } = {}) => ({
 	key,
 	label,
 	phoneLabel,
 	value,
 	sub,
+	phoneSub,
 	title,
 });
 
 function ratingFact(game, now) {
 	if (game.bggRating == null) return null;
 	const updatedToday = Boolean(game.lastChangedAt) && relativeDate(game.lastChangedAt, now) === 'today';
-	const sub = [
-		game.bggRatingCount == null ? null : ratingCountText(game.bggRatingCount),
-		updatedToday ? 'updated today' : null,
-	]
-		.filter(Boolean)
-		.join(' · ');
-	return fact('rating', 'Rating', Number(game.bggRating).toFixed(1), { sub: sub || null });
+	const count = game.bggRatingCount == null ? null : ratingCountText(game.bggRatingCount);
+	const sub = [count, updatedToday ? 'updated today' : null].filter(Boolean).join(' · ');
+	return fact('rating', 'Rating', Number(game.bggRating).toFixed(1), { sub: sub || null, phoneSub: count });
 }
 
 function weightFact({ bggWeight }) {

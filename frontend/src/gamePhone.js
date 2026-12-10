@@ -41,9 +41,9 @@ function relationHtml({ parent, expansionCount }) {
 
 function statsHtml(facts) {
 	if (!facts.length) return '';
-	const tiles = facts.map(({ key, phoneLabel, value, sub, title }) => {
+	const tiles = facts.map(({ key, phoneLabel, value, phoneSub, title }) => {
 		const hint = title ? ` title="${esc(title)}"` : '';
-		const under = sub ? `<span>${esc(sub)}</span>` : '';
+		const under = phoneSub ? `<span>${esc(phoneSub)}</span>` : '';
 		return `<div data-testid="fact-${key}"${hint}><small>${phoneLabel}</small><b>${esc(value)}</b>${under}</div>`;
 	});
 	return `<div class="mstats n-${tiles.length}">${tiles.join('')}</div>`;

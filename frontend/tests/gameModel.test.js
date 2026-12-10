@@ -85,6 +85,7 @@ describe('the facts of a game page', () => {
 				phoneLabel: 'Rating',
 				value: '7.1',
 				sub: '52.9k ratings · updated today',
+				phoneSub: '52.9k ratings',
 				title: null,
 			},
 			{
@@ -93,11 +94,19 @@ describe('the facts of a game page', () => {
 				phoneLabel: 'Weight',
 				value: '2.30',
 				sub: 'Journeyman',
+				phoneSub: 'Journeyman',
 				title: 'BGG weight 2.30 / 5 · Journeyman (1.51–2.40)',
 			},
-			{ key: 'players', label: 'Players', phoneLabel: 'Players', value: '3–4', sub: null, title: null },
-			{ key: 'time', label: 'Play time', phoneLabel: 'Time', value: '75′', sub: null, title: null },
+			{ key: 'players', label: 'Players', phoneLabel: 'Players', value: '3–4', sub: null, phoneSub: null, title: null },
+			{ key: 'time', label: 'Play time', phoneLabel: 'Time', value: '75′', sub: null, phoneSub: null, title: null },
 		]);
+	});
+
+	it('gives the phone tile no change note when the count is missing', () => {
+		const [rating] = modelOf(bggGame({ lastChangedAt: '2026-12-04T07:00:00+00:00' })).facts;
+
+		expect(rating.sub).toBe('updated today');
+		expect(rating.phoneSub).toBeNull();
 	});
 
 	it('leaves out a fact with no value', () => {
