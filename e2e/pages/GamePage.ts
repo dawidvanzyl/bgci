@@ -93,6 +93,8 @@ export class GamePage {
 
 	/** Loads the address of the game as a new page load. */
 	async goto(id: string): Promise<void> {
+		// From an open app, an address that differs only in its hash loads no new document. The blank page forces one.
+		await this.page.goto('about:blank');
 		await this.page.goto(`/#/game/${id}`);
 		await this.page.locator('body[data-ready="true"]').waitFor();
 	}
