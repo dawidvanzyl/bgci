@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures/base';
 import { refreshTestTimeoutMs, runRefresh } from '../../fixtures/bggRefresh';
-import { catanBggId, seedSentGame } from '../../fixtures/bggSeeds';
+import { catanBggId, handGameName, seedSentGame } from '../../fixtures/bggSeeds';
+import { addByHand } from '../../fixtures/shelfSeeds';
 import { nextRunPattern, recentTime, statusWithoutIcon } from '../../fixtures/syncStatus';
 import { CollectionPage } from '../../pages/CollectionPage';
 import { SyncStatusPanel } from '../../pages/SyncStatusPanel';
@@ -48,7 +49,9 @@ test.describe('Sync status — a sync and a refresh that succeeded', { tag: ['@7
 		await expect(status.noErrors).toHaveText('No errors.');
 	});
 
-	test('S2 — the status text shows in both Shelf views', async ({ page }) => {
+	test('S2 — the status text shows in both Shelf views', async ({ page, request }) => {
+		// An empty shelf has no view controls.
+		await addByHand(request, { name: handGameName });
 		const collection = await seedSucceededSync(page);
 		const status = new SyncStatusPanel(page);
 		await expect(status.button).toHaveText(synced);

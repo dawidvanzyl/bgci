@@ -98,7 +98,7 @@ export class SyncStatusPanel {
 	async headerActionsText(): Promise<{ all: string; controls: string }> {
 		return this.button.evaluate((statusButton) => {
 			const seen = (element: Element | null): string =>
-				element instanceof HTMLElement ? element.innerText.replace(/s+/g, '') : '';
+				element instanceof HTMLElement ? element.innerText.replace(/\s+/g, '') : '';
 			const others = ['#btn-sync-bgg', '#btn-add-manual'].map((selector) => document.querySelector(selector));
 			let block: Element | null = statusButton;
 			while (block && !others.every((other) => block?.contains(other))) {
