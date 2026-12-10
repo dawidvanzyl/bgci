@@ -1,4 +1,4 @@
-import { relativeTime } from './relativeTime.js';
+import { relativeTime, timeToNextRun } from './relativeTime.js';
 
 const MS_PER_DAY = 86_400_000;
 
@@ -34,8 +34,7 @@ export function freshnessLine(config, refresh, now) {
 		if (!config.bggConfigured) return 'Not configured';
 		return nextRunAt ? 'No runs yet' : 'Not scheduled';
 	}
-	// A run that is already due starts soon, so it never reads as a time in the past
-	const next = nextRunAt ? relativeTime(Math.max(new Date(nextRunAt), now.getTime() + 1), now) : 'not scheduled';
+	const next = nextRunAt ? timeToNextRun(nextRunAt, now) : 'not scheduled';
 	return `BGG values from ${relativeTime(lastRun.endedAt, now)} · next refresh ${next}`;
 }
 

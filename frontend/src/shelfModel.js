@@ -118,7 +118,6 @@ export function familyIndex(games) {
 
 const matcher = (ui, flagOf) => (game) => matchesFilters(game, ui, flagOf(game));
 
-/** The ids of the games that miss the filters, while a filter is on. */
 export function unmatchedIds(games, ui, flagOf) {
 	if (!filtersOn(ui)) return new Set();
 	const matches = matcher(ui, flagOf);

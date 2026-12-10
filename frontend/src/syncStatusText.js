@@ -1,4 +1,4 @@
-import { relativeTime } from './relativeTime.js';
+import { relativeTime, timeToNextRun } from './relativeTime.js';
 
 const SHOWN_ERRORS = 5;
 
@@ -13,10 +13,9 @@ export function endedText(endedAt, now) {
 	return relativeTime(Math.min(new Date(endedAt), now), now);
 }
 
-// A run that is already due starts soon, so it never reads as a time in the past
 export function nextRunText(nextRunAt, now) {
 	if (!nextRunAt) return null;
-	return `Next run ${relativeTime(Math.max(new Date(nextRunAt), now.getTime() + 1), now)}`;
+	return `Next run ${timeToNextRun(nextRunAt, now)}`;
 }
 
 export function statusText(membershipSync, now) {

@@ -259,7 +259,6 @@ export function filterSheetHtml(ctx) {
 	return sheetHtml('filters-sheet', 'Sort and filter', body, footer);
 }
 
-/** The sheet of one family, or nothing when its base game is gone. */
 export function familySheetHtml(ctx, baseId) {
 	const { bases, kidsById } = familyIndex(ctx.games);
 	const base = bases.find((game) => game.id === baseId);
