@@ -6,7 +6,6 @@ import {
 	bggSearchTimer,
 	coverPreviewTimer,
 	setCoverPreviewTimer,
-	setDeleteTargetId,
 	shelfUi,
 	setShelfUi,
 	setShelfLoad,
@@ -24,11 +23,10 @@ import {
 } from './syncStatusPanel.js';
 import { setButtonLoading, clearButtonLoading } from './helpers.js';
 import { applyBggAvailability, hideBggResults, showBggLoading, renderBggResults, selectBggGame } from './bgg.js';
-import { initTooltips } from './tooltip.js';
-import { initWeightScale } from './weightScale.js';
-import { openModal, closeModal, handleFormSubmit, updateCoverPreview, handleConfirmDelete } from './modal.js';
+import { openModal, closeModal, handleFormSubmit, updateCoverPreview } from './modal.js';
 import { fromSaved, toSaved } from './shelfSelections.js';
 import { initShelfScreen, renderShelf, closeSheet } from './shelfScreen.js';
+import { initGameScreen, renderGame, closeGameSheet } from './gameScreen.js';
 import { initShell } from './shell.js';
 
 // ── DOM refs ───────────────────────────────────────────────
@@ -62,6 +60,12 @@ function saveSelections() {
 }
 
 // ── Loading ────────────────────────────────────────────────
+// The Shelf and the game page draw the same loaded collection
+function renderPages() {
+	renderShelf();
+	renderGame();
+}
+
 async function reloadGames() {
 	try {
 		await loadGames();
@@ -70,7 +74,7 @@ async function reloadGames() {
 		setShelfLoad('error');
 		setShelfLoadError(err.message);
 	}
-	renderShelf();
+	renderPages();
 }
 
 async function loadJobsStatus() {
@@ -98,16 +102,14 @@ function startSyncStatus() {
 
 async function loadShelf() {
 	setShelfLoad('loading');
-	renderShelf();
+	renderPages();
 	const config = await loadConfig();
 	showVersion(config.version);
-	applyBggAvailability(config, { onRenderGames: renderShelf });
+	applyBggAvailability(config, { onRenderGames: renderPages });
 	if (config.bggSyncEnabled && !syncEnabled) startSyncStatus();
 	await loadJobsStatus();
 	await reloadGames();
 }
-
-const openGame = (id, readOnly = true, preview = null) => openModal(id, readOnly, preview, { onRefresh: reloadGames });
 
 // ── Event binding ──────────────────────────────────────────
 function bindShelfEvents() {
@@ -118,14 +120,11 @@ function bindShelfEvents() {
 			renderShelf();
 		},
 		onSearch: (q) => setShelfUi({ q }),
-		onOpenGame: (id) => openGame(id),
 		onRetry: loadShelf,
 	});
 }
 
 function bindEvents() {
-	initTooltips();
-	initWeightScale();
 	document.getElementById('btn-add-manual').addEventListener('click', () => openModal());
 	document.getElementById('modal-close').addEventListener('click', closeModal);
 	document.getElementById('btn-cancel').addEventListener('click', closeModal);
@@ -149,7 +148,7 @@ function bindEvents() {
 					const allGameBggIds = new Set(allGames.filter((g) => g.bggId).map((g) => g.bggId));
 					const filtered = data.filter((r) => !allGameBggIds.has(r.bggId));
 					renderBggResults(filtered, {
-						onSelect: (result) => selectBggGame(result, { onOpenModal: openGame }),
+						onSelect: (result) => selectBggGame(result, { onOpenModal: openModal }),
 					});
 				} catch {
 					hideBggResults();
@@ -167,15 +166,6 @@ function bindEvents() {
 		const url = e.target.value.trim();
 		setCoverPreviewTimer(setTimeout(() => updateCoverPreview(url), 400));
 	});
-
-	document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
-		document.getElementById('confirm-overlay').classList.add('hidden');
-		setDeleteTargetId(null);
-	});
-
-	document
-		.getElementById('btn-confirm-delete')
-		.addEventListener('click', () => handleConfirmDelete({ onDeleted: reloadGames }));
 
 	// Sync BGG button
 	syncBtn.addEventListener('click', async () => {
@@ -199,9 +189,11 @@ function bindEvents() {
 document.addEventListener('DOMContentLoaded', async () => {
 	restoreSelections();
 	bindShelfEvents();
+	initGameScreen({ onRefresh: reloadGames, onRetry: loadShelf });
 	initShell(() => {
 		closeSheet();
-		renderShelf();
+		closeGameSheet();
+		renderPages();
 	});
 	bindEvents();
 	await loadShelf();

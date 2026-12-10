@@ -5,6 +5,7 @@ const topTabs = document.getElementById('tabs');
 const bottomBar = document.getElementById('mbar');
 const shelfPage = document.getElementById('page-shelf');
 const otherPage = document.getElementById('page-other');
+const gamePage = document.getElementById('page-game');
 
 const TAB_ICONS = {
 	shelf: '<path d="M3 5h14M3 10h14M3 15h14" />',
@@ -21,19 +22,24 @@ const PLACEHOLDERS = {
 
 export const isPhone = () => phoneLayout.matches;
 
+export const currentRoute = () => routeOf(window.location.hash);
+
 function tabHtml({ key, label }, current, className) {
 	const active = key === current ? ' aria-current="page"' : '';
 	return `<a class="${className}" href="#/${key}" data-testid="nav-${key}"${active}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">${TAB_ICONS[key]}</svg>${label}</a>`;
 }
 
 export function renderShell() {
-	const { tab } = routeOf(window.location.hash);
+	const { tab, gameId } = currentRoute();
+	const onGame = gameId !== undefined;
 	const phone = isPhone();
 	document.body.classList.toggle('m', phone);
 	// Only one of the two bars holds the tabs, so each tab is on the page once
 	topTabs.innerHTML = phone ? '' : TABS.map((entry) => tabHtml(entry, tab, 'tab')).join('');
 	bottomBar.innerHTML = phone ? TABS.map((entry) => tabHtml(entry, tab, 'mtab')).join('') : '';
-	shelfPage.hidden = tab !== 'shelf';
+	shelfPage.hidden = tab !== 'shelf' || onGame;
+	gamePage.hidden = !onGame;
+	if (!onGame) gamePage.replaceChildren();
 	otherPage.hidden = tab === 'shelf';
 	const { heading } = TABS.find((entry) => entry.key === tab);
 	otherPage.innerHTML =

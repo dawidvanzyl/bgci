@@ -107,15 +107,6 @@ export async function fetchBggExpansions(bggId) {
 	return res.json();
 }
 
-export async function saveExpansion(payload, parentGameId) {
-	const res = await fetch(`${API}/games`, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ ...payload, parentGameId }),
-	});
-	if (!res.ok) throw new Error(await res.text());
-}
-
 export async function saveExpansionFromBgg(bggId, parentGameId) {
 	const previewRes = await fetch(`${API}/bgg/game/${bggId}/preview`);
 	if (!previewRes.ok) throw new Error('Failed to fetch BGG data for expansion.');

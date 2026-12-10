@@ -1,9 +1,7 @@
 // ── Mutable state ──────────────────────────────────────────
 export let allGames = [];
-export let deleteTargetId = null;
 export let bggSearchTimer = null;
 export let coverPreviewTimer = null;
-export let expansionSearchTimer = null;
 export let bggReachable = false; // reflects latest /api/config; false until first probe completes
 export let bggConfigured = false; // reflects latest /api/config; false until first config load
 export let bggSearchEnabled = false; // BGG search is configured and reachable
@@ -30,17 +28,11 @@ export let shelfLoadError = '';
 export function setAllGames(val) {
 	allGames = val;
 }
-export function setDeleteTargetId(val) {
-	deleteTargetId = val;
-}
 export function setBggSearchTimer(val) {
 	bggSearchTimer = val;
 }
 export function setCoverPreviewTimer(val) {
 	coverPreviewTimer = val;
-}
-export function setExpansionSearchTimer(val) {
-	expansionSearchTimer = val;
 }
 export function setBggReachable(val) {
 	bggReachable = val;

@@ -15,7 +15,7 @@ import { esc } from './helpers.js';
 
 // Single entry point for all BGG-related UI state.
 // Called on initial load and on each polling check.
-// onRenderGames() — callback to re-render the Shelf when reachability changes
+// onRenderGames() — callback to redraw the pages when reachability changes
 export function applyBggAvailability(config, { onRenderGames } = {}) {
 	const wasReachable = bggReachable;
 	setBggReachable(config.bggReachable ?? false);
@@ -111,7 +111,7 @@ export function hideBggResults() {
 	bggResults.innerHTML = '';
 }
 
-// onOpenModal(null, false, preview) — callback to open the modal pre-filled with BGG preview data
+// onOpenModal(preview) — callback to open the Add dialog pre-filled with BGG preview data
 export async function selectBggGame(result, { onOpenModal } = {}) {
 	hideBggResults();
 	document.getElementById('bgg-search-input').value = '';
@@ -122,5 +122,5 @@ export async function selectBggGame(result, { onOpenModal } = {}) {
 		return;
 	}
 
-	if (onOpenModal) onOpenModal(null, false, preview);
+	if (onOpenModal) onOpenModal(preview);
 }

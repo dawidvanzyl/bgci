@@ -3,6 +3,7 @@ import { esc } from './helpers.js';
 import { PLAYER_CHOICES, SOURCES, TIME_CHOICES, activeFilters } from './shelfFilters.js';
 import {
 	art,
+	bottomSheet,
 	emptyState,
 	errorState,
 	gameLink,
@@ -206,16 +207,6 @@ export function bodyHtml(ctx, openFamilyId) {
 	return `${content}<p class="mfoot" data-testid="shelf-count">${count}</p><p class="mfoot" data-testid="shelf-freshness">${esc(ctx.freshness)}</p>`;
 }
 
-function sheetHtml(testId, title, body, footer = '') {
-	return `<div class="msback" data-act="close-sheet" data-testid="sheet-backdrop"></div>
-		<div class="msheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" data-testid="${testId}">
-			<div class="grab" aria-hidden="true"></div>
-			<div class="mshh"><h2 id="sheet-title">${esc(title)}</h2><button type="button" class="ibtn flat" data-act="close-sheet" data-testid="sheet-close" aria-label="Close">${icon('close')}</button></div>
-			<div class="mshb">${body}</div>
-			${footer ? `<div class="mshf">${footer}</div>` : ''}
-		</div>`;
-}
-
 const optionButton = (act, value, testId, label, pressed) =>
 	`<button type="button" data-act="${act}" data-value="${value}" data-testid="${testId}" aria-pressed="${pressed}">${label}</button>`;
 
@@ -256,7 +247,7 @@ export function filterSheetHtml(ctx) {
 	const noun = scope === 'expansions' ? 'expansion' : 'game';
 	const footer = `<button type="button" class="pill" data-act="clear-filters" data-testid="filters-clear"${activeFilters(ui).length ? '' : ' disabled'}>Clear</button>
 		<button type="button" class="pill primary" data-act="close-sheet" data-testid="filters-done">Show ${plural(shown, noun)}</button>`;
-	return sheetHtml('filters-sheet', 'Sort and filter', body, footer);
+	return bottomSheet('filters-sheet', 'Sort and filter', body, footer);
 }
 
 export function familySheetHtml(ctx, baseId) {
@@ -265,5 +256,5 @@ export function familySheetHtml(ctx, baseId) {
 	if (!base) return '';
 	const kids = sortGames(kidsById.get(baseId), ctx.ui.sort, ctx.flagOf);
 	const rows = rowHtml(base, ctx) + childRows(base, kids, unmatchedIds(kids, ctx.ui, ctx.flagOf), ctx);
-	return sheetHtml('family-sheet', base.name, `<ul class="mlist">${rows}</ul>`);
+	return bottomSheet('family-sheet', base.name, `<ul class="mlist">${rows}</ul>`);
 }
