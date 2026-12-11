@@ -35,10 +35,10 @@ function changesHtml({ status, rows }) {
 
 // The bar is drawn in SVG, so its length needs no inline style
 function levelHtml({ key, label, range, count, share }) {
-	const bar = count ? `width="${share}%"` : 'class="stub" width="4"';
+	const bar = count ? `width="${share}%" rx="7"` : 'class="stub" width="4" rx="2"';
 	return `<div class="bar" title="${range}" data-testid="charts-level-${key}">
 		<span>${label}</span>
-		<svg aria-hidden="true"><rect ${bar} height="100%" rx="7" /></svg>
+		<svg aria-hidden="true"><rect ${bar} height="100%" /></svg>
 		<b data-testid="charts-level-count">${count}</b>
 	</div>`;
 }
