@@ -196,15 +196,15 @@ describe('chartPoints', () => {
 });
 
 describe('availableMetrics', () => {
-	it('lists the metrics of a base game in the order of the switch', () => {
+	it('lists the metrics of a base game in the order of the switch', { tags: ['165UC15'] }, () => {
 		expect(availableMetrics(workedExample)).toEqual(['rating', 'weight', 'ratingCount', 'rank']);
 	});
 
-	it('leaves out the rank of an expansion', () => {
+	it('leaves out the rank of an expansion', { tags: ['165UC15'] }, () => {
 		expect(availableMetrics(workedExample, { isExpansion: true })).toEqual(['rating', 'weight', 'ratingCount']);
 	});
 
-	it('leaves out a metric with no value in any snapshot', () => {
+	it('leaves out a metric with no value in any snapshot', { tags: ['165UC15'] }, () => {
 		const snapshots = [createSnapshot({ bggWeight: null, bggRank: null }), createSnapshot({ bggWeight: null })];
 
 		expect(availableMetrics(snapshots)).toEqual(['rating', 'ratingCount', 'rank']);
@@ -212,27 +212,31 @@ describe('availableMetrics', () => {
 });
 
 describe('metricChart', () => {
-	it('gives a titled point for each value, oldest first, with the highest value at the top', () => {
-		const chart = metricChart(workedExample, 'rating');
+	it(
+		'gives a titled point for each value, oldest first, with the highest value at the top',
+		{ tags: ['165UC16'] },
+		() => {
+			const chart = metricChart(workedExample, 'rating');
 
-		expect(chart.points.map((point) => point.title)).toEqual([
-			'2026-09-01: 8.5',
-			'2026-10-01: 8.5',
-			'2026-11-10: 8.5',
-			'2026-12-01: 8.6',
-		]);
-		expect(chart).toMatchObject({
-			enough: true,
-			ariaLabel: 'Rating from 2026-09-01 to 2026-12-01',
-			topText: '8.6',
-			bottomText: '8.5',
-			firstDate: '2026-09-01',
-			lastDate: '2026-12-01',
-		});
-		expect(chart.points.at(-1)).toMatchObject({ x: METRIC_PLOT.right, y: METRIC_PLOT.top });
-	});
+			expect(chart.points.map((point) => point.title)).toEqual([
+				'2026-09-01: 8.5',
+				'2026-10-01: 8.5',
+				'2026-11-10: 8.5',
+				'2026-12-01: 8.6',
+			]);
+			expect(chart).toMatchObject({
+				enough: true,
+				ariaLabel: 'Rating from 2026-09-01 to 2026-12-01',
+				topText: '8.6',
+				bottomText: '8.5',
+				firstDate: '2026-09-01',
+				lastDate: '2026-12-01',
+			});
+			expect(chart.points.at(-1)).toMatchObject({ x: METRIC_PLOT.right, y: METRIC_PLOT.top });
+		}
+	);
 
-	it('turns the rank chart upside down and starts it at the first ranked snapshot', () => {
+	it('turns the rank chart upside down and starts it at the first ranked snapshot', { tags: ['165UC16'] }, () => {
 		const chart = metricChart(workedExample, 'rank');
 
 		expect(chart).toMatchObject({ ariaLabel: 'Rank from 2026-10-01 to 2026-12-01', topText: '#57' });
@@ -240,17 +244,17 @@ describe('metricChart', () => {
 		expect(chart.points.at(-1).y).toBe(METRIC_PLOT.top);
 	});
 
-	it('writes the rating count in the compact form', () => {
+	it('writes the rating count in the compact form', { tags: ['165UC16'] }, () => {
 		const chart = metricChart(workedExample, 'ratingCount');
 
 		expect([chart.topText, chart.bottomText]).toEqual(['52.9k', '48k']);
 	});
 
-	it('shows every snapshot of a long history', () => {
+	it('shows every snapshot of a long history', { tags: ['165UC16'] }, () => {
 		expect(metricChart(createHistory(14), 'rating').points).toHaveLength(14);
 	});
 
-	it('has not enough to draw with fewer than two values', () => {
+	it('has not enough to draw with fewer than two values', { tags: ['165UC16'] }, () => {
 		const snapshots = [createSnapshot(), createSnapshot({ bggRank: null })];
 
 		expect(metricChart(snapshots, 'rank')).toEqual({ enough: false });

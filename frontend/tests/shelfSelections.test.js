@@ -14,7 +14,7 @@ const defaults = {
 };
 
 describe('saved selections', () => {
-	it('keeps sort, filters, mode and views, but not the search text or the open families', () => {
+	it('keeps sort, filters, mode and views, but not the search text or the open families', { tags: ['164UC29'] }, () => {
 		const ui = createShelfUi({
 			q: 'cat',
 			sort: 'added',
@@ -35,11 +35,15 @@ describe('saved selections', () => {
 		expect(fromSaved(JSON.stringify(saved))).toEqual(saved);
 	});
 
-	it.each([null, '', 'not json', 'null', '7'])('gives the defaults for the stored text %s', (text) => {
-		expect(fromSaved(text)).toEqual(defaults);
-	});
+	it.each([null, '', 'not json', 'null', '7'])(
+		'gives the defaults for the stored text %s',
+		{ tags: ['164UC30'] },
+		(text) => {
+			expect(fromSaved(text)).toEqual(defaults);
+		}
+	);
 
-	it('replaces each unknown or mistyped value with its default', () => {
+	it('replaces each unknown or mistyped value with its default', { tags: ['164UC30'] }, () => {
 		const text = JSON.stringify({
 			sort: 'year',
 			players: '2',

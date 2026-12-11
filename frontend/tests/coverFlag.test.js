@@ -15,7 +15,7 @@ describe('coverFlag', () => {
 		expect(coverFlag(createGame({ bggStatus }), freshness)).toBe(expected);
 	});
 
-	it('names each flag in words', () => {
+	it('names each flag in words', { tags: ['164UC10'] }, () => {
 		expect(FLAG_WORDS).toEqual({ failed: 'Failed', pending: 'Pending', stale: 'Old values', hand: 'By hand' });
 	});
 });

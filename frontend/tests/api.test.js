@@ -133,7 +133,7 @@ describe('adding from BGG while a remove is not finished', () => {
 });
 
 describe('loadGames', () => {
-	it('rejects with a readable reason when the server answers with an error', async () => {
+	it('rejects with a readable reason when the server answers with an error', { tags: ['164UC9'] }, async () => {
 		vi.stubGlobal(
 			'fetch',
 			vi.fn(async () => ({ ok: false, status: 503 }))
@@ -142,7 +142,7 @@ describe('loadGames', () => {
 		await expect(loadGames()).rejects.toThrow('The server answered with error 503. Try again in a moment.');
 	});
 
-	it('rejects with a readable reason when the answer cannot be read', async () => {
+	it('rejects with a readable reason when the answer cannot be read', { tags: ['164UC9'] }, async () => {
 		const json = async () => JSON.parse('<html>');
 		vi.stubGlobal(
 			'fetch',
@@ -152,7 +152,7 @@ describe('loadGames', () => {
 		await expect(loadGames()).rejects.toThrow('The server sent an answer the app could not read.');
 	});
 
-	it('rejects with a readable reason when the server does not answer', async () => {
+	it('rejects with a readable reason when the server does not answer', { tags: ['164UC9'] }, async () => {
 		vi.stubGlobal(
 			'fetch',
 			vi.fn(async () => {

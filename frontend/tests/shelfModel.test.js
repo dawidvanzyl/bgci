@@ -52,7 +52,7 @@ describe('expansionSummary', () => {
 		expect(summary.minis[0].status).toBeNull();
 	});
 
-	it('shows at most five mini covers', () => {
+	it('shows at most five mini covers', { tags: ['164UC19'] }, () => {
 		const kids = Array.from({ length: 7 }, (_, index) => expansion(catan, `Part ${index}`));
 
 		expect(expansionSummary(kids, noFlags).minis).toHaveLength(5);
@@ -105,12 +105,12 @@ describe('buildShelf', () => {
 		expect(countLine(shelfCount(games, ui, noFlags), 'desktop')).toBe('1 base game · 1 expansion match');
 	});
 
-	it('names the expansions to dim only while a filter is on', () => {
+	it('names the expansions to dim only while a filter is on', { tags: ['164UC20'] }, () => {
 		expect([...unmatchedIds([storm, market], createShelfUi({ q: 'storm' }), noFlags)]).toEqual([market.id]);
 		expect(unmatchedIds([storm, market], createShelfUi(), noFlags).size).toBe(0);
 	});
 
-	it('keeps families closed with no filter and opens each one in Families', () => {
+	it('keeps families closed with no filter and opens each one in Families', { tags: ['164UC21'] }, () => {
 		const openRows = (ui) => buildShelf(games, ui, noFlags).map((row) => row.open);
 
 		expect(openRows(createShelfUi())).toEqual([false, false]);
@@ -140,7 +140,7 @@ describe('shelfCount', () => {
 		expect(countLine(count, 'desktop')).toBe('2 of 3 expansions');
 	});
 
-	it('uses the singular for one and says games on a phone', () => {
+	it('uses the singular for one and says games on a phone', { tags: ['164UC22'] }, () => {
 		const one = shelfCount([harbour, storm], createShelfUi(), noFlags);
 
 		expect(countLine(one, 'desktop')).toBe('1 base game · 1 expansion');
@@ -150,7 +150,7 @@ describe('shelfCount', () => {
 });
 
 describe('card values', () => {
-	it('shortens an expansion name only after its base game name', () => {
+	it('shortens an expansion name only after its base game name', { tags: ['164UC23'] }, () => {
 		const catan = base('Catan');
 
 		expect(shortName(expansion(catan, 'Seafarers'), catan)).toBe('Seafarers');
@@ -158,18 +158,18 @@ describe('card values', () => {
 		expect(shortName(createGame({ name: 'Catan: Lost' }), null)).toBe('Catan: Lost');
 	});
 
-	it('takes up to two initials', () => {
+	it('takes up to two initials', { tags: ['164UC24'] }, () => {
 		expect(initials('seven wonders duel')).toBe('SW');
 		expect(initials('Catan: & Knights')).toBe('CK');
 	});
 
-	it('picks one of the eight tile colours from the name', () => {
+	it('picks one of the eight tile colours from the name', { tags: ['164UC24'] }, () => {
 		// A = 65, so the hash is 65 and the class number is 1
 		expect(tileClass('A')).toBe('tile-1');
 		expect(tileClass('Catan')).toMatch(/^tile-[0-7]$/);
 	});
 
-	it('leaves out a fact with no value', () => {
+	it('leaves out a fact with no value', { tags: ['164UC25'] }, () => {
 		const full = createGame({ year: 1995, minPlayers: 3, maxPlayers: 4, playTimeMinutes: 90 });
 		const sparse = createGame({ year: null, minPlayers: 2, maxPlayers: 2, playTimeMinutes: null });
 
@@ -177,7 +177,7 @@ describe('card values', () => {
 		expect(factsLine(sparse)).toEqual(['2 pl']);
 	});
 
-	it('shows the rating with its count and when it changed today', () => {
+	it('shows the rating with its count and when it changed today', { tags: ['164UC26'] }, () => {
 		const now = new Date(2026, 11, 4, 12);
 		const game = createGame({ bggRating: 7.1, bggRatingCount: 52900, lastChangedAt: new Date(2026, 11, 4, 1) });
 
@@ -185,7 +185,7 @@ describe('card values', () => {
 		expect(ratingLine(createGame({ bggRating: null }), now)).toBeNull();
 	});
 
-	it('shows the weight figure only while sorting by weight', () => {
+	it('shows the weight figure only while sorting by weight', { tags: ['164UC27'] }, () => {
 		const game = createGame({ bggWeight: 2.3 });
 
 		expect(weightTag(game, 'name')).toEqual({
@@ -210,7 +210,7 @@ describe('sortGames', () => {
 		['weight', ['C', 'B', 'A']],
 		['added', ['B', 'C', 'A']],
 		['problems', ['C', 'B', 'A']],
-	])('orders by %s', (sortKey, expected) => {
+	])('orders by %s', { tags: ['164UC28'] }, (sortKey, expected) => {
 		expect(names(sortGames([c, a, b], sortKey, flagOf))).toEqual(expected);
 	});
 });

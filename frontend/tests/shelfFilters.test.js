@@ -53,7 +53,7 @@ describe('matchesFilters', () => {
 		['stale', true],
 		['hand', false],
 		[null, false],
-	])('counts the flag %s as needing attention: %s', (flag, expected) => {
+	])('counts the flag %s as needing attention: %s', { tags: ['164UC16'] }, (flag, expected) => {
 		expect(matchesFilters(createGame(), createShelfUi({ source: 'problem' }), flag)).toBe(expected);
 	});
 });
@@ -91,11 +91,11 @@ describe('active filters', () => {
 		['players', 'players', null],
 		['time', 'time', null],
 		['src', 'source', 'all'],
-	])('removes the %s filter', (key, field, expected) => {
+	])('removes the %s filter', { tags: ['164UC7'] }, (key, field, expected) => {
 		expect(removeFilter(filters, key)[field]).toBe(expected);
 	});
 
-	it('clears every filter and keeps the search text and the sort', () => {
+	it('clears every filter and keeps the search text and the sort', { tags: ['164UC17'] }, () => {
 		const next = clearFilters(filters);
 
 		expect(filterCount(next)).toBe(0);
@@ -103,7 +103,7 @@ describe('active filters', () => {
 		expect(clearAll(filters).q).toBe('');
 	});
 
-	it('presses and releases a weight level', () => {
+	it('presses and releases a weight level', { tags: ['164UC18'] }, () => {
 		const pressed = toggleLevel(createShelfUi(), 'adept');
 
 		expect([...pressed.levels]).toEqual(['adept']);
