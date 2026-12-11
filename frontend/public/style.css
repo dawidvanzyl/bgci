@@ -404,12 +404,14 @@ table.hist { width: 100%; border-collapse: collapse; font-size: 14px; font-varia
 
 /* ── Pulse ────────────────────────────────────────────────── */
 .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.sub.top.pulse-intro { margin-bottom: 18px; }
 .pulse-cols { margin-top: 16px; }
 .job { display: flex; flex-direction: column; gap: 10px; }
 .panel h2.job-name { color: var(--muted); font-size: 15px; font-weight: 400; }
 .job .big { display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 700; }
 .job.l-stale .big, .job.l-warn .big { color: var(--stale); }
 .job.l-fail .big { color: var(--fail); }
+.job .kv { margin: 14px 0; }
 .job .callout { margin: 0; }
 .job-does { color: var(--muted); font-size: 13px; }
 .ring { flex: none; width: 14px; height: 14px; border-radius: var(--r-round); }
@@ -424,6 +426,7 @@ table.hist { width: 100%; border-collapse: collapse; font-size: 14px; font-varia
 .kv dd { overflow-wrap: anywhere; }
 .panel.attention { margin-top: 18px; }
 .panel.attention h2 { margin-bottom: 12px; }
+.attention a.pill { color: var(--accent); }
 .attention-text { color: var(--text); text-decoration: none; }
 .attention-text b { display: block; }
 .attention-text span { color: var(--muted); }
@@ -648,14 +651,16 @@ body.m .find-head { display: contents; }
 body.m .mjob .callout { margin: 10px 0 0; }
 .mjob .mdet { margin: 2px 0 0 24px; }
 .mjob .mdet summary { min-height: 34px; }
-.mjob .kv { font-size: 13px; }
+.mjob .kv { margin: 13px 0; font-size: 13px; }
 .mjd { margin-top: 6px; color: var(--muted); font-size: 12.5px; }
-.msh2 { display: flex; align-items: center; gap: 8px; padding: 22px 14px 0; font-size: 17px; }
+.msh2 { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; padding: 22px 14px 0; font-size: 17px; }
+.msh2 + .mlist { margin-top: 0; }
+.mrow.attention-row { min-height: 58px; }
 .msh2 span { color: var(--muted); font-weight: 500; }
 .mk2 { flex: none; width: 10px; height: 10px; border-radius: var(--r-round); }
 .mrow > .attention-job { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; }
 .mrow > a.mx { flex: none; min-height: 0; text-decoration: none; }
-.mlink { padding: 12px 14px 20px; color: var(--muted); font-size: 13px; }
+.mlink { margin: 13px 0; padding: 12px 14px 20px; color: var(--muted); font-size: 13px; }
 .mlink a { position: relative; }
 .mskel-job { height: 90px; margin: 10px 14px; border-radius: var(--r-m); }
 

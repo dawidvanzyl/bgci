@@ -8,7 +8,7 @@ const SYNC_OFF = {
 };
 
 export function headHtml(ctx) {
-	return `<h1 class="sr">Pulse</h1><p class="sub top">Is Box Dragon in step with BGG? Times in UTC.</p>${bannerHtml(ctx.banner)}`;
+	return `<h1 class="sr">Pulse</h1><p class="sub top pulse-intro">Is Box Dragon in step with BGG? Times in UTC.</p>${bannerHtml(ctx.banner)}`;
 }
 
 export const skeletonHtml = () =>

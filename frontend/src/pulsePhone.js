@@ -58,7 +58,7 @@ function itemHtml(item, ctx) {
 		item.kind === 'failed'
 			? `<a class="mx" href="${esc(ctx.dashboardUrl)}" data-testid="attention-retry">Retry</a>`
 			: '';
-	return `<li class="mrow" data-testid="attention-item" data-kind="${item.kind}">${body}${retry}</li>`;
+	return `<li class="mrow attention-row" data-testid="attention-item" data-kind="${item.kind}">${body}${retry}</li>`;
 }
 
 export function attentionHtml(ctx) {
