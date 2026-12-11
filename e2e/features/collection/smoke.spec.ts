@@ -16,10 +16,10 @@ test.describe('Collection smoke', { tag: '@smoke' }, () => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
 
-		await collection.addManually('Manual Test Game');
-		await expect(collection.card('Manual Test Game')).toBeVisible();
+		await collection.addHandGameOnFind({ name: 'Manual Test Game' });
+		await expect(collection.gamePage.heading).toHaveText('Manual Test Game');
 
-		await collection.remove('Manual Test Game');
+		await collection.gamePage.remove();
 		await expect(collection.card('Manual Test Game')).toHaveCount(0);
 		await expect(collection.emptyState).toBeVisible();
 	});
@@ -30,7 +30,7 @@ test.describe('Collection smoke', { tag: '@smoke' }, () => {
 
 		await collection.importFromBgg('catan', 'Catan');
 
-		await expect(collection.card('Catan')).toBeVisible();
+		await expect(collection.gamePage.heading).toHaveText('Catan');
 		await expect
 			.poll(async () => (await mockBgg.acceptedWrites()).filter((call) => call.action === 'add'), { timeout: 30_000 })
 			.toEqual([expect.objectContaining({ username: 'qa-user', bggId: 13 })]);

@@ -1,6 +1,7 @@
 import { expect, test } from '../../fixtures/base';
 import { restartApi } from '../../fixtures/apiRestart';
 import { expectEditFormValues } from '../../fixtures/formValues';
+import { addByHand } from '../../fixtures/shelfSeeds';
 import { CollectionPage, listFields } from '../../pages/CollectionPage';
 
 test.describe('Start-up — the app runs against a database it prepares itself', { tag: ['@61IT17'] }, () => {
@@ -40,11 +41,11 @@ test.describe('Start-up — the collection survives an API restart', { tag: ['@6
 		test.setTimeout(300_000);
 		const collection = new CollectionPage(page);
 		await collection.goto();
-		await collection.addGame({
+		await addByHand(request, {
 			name: 'Restart Alpha',
-			categories: 'Zinc, Iron',
-			mechanics: 'Trading|Barter',
-			subdomains: 'Strategy Games',
+			categories: ['Zinc', 'Iron'],
+			mechanics: ['Trading|Barter'],
+			subdomains: ['Strategy Games'],
 		});
 		await collection.addGame({ name: 'Restart Beta' });
 

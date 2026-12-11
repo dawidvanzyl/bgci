@@ -8,8 +8,9 @@ test.describe('Add game — user adds a game from a BGG search result', { tag: [
 		await collection.goto();
 
 		await collection.importFromBgg('catan', 'Catan');
-		await expect(collection.card('Catan')).toBeVisible();
+		await expect(collection.gamePage.heading).toHaveText('Catan');
 		await collection.reload();
+		await collection.backToShelf();
 
 		const card = collection.card('Catan');
 		await expect(card).toContainText('1995');
@@ -34,6 +35,7 @@ test.describe('Add game — user adds a game from a BGG search result', { tag: [
 		const collection = new CollectionPage(page);
 		await collection.goto();
 		await collection.importFromBgg('catan', 'Catan');
+		await collection.backToShelf();
 		await expect(collection.card('Catan')).toBeVisible();
 		await collection.addGame({ name: 'Homebrew Game' });
 
