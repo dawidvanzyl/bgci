@@ -1,13 +1,14 @@
 import { expect, test } from '../../fixtures/base';
 import { handGameName, seedSentGame } from '../../fixtures/bggSeeds';
+import { addByHand } from '../../fixtures/shelfSeeds';
 import { CollectionPage } from '../../pages/CollectionPage';
 import { HistoryPanel } from '../../pages/HistoryPanel';
 
 test.describe('Metric history — a game added by hand has no History section', { tag: ['@74IT9'] }, () => {
-	test("S1 — a hand game's page has no History section", async ({ page }) => {
+	test("S1 — a hand game's page has no History section", async ({ page, request }) => {
 		const collection = new CollectionPage(page);
+		await addByHand(request, { name: handGameName, bggRating: 7.5 });
 		await collection.goto();
-		await collection.addGame({ name: handGameName, rating: '7.5' });
 		const history = new HistoryPanel(page);
 
 		await collection.openInfo(handGameName);
