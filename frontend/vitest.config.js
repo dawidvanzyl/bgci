@@ -156,6 +156,8 @@ export default defineConfig({
 				description: 'The latest changes are read for at most 10 BGG games, newest last change first',
 			},
 			{ name: '169UC4', description: 'The phone Charts title line says when the values were updated' },
+			{ name: '181UC8', description: 'The credit rows show each role with names, up to a limit until opened' },
+			{ name: '181UC9', description: 'A failed add of an expansion from Find names the expansion' },
 		],
 	},
 });

@@ -287,7 +287,7 @@ describe('the error texts of a game page', () => {
 describe('creditRows', () => {
 	const names = (n, role) => Array.from({ length: n }, (_, i) => `${role} ${i + 1}`);
 
-	it('shows each role that has names, with a singular label for one name', () => {
+	it('shows each role that has names, with a singular label for one name', { tags: ['181UC8'] }, () => {
 		const game = createGame({ designers: ['Mara Holt', 'Teo Lindqvist'], artists: [], publishers: ['Lantern Row'] });
 
 		expect(creditRows(game, { limit: 3 })).toEqual([
@@ -296,13 +296,13 @@ describe('creditRows', () => {
 		]);
 	});
 
-	it('hides the names past the limit and counts them', () => {
+	it('hides the names past the limit and counts them', { tags: ['181UC8'] }, () => {
 		const [row] = creditRows(createGame({ designers: [], artists: [], publishers: names(12, 'P') }), { limit: 3 });
 
 		expect(row).toMatchObject({ shown: ['P 1', 'P 2', 'P 3'], more: 9, expanded: false });
 	});
 
-	it('shows every name of an open role', () => {
+	it('shows every name of an open role', { tags: ['181UC8'] }, () => {
 		const game = createGame({ designers: names(5, 'D'), artists: names(7, 'A'), publishers: [] });
 
 		const [designers, artists] = creditRows(game, { limit: 2, open: new Set(['designers']) });
@@ -311,7 +311,7 @@ describe('creditRows', () => {
 		expect(artists).toMatchObject({ shown: ['A 1', 'A 2'], more: 5, expanded: false });
 	});
 
-	it('gives no rows for a game without credits', () => {
+	it('gives no rows for a game without credits', { tags: ['181UC8'] }, () => {
 		expect(creditRows(createGame({ designers: undefined, artists: [], publishers: [] }), { limit: 3 })).toEqual([]);
 	});
 });

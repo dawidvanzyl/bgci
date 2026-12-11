@@ -23,6 +23,7 @@ public sealed class GetBggAddPreviewQueryHandlerTests : IClassFixture<BggIntegra
 	}
 
 	[Fact]
+	[Trait("AC", "181UC7")]
 	public async Task Handle_UnknownGame_ReturnsNull()
 	{
 		var command = await _handler.Handle(new GetBggAddPreviewQuery(13), CancellationToken.None);
@@ -31,6 +32,7 @@ public sealed class GetBggAddPreviewQueryHandlerTests : IClassFixture<BggIntegra
 	}
 
 	[Fact]
+	[Trait("AC", "181UC7")]
 	public async Task Handle_BaseGame_ReturnsCommandWithoutParentAndReadsNoShelf()
 	{
 		HasDetails(BggGameDetailsFactory.Create(bggId: 13));
@@ -44,6 +46,7 @@ public sealed class GetBggAddPreviewQueryHandlerTests : IClassFixture<BggIntegra
 	}
 
 	[Fact]
+	[Trait("AC", "181UC7")]
 	public async Task Handle_ExpansionWithBaseGameOnShelf_LinksTheFirstBaseGameOnShelf()
 	{
 		var second = CollectedGameDtoFactory.Create(bggId: 300);
@@ -58,6 +61,7 @@ public sealed class GetBggAddPreviewQueryHandlerTests : IClassFixture<BggIntegra
 	}
 
 	[Fact]
+	[Trait("AC", "181UC7")]
 	public async Task Handle_ExpansionWithoutBaseGameOnShelf_ReturnsCommandWithoutParent()
 	{
 		_context.Services.HasLocalGames(CollectedGameDtoFactory.Create(bggId: 999));
@@ -70,6 +74,7 @@ public sealed class GetBggAddPreviewQueryHandlerTests : IClassFixture<BggIntegra
 	}
 
 	[Fact]
+	[Trait("AC", "181UC7")]
 	public async Task Handle_ParentIdHeldOnlyByAnExpansionOnShelf_DoesNotLinkToThatExpansion()
 	{
 		_context.Services.HasLocalGames(CollectedGameDtoFactory.Create(bggId: 300, parentGameId: Guid.NewGuid()));
