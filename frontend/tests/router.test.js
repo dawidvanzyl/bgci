@@ -18,7 +18,7 @@ describe('routeOf', () => {
 		['#/game/42', '42'],
 		['#/game/a%20b', 'a b'],
 		['#/game/100%', '100%'],
-	])('opens the page of a game for "%s", under the Shelf tab', (hash, gameId) => {
+	])('opens the page of a game for "%s", under the Shelf tab', { tags: ['165UC14'] }, (hash, gameId) => {
 		expect(routeOf(hash)).toEqual({ tab: 'shelf', gameId });
 	});
 

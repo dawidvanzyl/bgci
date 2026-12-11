@@ -39,14 +39,14 @@ describe('staleReason', () => {
 		['unread', unread],
 		['missed', missed],
 		[null, onTime],
-	])('gives %s for a BGG game, and agrees with the freshness', (reason, refresh) => {
+	])('gives %s for a BGG game, and agrees with the freshness', { tags: ['165UC3'] }, (reason, refresh) => {
 		const game = createGame({ bggId: 13 });
 
 		expect(staleReason(game, refresh, now)).toBe(reason);
 		expect(gameFreshness(game, refresh, now)).toBe(reason ? 'stale' : 'fresh');
 	});
 
-	it('gives none for a game added by hand', () => {
+	it('gives none for a game added by hand', { tags: ['165UC3'] }, () => {
 		expect(staleReason(createGame(), missed, now)).toBeNull();
 	});
 });

@@ -69,6 +69,40 @@ export default defineConfig({
 			{ name: '164UC28', description: 'The shelf sorts by name, rating, weight, added date or problems' },
 			{ name: '164UC29', description: 'The saved selections keep sort, filters, mode and views only' },
 			{ name: '164UC30', description: 'A missing or unknown saved selection falls back to its default' },
+			{ name: '165UC1', description: 'The status chip of a game reads Sent, Pending, Failed or By hand' },
+			{
+				name: '165UC2',
+				description: 'The game page callout is failed, then pending, then old values, else none',
+			},
+			{
+				name: '165UC3',
+				description: 'Old values have a reason: the refresh could not read the game or was missed',
+			},
+			{
+				name: '165UC4',
+				description: 'The game page facts have their formats and leave out a fact with no value',
+			},
+			{
+				name: '165UC5',
+				description: 'The game page freshness line says where the values come from and when next',
+			},
+			{ name: '165UC6', description: 'A game page knows the owned expansions and the base game' },
+			{ name: '165UC7', description: 'Removing a base game removes its expansions first' },
+			{ name: '165UC8', description: 'The remove note says what else goes, here and on BGG' },
+			{ name: '165UC9', description: 'Each known expansion is marked when it is owned' },
+			{ name: '165UC10', description: 'An edit replaces the six form values and keeps the other fields' },
+			{ name: '165UC11', description: 'A failed write shows a plain sentence and no server text' },
+			{ name: '165UC12', description: 'The sheet of a write stays or returns on failure and closes on success' },
+			{ name: '165UC13', description: 'A message about a closed game page is shown once' },
+			{ name: '165UC14', description: 'A game address opens the game page under the Shelf tab' },
+			{
+				name: '165UC15',
+				description: 'The metric switch lists the metrics that have a value, with no rank for an expansion',
+			},
+			{
+				name: '165UC16',
+				description: 'A one-metric chart draws every value oldest first, with the best value at the top',
+			},
 			{
 				name: '166UC1',
 				description: 'A row whose values span less than its smallest span uses the smallest span centred on the values',
