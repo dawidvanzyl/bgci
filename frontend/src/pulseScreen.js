@@ -1,6 +1,6 @@
 import { shelfBanner } from './freshness.js';
 import { esc } from './helpers.js';
-import { badgeOf, jobCards, needsAttention } from './pulseModel.js';
+import { badgeOf, jobCards, needsAttention, STATUS_UNREADABLE } from './pulseModel.js';
 import * as phone from './pulsePhone.js';
 import * as desktop from './pulseView.js';
 import { DASHBOARD_URL } from './runtimeConfig.js';
@@ -17,8 +17,6 @@ import {
 	syncNotice,
 	syncRunning,
 } from './state.js';
-
-const NO_STATUS = 'Could not load the sync status. Check that the app is running, then try again.';
 
 const page = document.getElementById('page-pulse');
 const head = page.querySelector('[data-slot="pulse-head"]');
@@ -99,7 +97,7 @@ export function renderPulse() {
 			jobs.innerHTML = layout.skeletonHtml();
 			attention.replaceChildren();
 		} else if (!ctx.attention) {
-			jobs.innerHTML = errorHtml(shelfLoad === 'error' ? shelfLoadError : NO_STATUS);
+			jobs.innerHTML = errorHtml(shelfLoad === 'error' ? shelfLoadError : STATUS_UNREADABLE);
 			attention.replaceChildren();
 		} else {
 			jobs.innerHTML = layout.jobsHtml(ctx);

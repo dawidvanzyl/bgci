@@ -17,7 +17,7 @@ import { initShelfScreen, renderShelf, closeSheet } from './shelfScreen.js';
 import { initGameScreen, renderGame, closeGameSheet } from './gameScreen.js';
 import { initFindScreen, renderFind, closeFindSheet } from './findScreen.js';
 import { initPulseScreen, renderPulse, pulseBadge } from './pulseScreen.js';
-import { SYNC_REQUEST_FAILED } from './pulseModel.js';
+import { STATUS_UNREADABLE, SYNC_REQUEST_FAILED } from './pulseModel.js';
 import { initShell, renderTabs } from './shell.js';
 
 // ── DOM refs ───────────────────────────────────────────────
@@ -76,7 +76,7 @@ async function loadJobsStatus() {
 
 // ── Collection sync ────────────────────────────────────────
 // The sync goes on while the owner changes pages, so its state lives in the app
-async function followSync({ start, failureNotice = null } = {}) {
+async function followSync({ start, failureNotice }) {
 	setSyncRunning(true);
 	setSyncNotice(null);
 	renderPages();
@@ -100,9 +100,9 @@ function syncNow() {
 async function followRunningSync() {
 	try {
 		const status = await fetchSyncStatus();
-		if (!isSyncFinished(status) && !syncRunning) followSync();
+		if (!isSyncFinished(status) && !syncRunning) followSync({ failureNotice: STATUS_UNREADABLE });
 	} catch {
-		// A server that does not answer also fails the job status read, which tells the owner
+		setSyncNotice(STATUS_UNREADABLE);
 	}
 }
 
@@ -113,6 +113,7 @@ function showVersion(version) {
 
 async function loadShelf() {
 	setShelfLoad('loading');
+	setSyncNotice(null);
 	renderPages();
 	const config = await loadConfig();
 	showVersion(config.version);

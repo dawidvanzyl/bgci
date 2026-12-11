@@ -5,6 +5,7 @@ import { relativeTime, timeToNextRun } from './relativeTime.js';
 import { byName, plural } from './shelfModel.js';
 
 export const SYNC_REQUEST_FAILED = 'Could not start the sync. Check that the app is running, then try again.';
+export const STATUS_UNREADABLE = 'Could not load the sync status. Check that the app is running, then try again.';
 
 const SYNC_JOB = 'membershipSync';
 

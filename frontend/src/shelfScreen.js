@@ -13,6 +13,7 @@ import {
 	shelfLoad,
 	shelfLoadError,
 	shelfUi,
+	syncNotice,
 	syncRunning,
 } from './state.js';
 
@@ -36,6 +37,7 @@ function context() {
 		error: shelfLoadError,
 		syncEnabled: bggSyncEnabled,
 		syncRunning,
+		syncNotice,
 		now,
 		flagOf: (game) => coverFlag(game, freshnessOf(game)),
 		freshness: shelfLoad === 'ready' ? freshnessLine(config, jobsStatus?.refresh, now) : '',
