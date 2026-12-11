@@ -4,6 +4,7 @@ import { refreshTestTimeoutMs, runRefresh } from '../../fixtures/bggRefresh';
 import { gameIdOf, holdActionTestAdd, seedFailedGame, waitForBggStatus } from '../../fixtures/bggSeeds';
 import type { MockBgg } from '../../fixtures/mockBgg';
 import { syncJobId } from '../../fixtures/syncStatus';
+import { ChartsPage } from '../../pages/ChartsPage';
 import { CollectionPage } from '../../pages/CollectionPage';
 import type { JobsDashboardPage } from '../../pages/JobsDashboardPage';
 import { PulsePage } from '../../pages/PulsePage';
@@ -52,8 +53,9 @@ test.describe('Pulse — the badge and Needs attention show the games with a pro
 		await collection.openFind();
 		await expectTwoProblemsBadge(pulse, 'on Find');
 
-		await page.getByTestId('nav-charts').click();
-		await expect(page.getByTestId('placeholder-charts')).toBeVisible();
+		const charts = new ChartsPage(page);
+		await charts.open();
+		await expect(charts.heading).toBeAttached();
 		await expectTwoProblemsBadge(pulse, 'on Charts');
 
 		await collection.openShelf();
