@@ -26,12 +26,12 @@ test.describe('BGG write client — add when the jobs service cannot log in to B
 
 		await addCatanFromBgg(collection);
 
-		await expect(collection.bggStatusMark('Catan')).toHaveAttribute('data-bgg-status', 'pending');
+		await expect(collection.coverFlag('Catan')).toHaveAttribute('data-status', 'pending');
 		await jobsDashboard.waitUntilFailed('BGG add');
 		await waitForBggStatus(request, 'Catan', 'failed');
 		await collection.reloadUntil(
-			async () => (await collection.bggStatusMark('Catan').getAttribute('data-bgg-status')) === 'failed',
-			'Catan shows the Failed mark'
+			async () => (await collection.coverFlag('Catan').getAttribute('data-status')) === 'failed',
+			'Catan shows the Failed flag'
 		);
 		const after = await mockBgg.report();
 		expect(after.writes.map((write) => `${write.action}:${write.bggId}`)).toEqual([`add:${azulBggId}`]);
@@ -74,8 +74,8 @@ test.describe('BGG write client — add when the jobs service cannot log in to B
 		expect(report.rejectedLogins).toBe(3);
 		expect(report.rejectedWrites).toBe(0);
 		await collection.reloadUntil(
-			async () => (await collection.bggStatusMark('Catan').getAttribute('data-bgg-status')) === 'failed',
-			'Catan shows the Failed mark'
+			async () => (await collection.coverFlag('Catan').getAttribute('data-status')) === 'failed',
+			'Catan shows the Failed flag'
 		);
 	});
 

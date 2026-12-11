@@ -3,13 +3,12 @@ import { expect, test } from '../../fixtures/base';
 import { refreshTestTimeoutMs, runRefresh } from '../../fixtures/bggRefresh';
 import { azulBggId, catanBggId, seedSentGame } from '../../fixtures/bggSeeds';
 import type { MockBgg } from '../../fixtures/mockBgg';
-import { textThenIcon } from '../../fixtures/syncStatus';
 import { CollectionPage } from '../../pages/CollectionPage';
 import type { JobsDashboardPage } from '../../pages/JobsDashboardPage';
-import { SyncStatusPanel } from '../../pages/SyncStatusPanel';
+import { PulsePage } from '../../pages/PulsePage';
 
-const sentence = 'Not synced yet. The last refresh could not refresh 1 game.';
-const errorMessage = '1 game could not be refreshed. BGG sent no details for it.';
+const notRead = '1 game not read';
+const staleSentence = 'Azul has old BGG values';
 
 /** Catan and Azul from BGG, then one refresh run in which Catan changes and BGG leaves Azul out. */
 async function seedRefreshWithFailedGame(
@@ -29,7 +28,7 @@ async function seedRefreshWithFailedGame(
 }
 
 test.describe('Sync status — a refresh with a failed game is visible', { tag: ['@74IT15'] }, () => {
-	test('S1 — a refresh with one failed game shows the count, the amber icon and the error row', async ({
+	test('S1 — a refresh with one failed game shows the count and lists the game', async ({
 		page,
 		request,
 		mockBgg,
@@ -37,56 +36,19 @@ test.describe('Sync status — a refresh with a failed game is visible', { tag: 
 	}) => {
 		test.setTimeout(refreshTestTimeoutMs);
 		const collection = await seedRefreshWithFailedGame(page, request, mockBgg, jobsDashboard);
-		const status = new SyncStatusPanel(page);
+		const pulse = new PulsePage(page);
 
 		await collection.reload();
+		await pulse.open();
 
-		await expect(status.button).toHaveText(textThenIcon('Not synced yet'));
-		await expect(status.icon).toHaveAttribute('data-tone', 'amber');
-		await expect(status.button).toHaveAttribute('title', sentence);
-		await expect(status.button).toHaveAccessibleName(sentence);
-
-		await status.open();
-
-		await expect(status.refresh.result).toHaveText('Succeeded');
-		await expect(status.refresh.counts).toHaveText('1 game changed · 1 failed');
-
-		const row = status.newestError();
-		await expect(row.root).toContainText(/(?:just now|\d+ minutes? ago)\s*·\s*Refresh/);
-		await expect(row.job).toHaveText('Refresh');
-		await expect(row.result.filter({ visible: true })).toHaveCount(0);
-		await expect(row.message).toHaveText(errorMessage);
-		const lines = await row.message.evaluate(
-			(element) => element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).fontSize)
-		);
-		expect(lines, 'The closed message takes one line').toBeLessThan(2);
-		await expect(row.showDetails).toHaveAttribute('aria-expanded', 'false');
-		await expect(row.failedGames.filter({ visible: true })).toHaveCount(0);
-
-		await row.showDetails.click();
-
-		await expect(row.hideDetails).toHaveAttribute('aria-expanded', 'true');
-		await expect(row.failedGames.filter({ visible: true })).toHaveText(['Azul']);
+		await expect(pulse.gameRefresh.state).toHaveText(notRead);
+		await expect(pulse.gameRefresh.root).toHaveAttribute('data-level', 'warn');
+		await expect(pulse.gameRefresh.result).toHaveText('1 changed, 1 not read');
+		await expect(pulse.item(staleSentence)).toHaveAttribute('data-kind', 'stale');
+		await expect(pulse.item(staleSentence)).toContainText('Last refresh could not read it.');
 	});
 
-	test('S2 — the error row closes again', async ({ page, request, mockBgg, jobsDashboard }) => {
-		test.setTimeout(refreshTestTimeoutMs);
-		const collection = await seedRefreshWithFailedGame(page, request, mockBgg, jobsDashboard);
-		const status = new SyncStatusPanel(page);
-		await collection.reload();
-		await status.open();
-		const row = status.newestError();
-		await row.showDetails.click();
-		await expect(row.failedGames.filter({ visible: true })).toHaveText(['Azul']);
-
-		await row.hideDetails.click();
-
-		await expect(row.showDetails).toHaveAttribute('aria-expanded', 'false');
-		await expect(row.failedGames.filter({ visible: true })).toHaveCount(0);
-		await expect(status.panel).toBeVisible();
-	});
-
-	test('S3 — a failed game that left the collection shows its BGG id', async ({
+	test('S3 — the count stays after the failed game left the collection', async ({
 		page,
 		request,
 		mockBgg,
@@ -94,33 +56,28 @@ test.describe('Sync status — a refresh with a failed game is visible', { tag: 
 	}) => {
 		test.setTimeout(refreshTestTimeoutMs);
 		const collection = await seedRefreshWithFailedGame(page, request, mockBgg, jobsDashboard);
-		const status = new SyncStatusPanel(page);
+		const pulse = new PulsePage(page);
 		await collection.reload();
 		await collection.remove('Azul');
 		await expect(collection.card('Azul')).toHaveCount(0);
 
 		await collection.reload();
-		await status.open();
-		const row = status.newestError();
-		await row.showDetails.click();
+		await pulse.open();
 
-		await expect(row.failedGames.filter({ visible: true })).toHaveText([String(azulBggId)]);
-		await expect(status.refresh.counts).toContainText('1 failed');
+		await expect(pulse.gameRefresh.state).toHaveText(notRead);
+		await expect(pulse.gameRefresh.result).toHaveText(/1 not read\s*$/);
 	});
 
 	test('S4 — the failure stays visible after a reload', async ({ page, request, mockBgg, jobsDashboard }) => {
 		test.setTimeout(refreshTestTimeoutMs);
 		const collection = await seedRefreshWithFailedGame(page, request, mockBgg, jobsDashboard);
-		const status = new SyncStatusPanel(page);
+		const pulse = new PulsePage(page);
 
 		await collection.reload();
-		await expect(status.icon).toHaveAttribute('data-tone', 'amber');
 		await collection.reload();
-		await expect(status.icon).toHaveAttribute('data-tone', 'amber');
+		await pulse.open();
 
-		await status.open();
-
-		await expect(status.refresh.counts).toContainText('1 failed');
-		await expect(status.newestError().job).toHaveText('Refresh');
+		await expect(pulse.gameRefresh.state).toHaveText(notRead);
+		await expect(pulse.item(staleSentence)).toBeVisible();
 	});
 });

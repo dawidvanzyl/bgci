@@ -10,25 +10,27 @@ test.describe(
 		test('S1 — refused from Known BGG expansions', async ({ page, request, mockBgg }) => {
 			const collection = new CollectionPage(page);
 			await seedHeldExpansionRemove(collection, request, mockBgg);
+			const { gamePage } = collection;
+			const addButton = gamePage.addExpansionButton(catanSeafarersName);
+			await expect(addButton).toBeVisible();
 			await expect(collection.ownedExpansion(catanSeafarersName)).toHaveCount(0);
-			await expect(collection.knownExpansionOptions.filter({ hasText: catanSeafarersName })).toHaveCount(1);
 
 			await collection.tryAddKnownBggExpansion(catanSeafarersName);
-			const warning = collection.knownExpansionWarning;
+			const warning = gamePage.expansionsPanel.getByTestId('expansions-error');
 			await expect(warning).toBeVisible();
 
+			await expect(warning).toHaveAttribute('role', 'alert');
 			await expect(warning).toHaveText(seafarersRefusal);
-			const labelBox = await collection.box(collection.knownExpansionLabel);
 			const warningBox = await collection.box(warning);
-			const rowBox = await collection.box(collection.knownExpansionRow);
-			expect(labelBox.bottom).toBeLessThanOrEqual(warningBox.top);
+			const rowBox = await collection.box(gamePage.knownRows.first());
 			expect(warningBox.bottom).toBeLessThanOrEqual(rowBox.top);
-			await expect(collection.knownAddButton).toHaveText('Add');
+			await expect(addButton).toHaveText('Add');
 			await expect(collection.ownedExpansion(catanSeafarersName)).toHaveCount(0);
 
-			await collection.closeModal();
+			await collection.backToShelf();
 			await collection.reload();
 			await openCatanExpansions(collection);
+			await expect(addButton).toBeVisible();
 			await expect(collection.ownedExpansion(catanSeafarersName)).toHaveCount(0);
 			expect(await mockBgg.attempts('add', (attempt) => attempt.bggId === seafarersBggId)).toHaveLength(1);
 		});

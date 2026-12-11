@@ -14,8 +14,7 @@ async function expectTheAddRowWithoutCharts(history: HistoryPanel): Promise<void
 		ratingCount: '52.9k',
 		rank: '#512',
 	});
-	await expect(history.trendTitle).toHaveText('Trend');
-	await expect(history.trendMessage).toHaveText(oneSnapshotLine);
+	await expect(history.oneSnapshotLine).toHaveText(oneSnapshotLine);
 	await expect(history.charts.filter({ visible: true })).toHaveCount(0);
 }
 
@@ -27,10 +26,7 @@ test.describe('Metric history — a game just added from BGG has its first snaps
 		const history = new HistoryPanel(page);
 
 		await collection.openInfo('Catan');
-		await expect(history.tabs).toHaveText(['Info', 'Expansions', 'History']);
-		await history.open();
 
-		await expect(history.snapshotsTitle).toHaveText('Snapshots (1)');
 		await expectTheAddRowWithoutCharts(history);
 	});
 
@@ -42,9 +38,7 @@ test.describe('Metric history — a game just added from BGG has its first snaps
 		const history = new HistoryPanel(page);
 
 		await collection.openInfo('Catan');
-		await history.open();
 
-		await expect(history.snapshotsTitle).toHaveText('Snapshots (1)');
 		await expectTheAddRowWithoutCharts(history);
 	});
 });

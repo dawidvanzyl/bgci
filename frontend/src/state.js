@@ -1,50 +1,33 @@
-// ── Sort field definitions ─────────────────────────────────
-export const SORT_FIELDS = [
-	{ field: 'name', label: 'Name', type: 'string', defaultDir: 'asc' },
-	{ field: 'year', label: 'Year', type: 'number', defaultDir: 'asc' },
-	{ field: 'bggRating', label: 'Rating', type: 'number', defaultDir: 'desc' },
-	{ field: 'bggWeight', label: 'Difficulty', type: 'number', defaultDir: 'asc' },
-	{ field: 'minPlayers', label: 'Min players', type: 'number', defaultDir: 'asc' },
-	{ field: 'maxPlayers', label: 'Max players', type: 'number', defaultDir: 'asc' },
-	{ field: 'playTimeMinutes', label: 'Play time', type: 'number', defaultDir: 'asc' },
-	{ field: 'minAge', label: 'Age', type: 'number', defaultDir: 'asc' },
-	{ field: 'subdomains', label: 'Subdomain', type: 'string', defaultDir: 'asc' },
-];
-
-export const DEFAULT_SORT = [{ field: 'name', dir: 'asc' }];
-
-export const VIEW_MODES = ['large', 'medium', 'small', 'list', 'details'];
-
 // ── Mutable state ──────────────────────────────────────────
 export let allGames = [];
-export let deleteTargetId = null;
-export let bggSearchTimer = null;
-export let coverPreviewTimer = null;
-export let expansionSearchTimer = null;
 export let bggReachable = false; // reflects latest /api/config; false until first probe completes
 export let bggConfigured = false; // reflects latest /api/config; false until first config load
 export let bggSearchEnabled = false; // BGG search is configured and reachable
+export let bggSyncEnabled = false; // BGG is configured with a username to sync
 export let bggPollInterval = null; // polling handle while BGG is unavailable
-export let currentViewMode = 'large';
-export let sortCriteria = [...DEFAULT_SORT];
+export let shelfUi = {
+	q: '',
+	sort: 'name',
+	players: null,
+	time: null,
+	source: 'all',
+	levels: new Set(),
+	mode: 'base',
+	desktopView: 'covers',
+	phoneView: 'list',
+	open: new Set(), // ids of the base games whose family was opened by hand
+};
+export let jobsStatus = null; // latest /api/sync/status; null when it could not be read
+export let shelfLoad = 'loading'; // loading, ready or error
+export let shelfLoadError = '';
+export let syncRunning = false; // a manual or scheduled collection sync runs
+export let syncNotice = null; // failure sentence of the last sync request
 
 // ── State setters ──────────────────────────────────────────
 // ES module exports are live bindings but cannot be reassigned from outside.
 // These setters allow other modules to update shared mutable state.
 export function setAllGames(val) {
 	allGames = val;
-}
-export function setDeleteTargetId(val) {
-	deleteTargetId = val;
-}
-export function setBggSearchTimer(val) {
-	bggSearchTimer = val;
-}
-export function setCoverPreviewTimer(val) {
-	coverPreviewTimer = val;
-}
-export function setExpansionSearchTimer(val) {
-	expansionSearchTimer = val;
 }
 export function setBggReachable(val) {
 	bggReachable = val;
@@ -55,12 +38,27 @@ export function setBggConfigured(val) {
 export function setBggSearchEnabled(val) {
 	bggSearchEnabled = val;
 }
+export function setBggSyncEnabled(val) {
+	bggSyncEnabled = val;
+}
 export function setBggPollInterval(val) {
 	bggPollInterval = val;
 }
-export function setCurrentViewMode(val) {
-	currentViewMode = val;
+export function setShelfUi(patch) {
+	shelfUi = { ...shelfUi, ...patch };
 }
-export function setSortCriteria(val) {
-	sortCriteria = val;
+export function setJobsStatus(val) {
+	jobsStatus = val;
+}
+export function setShelfLoad(val) {
+	shelfLoad = val;
+}
+export function setShelfLoadError(val) {
+	shelfLoadError = val;
+}
+export function setSyncRunning(val) {
+	syncRunning = val;
+}
+export function setSyncNotice(val) {
+	syncNotice = val;
 }

@@ -1,6 +1,7 @@
 import type { APIRequestContext } from '@playwright/test';
 import { expect, test } from '../../fixtures/base';
 import { gameIdOf, handGameName, seedSentGame } from '../../fixtures/bggSeeds';
+import { refreshedRatingLine } from '../../fixtures/ratingLine';
 import { CollectionPage } from '../../pages/CollectionPage';
 
 interface ListedGame {
@@ -42,8 +43,8 @@ test.describe(
 			expect(games.map((game) => game.name)).toEqual(['Catan']);
 			expect(games[0]).toMatchObject({ bggRating: 7.1, playTimeMinutes: 90 });
 			await collection.reload();
-			await expect(collection.card('Catan').locator('.game-card-title')).toHaveText('Catan (1995)');
-			await expect(collection.card('Catan').locator('.badge-rating')).toHaveText('★ 7.1');
+			await expect(collection.card('Catan')).toContainText('1995');
+			await expect(collection.ratingBadge('Catan')).toHaveText(refreshedRatingLine('★ 7.1 · 52.9k'));
 		});
 
 		test('S2 — a game added by hand can still be updated', async ({ page, request }) => {

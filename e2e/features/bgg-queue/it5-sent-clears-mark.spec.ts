@@ -12,13 +12,12 @@ test.describe('Queue BGG writes — a successful add clears the Pending mark', {
 			.poll(async () => (await acceptedWriteLabels(mockBgg)).includes(`add:${catanBggId}`), { timeout: jobTimeoutMs })
 			.toBe(true);
 		await collection.reloadUntil(
-			async () =>
-				(await collection.bggStatusMark('Catan').count()) === 0 && (await collection.bggBadge('Catan').count()) === 1,
-			'Catan shows its BGG badge with no status mark'
+			async () => (await collection.card('Catan').count()) === 1 && (await collection.coverFlag('Catan').count()) === 0,
+			'Catan shows its card with no cover flag'
 		);
 
-		await expect(collection.bggBadge('Catan')).toBeVisible();
-		await expect(collection.bggStatusMark('Catan')).toHaveCount(0);
-		await expect(collection.bggBadge('Catan')).toHaveAccessibleName('BGG: In your BGG collection');
+		await expect(collection.card('Catan')).toBeVisible();
+		await expect(collection.coverFlag('Catan')).toHaveCount(0);
+		await expect(collection.cardLink('Catan')).toHaveAccessibleName('Catan');
 	});
 });

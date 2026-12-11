@@ -15,6 +15,8 @@ export interface CellLayout {
 	addedBadge: Edges | null;
 	slotCount: number;
 	slot: Edges | null;
+	/** The left edge of the content box of the cell. */
+	contentLeft: number;
 	slotText: string;
 	markCount: number;
 	/** The change mark inside the slot. */
@@ -27,7 +29,7 @@ export interface TableLayout {
 	rows: CellLayout[][];
 }
 
-/** A snapshot table of the History tab or of an expansion row. */
+/** The snapshot table of the History section. */
 export class SnapshotTable {
 	readonly headings: Locator;
 	readonly rows: Locator;
@@ -62,6 +64,8 @@ export class SnapshotTable {
 					addedBadge: edges(cell.querySelector('[data-testid="history-added"]')),
 					slotCount: cell.querySelectorAll('[data-testid="history-slot"]').length,
 					slot: edges(slot),
+					contentLeft:
+						cell.getBoundingClientRect().left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
 					slotText: slot?.textContent?.trim() ?? '',
 					markCount: cell.querySelectorAll('[data-testid="history-mark"]').length,
 					mark: edges(mark),

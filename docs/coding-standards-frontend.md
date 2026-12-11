@@ -14,23 +14,57 @@ Vite.
 
 ```text
 frontend/
-├── index.html          # Static page shell: header, toolbar, grid, modals
+├── index.html          # Static page shell: tab bars, tab pages, game page, sheet roots
 ├── public/
 │   ├── style.css       # All styles (design tokens as CSS variables)
 │   ├── config.js       # Runtime config (untracked); config.js.example is the template
 │   ├── bgg-logo.svg
 │   ├── box-dragon-logo.png  # Header logo, 80px copy shown at 40px
+│   ├── fonts/               # Space Grotesk woff2 files and their licence
 │   ├── favicon-32.png       # Tab icon
 │   └── favicon-16.png       # Tab icon
 └── src/
     ├── main.js         # Entry point: DOM wiring and event binding only
     ├── state.js        # Shared mutable state and its setters
     ├── api.js          # The only module that calls fetch
-    ├── render.js       # Builds the game grid / cards from state
-    ├── modal.js        # Add, edit, info and confirm dialogs
-    ├── bgg.js          # BGG search and availability UI
-    ├── expansions.js   # Expansions tab
-    ├── sort.js         # Multi-level sort
+    ├── shell.js        # Tab bars, tab pages and the phone breakpoint
+    ├── router.js       # The tabs, and the tab and game of an address
+    ├── shelfScreen.js  # Draws the Shelf and turns its events into changes
+    ├── shelfView.js    # Desktop Shelf markup
+    ├── shelfPhone.js   # Phone Shelf markup and sheets
+    ├── shelfMarkup.js  # Markup that both Shelf layouts share
+    ├── shelfModel.js   # Card values, families, groups, sort and counts
+    ├── shelfFilters.js # Filter choices and matching
+    ├── shelfSelections.js # The saved sort, filters, mode and views
+    ├── coverFlag.js    # The one status flag of a game
+    ├── freshness.js    # Old values, the freshness line and the banner
+    ├── gameScreen.js   # Draws the game page and turns its events into changes
+    ├── gameView.js     # Desktop game page markup
+    ├── gamePhone.js    # Phone game page markup
+    ├── gameMarkup.js   # Markup that both game page layouts share
+    ├── gameSheets.js   # Edit, confirm and actions sheets
+    ├── gameModel.js    # Facts, callout, freshness, known expansions, payloads and error texts
+    ├── writeReports.js # Keeps the failure of a write where the owner will see it
+    ├── historyView.js  # The History section: metric switch, chart and snapshot table
+    ├── metricHistory.js # Snapshot rows, change marks and chart points
+    ├── stackedHistory.js # Rows, scales, time axis and readout of the stacked chart
+    ├── stackedChartView.js # The stacked chart of All: svg, readout and selection
+    ├── findScreen.js   # Draws Find and turns its events into searches and adds
+    ├── findView.js     # Desktop Find markup
+    ├── findPhone.js    # Phone Find markup and the Add by hand sheet
+    ├── findMarkup.js   # Markup that both Find layouts share
+    ├── findModel.js    # Result rows, the add-by-hand request and the Find texts
+    ├── pulseScreen.js  # Draws Pulse and turns its events into a sync or a reload
+    ├── pulseView.js    # Desktop Pulse markup
+    ├── pulsePhone.js   # Phone Pulse markup
+    ├── pulseModel.js   # Job health, needs attention, the Pulse badge and the job lines
+    ├── chartsScreen.js # Draws Charts and reads the history of the latest changes
+    ├── chartsView.js   # Desktop Charts markup, and the panels of both layouts
+    ├── chartsPhone.js  # Phone Charts markup
+    ├── chartsModel.js  # Latest changes and the weight spread
+    ├── runtimeConfig.js # Values that more than one module reads from the window config
+    ├── syncStatus.js   # Waits for a running sync to end
+    ├── bgg.js          # BGG availability
     └── helpers.js      # Small pure utilities and button-loading helpers
 ```
 
@@ -72,7 +106,8 @@ New logic is split so it can be unit tested without a browser.
   (see `design-standards.md` §2). Do not hard-code a colour that a variable covers.
 - Use class selectors. Use no IDs for styling and no inline `style` attributes, except to
   toggle visibility through the `hidden` class or attribute.
-- Name modifier classes with the existing pattern: `btn-primary`, `game-grid--large`.
+- Name classes as `design-standards.md` §6 names them: a component class plus a state class, for
+  example `pill primary` or `card fail`.
 
 ## 5. Configuration
 

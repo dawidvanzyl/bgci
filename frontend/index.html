@@ -9,202 +9,42 @@
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
-  <header>
-    <div class="header-inner">
-      <h1><img src="/box-dragon-logo.png" alt="" class="header-logo" width="40" height="40" />Box Dragon <span id="app-version" class="version-badge"></span></h1>
-      <div id="view-toggle" class="view-toggle">
-        <span class="tip-host">
-          <button type="button" class="view-toggle-btn active" data-view="large" aria-label="Large icons" aria-describedby="view-tip-large">&#8862;</button>
-          <span class="tip" id="view-tip-large" role="tooltip"><strong>Large icons</strong> — big covers with all badges and details</span>
-        </span>
-        <span class="tip-host">
-          <button type="button" class="view-toggle-btn" data-view="medium" aria-label="Medium icons" aria-describedby="view-tip-medium">&#8863;</button>
-          <span class="tip" id="view-tip-medium" role="tooltip"><strong>Medium icons</strong> — covers with the key badges</span>
-        </span>
-        <span class="tip-host">
-          <button type="button" class="view-toggle-btn" data-view="small" aria-label="Small icons" aria-describedby="view-tip-small">&#8942;</button>
-          <span class="tip" id="view-tip-small" role="tooltip"><strong>Small icons</strong> — compact covers with the rating only</span>
-        </span>
-        <span class="tip-host">
-          <button type="button" class="view-toggle-btn" data-view="list" aria-label="List" aria-describedby="view-tip-list">&#9776;</button>
-          <span class="tip" id="view-tip-list" role="tooltip"><strong>List</strong> — one row per game; click a row to expand it</span>
-        </span>
-        <span class="tip-host">
-          <button type="button" class="view-toggle-btn" data-view="details" aria-label="Details" aria-describedby="view-tip-details">&#8801;</button>
-          <span class="tip tip-end" id="view-tip-details" role="tooltip" data-tip-static="end"><strong>Details</strong> — cover, badges and description side by side</span>
-        </span>
-      </div>
-      <div class="header-actions">
-        <div class="sync-status-wrap">
-          <button id="sync-status-line" class="sync-status-line" type="button" aria-haspopup="dialog" aria-expanded="false" hidden></button>
-          <div id="sync-panel" class="dropdown sync-panel" role="dialog" aria-label="BGG sync status" hidden></div>
-        </div>
-        <button id="btn-sync-bgg" class="btn btn-secondary" style="display:none">&#8635; Sync BGG</button>
-        <button id="btn-add-manual" class="btn btn-primary">+ Add Manually</button>
-      </div>
+  <nav class="nav" aria-label="Main">
+    <div class="wrap">
+      <a class="logo" href="#/shelf"><img src="/box-dragon-logo.png" alt="" width="40" height="40" />Box Dragon</a>
+      <span id="app-version" class="version-badge"></span>
+      <div class="tabs" id="tabs"></div>
     </div>
-  </header>
+  </nav>
 
-  <main>
-    <div class="sticky-controls">
-    <!-- Search / Filter Bar -->
-    <section class="toolbar">
-      <input id="filter-input" type="text" placeholder="Filter your collection..." autocomplete="off" />
-      <div class="bgg-search-wrap">
-        <input id="bgg-search-input" type="text" placeholder="Search BGG to add a game..." autocomplete="off" />
-        <ul id="bgg-search-results" class="dropdown" hidden></ul>
-      </div>
+  <main class="wrap">
+    <section id="page-shelf">
+      <h1 class="sr">Shelf</h1>
+      <div id="shelf-head" class="shelf-head"></div>
+      <div id="shelf-controls"></div>
+      <div id="shelf-body"></div>
     </section>
-
-    <!-- Sort Bar -->
-    <section id="sort-bar" class="sort-bar">
-      <span class="sort-bar-label">Order by:</span>
-      <div id="sort-chips" class="sort-chips"></div>
-      <div class="sort-bar-actions">
-        <div class="sort-add-wrap">
-          <button id="btn-sort-add" class="btn btn-secondary sort-btn-add">+ Add</button>
-          <ul id="sort-add-dropdown" class="dropdown sort-dropdown" hidden></ul>
-        </div>
-        <button id="btn-sort-clear" class="btn btn-secondary sort-btn-clear" hidden>Clear</button>
-      </div>
+    <section id="page-find" data-testid="find-page" hidden>
+      <div class="find-head" data-slot="find-head"></div>
+      <div data-slot="find-results"></div>
+      <div data-slot="find-manual"></div>
     </section>
-    </div>
-
-    <!-- Game Cards -->
-    <section id="game-grid" class="game-grid">
-      <div class="empty-state" id="empty-state">
-        <p>No games in your collection yet.<br>Search BGG or add one manually.</p>
-      </div>
+    <section id="page-pulse" data-testid="pulse-page" hidden>
+      <div data-slot="pulse-head"></div>
+      <div data-slot="pulse-jobs"></div>
+      <div data-slot="pulse-attention"></div>
     </section>
+    <section id="page-charts" data-testid="charts-page" hidden>
+      <div data-slot="charts-head"></div>
+      <div data-slot="charts-body"></div>
+    </section>
+    <section id="page-game" class="game-page" data-testid="game-page" hidden></section>
   </main>
 
-  <!-- Modal: Add / Edit Game -->
-  <div id="modal-overlay" class="modal-overlay hidden">
-    <div class="modal">
-      <div class="modal-header">
-        <h2 id="modal-title">Add Game</h2>
-        <button id="modal-close" class="btn-icon">&times;</button>
-      </div>
-      <div id="modal-info-hero" class="hidden"></div>
-      <div id="modal-tabs" class="modal-tabs hidden">
-        <button class="modal-tab-btn active" data-tab="info">Info</button>
-        <button class="modal-tab-btn" data-tab="expansions">Expansions</button>
-        <button class="modal-tab-btn hidden" data-tab="history">History</button>
-      </div>
-      <form id="game-form" novalidate>
-        <input type="hidden" id="form-id" />
-        <input type="hidden" id="form-bgg-id" />
-        <input type="hidden" id="form-bgg-rating-count" />
-        <input type="hidden" id="form-bgg-rank" />
-
-        <div class="form-grid">
-          <div class="form-group full">
-            <label for="form-name">Name *</label>
-            <input id="form-name" type="text" required />
-          </div>
-          <div class="form-group">
-            <label for="form-year">Year</label>
-            <input id="form-year" type="number" min="1900" max="2100" />
-          </div>
-          <div class="form-group">
-            <label for="form-bgg-rating">BGG Rating</label>
-            <input id="form-bgg-rating" type="number" min="0" max="10" step="0.1" />
-          </div>
-          <div class="form-group">
-            <label for="form-min-players">Min Players</label>
-            <input id="form-min-players" type="number" min="1" />
-          </div>
-          <div class="form-group">
-            <label for="form-max-players">Max Players</label>
-            <input id="form-max-players" type="number" min="1" />
-          </div>
-          <div class="form-group">
-            <label for="form-best-player-count-min">Best Players (Min)</label>
-            <input id="form-best-player-count-min" type="number" min="1" />
-          </div>
-          <div class="form-group">
-            <label for="form-best-player-count-max">Best Players (Max) <span class="hint">99 = open-ended</span></label>
-            <input id="form-best-player-count-max" type="number" min="1" />
-          </div>
-          <div class="form-group">
-            <label for="form-play-time">Play Time (min)</label>
-            <input id="form-play-time" type="number" min="0" />
-          </div>
-          <div class="form-group">
-            <label for="form-min-play-time">Min Play Time (min)</label>
-            <input id="form-min-play-time" type="number" min="0" />
-          </div>
-          <div class="form-group">
-            <label for="form-max-play-time">Max Play Time (min)</label>
-            <input id="form-max-play-time" type="number" min="0" />
-          </div>
-          <div class="form-group">
-            <label for="form-bgg-weight">BGG Weight (1–5)</label>
-            <input id="form-bgg-weight" type="number" min="1" max="5" step="0.01" />
-          </div>
-          <div class="form-group">
-            <label for="form-min-age">Min Age</label>
-            <input id="form-min-age" type="number" min="0" />
-          </div>
-          <div class="form-group full">
-            <label for="form-cover">Cover Image URL</label>
-            <div class="cover-preview-wrap">
-              <input id="form-cover" type="url" />
-              <div id="cover-preview" class="cover-preview-box cover-preview-empty" aria-hidden="true">&#127921;</div>
-            </div>
-          </div>
-          <div class="form-group full">
-            <label for="form-categories">Categories <span class="hint">(comma-separated)</span></label>
-            <input id="form-categories" type="text" />
-          </div>
-          <div class="form-group full">
-            <label for="form-mechanics">Mechanics <span class="hint">(comma-separated)</span></label>
-            <input id="form-mechanics" type="text" />
-          </div>
-          <div class="form-group full">
-            <label for="form-designers">Designers <span class="hint">(comma-separated)</span></label>
-            <input id="form-designers" type="text" />
-          </div>
-          <div class="form-group full">
-            <label for="form-artists">Artists <span class="hint">(comma-separated)</span></label>
-            <input id="form-artists" type="text" />
-          </div>
-          <div class="form-group full">
-            <label for="form-publishers">Publishers <span class="hint">(comma-separated)</span></label>
-            <input id="form-publishers" type="text" />
-          </div>
-          <div class="form-group full">
-            <label for="form-subdomains">Subdomains <span class="hint">(comma-separated)</span></label>
-            <input id="form-subdomains" type="text" />
-          </div>
-          <div class="form-group full">
-            <label for="form-description">Description</label>
-            <textarea id="form-description" rows="4"></textarea>
-          </div>
-        </div>
-
-        <div class="form-actions">
-          <button type="button" id="btn-cancel" class="btn btn-secondary">Cancel</button>
-          <button type="submit" id="btn-save" class="btn btn-primary">Save</button>
-        </div>
-      </form>
-      <div id="game-info-panel" class="hidden"></div>
-      <div id="expansions-tab-content" class="hidden"></div>
-      <div id="history-tab-content" class="hist-panel hidden"></div>
-    </div>
-  </div>
-
-  <!-- Confirm Delete Dialog -->
-  <div id="confirm-overlay" class="modal-overlay hidden">
-    <div class="modal modal-sm">
-      <h2>Remove Game?</h2>
-      <p id="confirm-message"></p>
-      <div class="form-actions">
-        <button id="btn-confirm-cancel" class="btn btn-secondary">Cancel</button>
-        <button id="btn-confirm-delete" class="btn btn-danger">Remove</button>
-      </div>
-    </div>
-  </div>
+  <nav id="mbar" class="mbar" aria-label="Main"></nav>
+  <div id="sheet-root"></div>
+  <div id="game-sheet-root"></div>
+  <div id="find-sheet-root"></div>
 
   <script src="/config.js"></script>
   <script type="module" src="/src/main.js"></script>

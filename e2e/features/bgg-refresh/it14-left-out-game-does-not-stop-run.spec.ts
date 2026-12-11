@@ -3,6 +3,7 @@ import { expect, test } from '../../fixtures/base';
 import { refreshTestTimeoutMs, runRefresh } from '../../fixtures/bggRefresh';
 import { azulBggId, catanBggId, seedSentGame } from '../../fixtures/bggSeeds';
 import type { MockBgg } from '../../fixtures/mockBgg';
+import { refreshedRatingLine } from '../../fixtures/ratingLine';
 import { CollectionPage } from '../../pages/CollectionPage';
 
 /** Catan and Azul from BGG, both due. BGG then changes both ratings and leaves Azul out of its answers. */
@@ -25,8 +26,8 @@ test.describe('BGG refresh — a game BGG leaves out does not stop the run', { t
 		await runRefresh(jobsDashboard);
 		await collection.reload();
 
-		await expect(collection.card('Catan').locator('.badge-rating')).toHaveText('★ 8.4');
-		await expect(collection.card('Azul').locator('.badge-rating')).toHaveText('★ 7.8');
+		await expect(collection.ratingBadge('Catan')).toHaveText(refreshedRatingLine('★ 8.4 · 52.9k'));
+		await expect(collection.ratingBadge('Azul')).toHaveText(refreshedRatingLine('★ 7.8'));
 	});
 
 	test('S2 — the left-out game is read again by the next run', async ({ page, request, mockBgg, jobsDashboard }) => {
@@ -34,14 +35,14 @@ test.describe('BGG refresh — a game BGG leaves out does not stop the run', { t
 		const collection = await seedWithAzulLeftOut(page, request, mockBgg);
 		await runRefresh(jobsDashboard);
 		await collection.reload();
-		await expect(collection.card('Catan').locator('.badge-rating')).toHaveText('★ 8.4');
+		await expect(collection.ratingBadge('Catan')).toHaveText(refreshedRatingLine('★ 8.4 · 52.9k'));
 		await mockBgg.reset();
 		await mockBgg.setGameMetrics(azulBggId, { rating: 6.2 });
 
 		await runRefresh(jobsDashboard, 2);
 		await collection.reload();
 
-		await expect(collection.card('Azul').locator('.badge-rating')).toHaveText('★ 6.2');
-		await expect(collection.card('Catan').locator('.badge-rating')).toHaveText('★ 8.4');
+		await expect(collection.ratingBadge('Azul')).toHaveText(refreshedRatingLine('★ 6.2'));
+		await expect(collection.ratingBadge('Catan')).toHaveText(refreshedRatingLine('★ 8.4 · 52.9k'));
 	});
 });

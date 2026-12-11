@@ -12,6 +12,9 @@ function timeAhead(ms) {
 	return `in ${units(Math.floor(minutes / MINUTES_PER_HOUR), 'hour')}`;
 }
 
+// A run that is already due starts soon, so it never reads as a time in the past
+export const timeToNextRun = (nextRunAt, now) => relativeTime(Math.max(new Date(nextRunAt), now.getTime() + 1), now);
+
 export function relativeTime(date, now) {
 	const elapsed = now - new Date(date);
 	if (elapsed < 0) return timeAhead(-elapsed);

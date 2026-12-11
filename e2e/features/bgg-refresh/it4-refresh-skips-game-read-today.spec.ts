@@ -1,6 +1,7 @@
 import { expect, test } from '../../fixtures/base';
 import { refreshTestTimeoutMs, runRefresh } from '../../fixtures/bggRefresh';
 import { catanBggId, seedSentGame } from '../../fixtures/bggSeeds';
+import { refreshedRatingLine } from '../../fixtures/ratingLine';
 import { CollectionPage } from '../../pages/CollectionPage';
 
 test.describe('BGG refresh — a game that is not due is not read again', { tag: ['@74IT4'] }, () => {
@@ -15,7 +16,7 @@ test.describe('BGG refresh — a game that is not due is not read again', { tag:
 		await runRefresh(jobsDashboard, 2);
 		await collection.reload();
 
-		await expect(collection.card('Catan').locator('.badge-rating')).toHaveText('★ 7.1');
+		await expect(collection.ratingBadge('Catan')).toHaveText(refreshedRatingLine('★ 7.1 · 52.9k'));
 	});
 
 	test('S2 — without the first run, the same change is applied', async ({ page, request, mockBgg, jobsDashboard }) => {
@@ -28,6 +29,6 @@ test.describe('BGG refresh — a game that is not due is not read again', { tag:
 		await runRefresh(jobsDashboard);
 		await collection.reload();
 
-		await expect(collection.card('Catan').locator('.badge-rating')).toHaveText('★ 8.4');
+		await expect(collection.ratingBadge('Catan')).toHaveText(refreshedRatingLine('★ 8.4 · 52.9k'));
 	});
 });

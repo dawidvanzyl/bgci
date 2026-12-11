@@ -8,68 +8,46 @@ import {
 } from '../../fixtures/bggSeeds';
 import { CollectionPage } from '../../pages/CollectionPage';
 
-const countTitle = '52.9k ratings';
+const countLine = '★ 7.1 · 52.9k';
 
 test.describe('Rating count — the rating badge shows the count of a BGG game', { tag: ['@74IT11'] }, () => {
-	test("S1 — the large card's rating badge gets the count title and keeps its text", async ({ page }) => {
+	test("S1 — the cover card's rating line holds the count", async ({ page }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
 		await addCatanFromBgg(collection);
 
 		await collection.reload();
-		await collection.setView('Large icons');
+		await collection.setShelfView('Covers');
 
-		const badge = collection.ratingBadge('Catan');
-		await expect(badge).toHaveAttribute('title', countTitle);
-		await expect(badge).toHaveText('★ 7.1');
+		await expect(collection.ratingBadge('Catan')).toHaveText(countLine);
 	});
 
-	test("S2 — the list row's rating badge holds the count", async ({ page }) => {
+	test("S2 — the list row's rating line holds the count", async ({ page }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
 		await addCatanFromBgg(collection);
 
 		await collection.reload();
-		await collection.setView('List');
+		await collection.setShelfView('List');
 
-		const badge = collection.ratingBadge('Catan');
-		await expect(badge).toHaveText('★ 7.1 · 52.9k');
-		await expect(badge).toHaveAttribute('title', countTitle);
+		await expect(collection.ratingBadge('Catan')).toHaveText(countLine);
 		await expect(collection.card('Catan')).not.toContainText('512', { useInnerText: true });
 	});
 
-	test('S3 — medium, small and details views follow the same rule', async ({ page }) => {
-		const collection = new CollectionPage(page);
-		await collection.goto();
-		await addCatanFromBgg(collection);
-		await collection.reload();
-		const badge = collection.ratingBadge('Catan');
-
-		await collection.setView('Medium icons');
-		await expect(badge).toHaveText('★ 7.1');
-		await expect(badge).toHaveAttribute('title', countTitle);
-
-		await collection.setView('Small icons');
-		await expect(badge).toHaveText('7.1');
-		await expect(badge).toHaveAttribute('title', countTitle);
-
-		await collection.setView('Details');
-		await expect(badge).toHaveText('★ 7.1 · 52.9k');
-		await expect(badge).toHaveAttribute('title', countTitle);
-	});
-
-	test('S4 — an owned expansion row from BGG shows the count and gets the count title', async ({ page, request }) => {
+	test('S4 — the page of an owned expansion from BGG shows the count', async ({ page, request }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
 		await seedSentGame(collection, request, 'catan', 'Catan');
 		await seedSentExpansion(collection, request, catanSeafarersName);
 
+		await collection.backToShelf();
 		await collection.reload();
 		await openCatanExpansions(collection);
+		await collection.gamePage.openOwnedExpansion(catanSeafarersName);
 
-		const badge = collection.ownedExpansionRating(catanSeafarersName);
-		await expect(badge).toHaveAttribute('title', '18.4k ratings');
-		await expect(badge).toHaveText('★ 7.4 · 18.4k');
+		const rating = collection.gamePage.fact('rating');
+		await expect(rating).toContainText('7.4');
+		await expect(rating).toContainText('18.4k ratings');
 	});
 
 	test('S5 — the count survives a reload', async ({ page }) => {
@@ -79,8 +57,8 @@ test.describe('Rating count — the rating badge shows the count of a BGG game',
 
 		await collection.reload();
 		await collection.reload();
-		await collection.setView('List');
+		await collection.setShelfView('List');
 
-		await expect(collection.ratingBadge('Catan')).toHaveText('★ 7.1 · 52.9k');
+		await expect(collection.ratingBadge('Catan')).toHaveText(countLine);
 	});
 });

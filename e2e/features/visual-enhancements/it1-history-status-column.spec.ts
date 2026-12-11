@@ -8,12 +8,11 @@ import {
 	seedSentGame,
 } from '../../fixtures/bggSeeds';
 import { CollectionPage } from '../../pages/CollectionPage';
-import { ExpansionHistory } from '../../pages/ExpansionHistory';
 import { HistoryPanel } from '../../pages/HistoryPanel';
 import { SnapshotTable } from '../../pages/SnapshotTable';
 
-const columns = ['Date', 'Status', 'Rating', 'Weight', 'Ratings', 'Rank'];
-const expansionColumns = ['Date', 'Status', 'Rating', 'Weight', 'Ratings'];
+const columns = ['Date', '', 'Rating', 'Weight', 'Ratings', 'Rank'];
+const expansionColumns = ['Date', '', 'Rating', 'Weight', 'Ratings'];
 
 /** The row has its date alone in the Date cell and the Added badge alone in the Status cell. */
 async function expectFirstSnapshot(table: SnapshotTable, row: number, date: string): Promise<void> {
@@ -31,8 +30,8 @@ async function expectValues(table: SnapshotTable, row: number, values: string[])
 	}
 }
 
-test.describe('History tab — the snapshot table has a Status column', { tag: ['@155IT1'] }, () => {
-	test('S1 — one snapshot: Added moves from Date to Status', async ({ page, request }) => {
+test.describe('History section — the snapshot table has a status column', { tag: ['@155IT1'] }, () => {
+	test('S1 — one snapshot: Added is in the status column', async ({ page, request }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
 		await seedSentGame(collection, request, 'catan', 'Catan');
@@ -40,7 +39,6 @@ test.describe('History tab — the snapshot table has a Status column', { tag: [
 		const table = new SnapshotTable(history.table);
 
 		await collection.openInfo('Catan');
-		await history.open();
 
 		await expect(history.columns).toHaveText(columns);
 		await expect(history.rows).toHaveCount(1);
@@ -60,33 +58,31 @@ test.describe('History tab — the snapshot table has a Status column', { tag: [
 		const table = new SnapshotTable(history.table);
 
 		await collection.openInfo('Catan');
-		await history.open();
 
 		await expect(history.columns).toHaveText(columns);
 		await expect(history.rows).toHaveCount(2);
 		const today = await history.today();
 		await expect(table.cell(0, 0)).toHaveText(today);
 		await expect(table.cell(0, 1)).toHaveText('');
-		await expect(table.cell(0, 1).locator('.badge')).toHaveCount(0);
+		await expect(table.cell(0, 1).getByTestId('history-added')).toHaveCount(0);
 		await expectFirstSnapshot(table, 1, today);
 	});
 
-	test('S3 — the expansion history has the same Status column, without Rank', async ({ page, request }) => {
+	test('S3 — the expansion history has the same status column, without Rank', async ({ page, request }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
 		await seedSentGame(collection, request, 'catan', 'Catan');
 		await seedSentExpansion(collection, request, catanSeafarersName);
+		await collection.backToShelf();
 		await collection.reload();
 		const history = new HistoryPanel(page);
+		const table = new SnapshotTable(history.table);
 
 		await openCatanExpansions(collection);
-		const seafarers = new ExpansionHistory(collection.ownedExpansionRow(catanSeafarersName));
-		await seafarers.expand();
-		await seafarers.line.click();
-		const table = new SnapshotTable(seafarers.table);
+		await collection.gamePage.openOwnedExpansion(catanSeafarersName);
 
-		await expect(seafarers.columns).toHaveText(expansionColumns);
-		await expect(seafarers.rows).toHaveCount(1);
+		await expect(history.columns).toHaveText(expansionColumns);
+		await expect(history.rows).toHaveCount(1);
 		await expectFirstSnapshot(table, 0, await history.today());
 		await expectValues(table, 0, ['7.4', '2.5', '18.4k']);
 	});

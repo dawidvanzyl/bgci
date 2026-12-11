@@ -12,7 +12,7 @@ test.describe('Sync job — the sync job removes sent games that left BGG', { ta
 
 		await collection.clickSyncBgg();
 
-		await expect(collection.syncButton).toHaveText('Syncing…');
+		await collection.expectSyncRunning();
 		await expect(collection.card('Catan')).toHaveCount(0);
 		await expect(collection.emptyState).toBeVisible();
 		await collection.expectSyncIdle();
@@ -45,7 +45,7 @@ test.describe('Sync job — the sync job removes sent games that left BGG', { ta
 	test('S3 — the sync keeps a game added by hand', async ({ page, request }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
-		await collection.addManually(handGame);
+		await collection.addGame({ name: handGame });
 		await expect(collection.card(handGame)).toBeVisible();
 		await seedSentGame(collection, request, 'catan', 'Catan');
 

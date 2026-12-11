@@ -7,6 +7,7 @@ test.describe('Sync BGG — sync removes games that BGG no longer lists', { tag:
 		const collection = new CollectionPage(page);
 		await collection.goto();
 		await collection.importFromBgg('catan', 'Catan');
+		await collection.backToShelf();
 		await expect(collection.card('Catan')).toBeVisible();
 		await waitForBggStatus(request, 'Catan', 'sent');
 
@@ -26,8 +27,7 @@ test.describe('Sync BGG — sync removes games that BGG no longer lists', { tag:
 		await collection.goto();
 		await collection.clickSyncBgg();
 		await expect(collection.card('Azul')).toBeVisible();
-		await expect(collection.syncButton).toBeEnabled();
-		await expect(collection.syncButton).toHaveText('↻ Sync BGG');
+		await collection.expectSyncIdle();
 		await mockBgg.setCollection([]);
 
 		await collection.clickSyncBgg();
@@ -43,9 +43,10 @@ test.describe('Sync BGG — sync removes games that BGG no longer lists', { tag:
 	test('S3 — sync keeps a manually added game when it removes the BGG game', async ({ page, request }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
-		await collection.addManually('Shelf Copy Game');
+		await collection.addGame({ name: 'Shelf Copy Game' });
 		await expect(collection.card('Shelf Copy Game')).toBeVisible();
 		await collection.importFromBgg('catan', 'Catan');
+		await collection.backToShelf();
 		await expect(collection.card('Catan')).toBeVisible();
 		await waitForBggStatus(request, 'Catan', 'sent');
 

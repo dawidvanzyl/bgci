@@ -1,0 +1,315 @@
+import { describe, expect, it } from 'vitest';
+import { BggAddRefusedError, refusedAddMessage } from '../src/bggRefusal.js';
+import {
+	addExpansionErrorText,
+	editPayload,
+	gamePageModel,
+	gameStatus,
+	knownExpansionRows,
+	removalOrder,
+	removeErrorText,
+	removeNote,
+	saveErrorText,
+} from '../src/gameModel.js';
+import { createGame } from './factories/gameFactory.js';
+import { createRefreshRun } from './factories/syncStatus.js';
+
+const now = new Date('2026-12-04T12:00:00+00:00');
+const onTime = { lastRun: createRefreshRun(), nextRunAt: '2026-12-05T04:30:00+00:00' };
+const missed = {
+	lastRun: createRefreshRun({ endedAt: '2026-12-03T04:31:00+00:00' }),
+	nextRunAt: '2026-12-04T04:30:00+00:00',
+};
+const unread = { ...onTime, lastRun: createRefreshRun({ failedGames: [{ bggId: 13, name: 'Catan' }] }) };
+
+const modelOf = (game, { games = [game], refresh = onTime, bggReachable = true } = {}) =>
+	gamePageModel(game, games, { refresh, now, config: { bggReachable } });
+
+const bggGame = (overrides) => createGame({ bggId: 13, ...overrides });
+
+describe('gameStatus', () => {
+	it.each([
+		['sent', 'Sent', { bggId: 13, bggStatus: 'sent' }],
+		['sent', 'Sent', { bggId: 13, bggStatus: null }],
+		['pending', 'Pending', { bggId: 13, bggStatus: 'pending' }],
+		['failed', 'Failed', { bggId: 13, bggStatus: 'failed' }],
+		['hand', 'By hand', {}],
+	])('reads %s as %s', { tags: ['165UC1'] }, (key, word, fields) => {
+		expect(gameStatus(createGame(fields))).toEqual({ key, word });
+	});
+});
+
+describe('the callout of a game page', () => {
+	it('puts a failed add before old values', { tags: ['165UC2'] }, () => {
+		expect(modelOf(bggGame({ bggStatus: 'failed' }), { refresh: unread }).callout).toEqual({ kind: 'failed' });
+	});
+
+	it.each([
+		[true, 'Waiting to be sent to BGG. This takes a few seconds.'],
+		[false, 'Waiting to be sent to BGG. BGG is unreachable, so it waits and retries.'],
+	])('puts a pending write before old values, with BGG reachable %s', { tags: ['165UC2'] }, (bggReachable, text) => {
+		const model = modelOf(bggGame({ bggStatus: 'pending' }), { refresh: unread, bggReachable });
+
+		expect(model.callout).toEqual({ kind: 'pending', text });
+	});
+
+	it.each([
+		[unread, 'Last refresh could not read it.'],
+		[missed, 'A refresh was missed.'],
+	])('says why the values are old', { tags: ['165UC3'] }, (refresh, text) => {
+		expect(modelOf(bggGame(), { refresh }).callout).toEqual({ kind: 'stale', text });
+	});
+
+	it('shows none for a sent game with fresh values and for a game added by hand', { tags: ['165UC2'] }, () => {
+		expect(modelOf(bggGame()).callout).toBeNull();
+		expect(modelOf(createGame(), { refresh: missed }).callout).toBeNull();
+	});
+});
+
+describe('the facts of a game page', () => {
+	it('gives each fact with its format, sub line and title', { tags: ['165UC4'] }, () => {
+		const game = bggGame({
+			bggRating: 7.14,
+			bggRatingCount: 52900,
+			lastChangedAt: '2026-12-04T07:00:00+00:00',
+			bggWeight: 2.3,
+			minPlayers: 3,
+			maxPlayers: 4,
+			playTimeMinutes: 75,
+		});
+
+		expect(modelOf(game).facts).toEqual([
+			{
+				key: 'rating',
+				label: 'Rating',
+				phoneLabel: 'Rating',
+				value: '7.1',
+				sub: '52.9k ratings · updated today',
+				phoneSub: '52.9k ratings',
+				title: null,
+			},
+			{
+				key: 'weight',
+				label: 'Weight',
+				phoneLabel: 'Weight',
+				value: '2.30',
+				sub: 'Journeyman',
+				phoneSub: 'Journeyman',
+				title: 'BGG weight 2.30 / 5 · Journeyman (1.51–2.40)',
+			},
+			{ key: 'players', label: 'Players', phoneLabel: 'Players', value: '3–4', sub: null, phoneSub: null, title: null },
+			{ key: 'time', label: 'Play time', phoneLabel: 'Time', value: '75′', sub: null, phoneSub: null, title: null },
+		]);
+	});
+
+	it('gives the phone tile no change note when the count is missing', { tags: ['165UC4'] }, () => {
+		const [rating] = modelOf(bggGame({ lastChangedAt: '2026-12-04T07:00:00+00:00' })).facts;
+
+		expect(rating.sub).toBe('updated today');
+		expect(rating.phoneSub).toBeNull();
+	});
+
+	it('leaves out a fact with no value', { tags: ['165UC4'] }, () => {
+		const game = createGame({ bggRating: null, bggWeight: null, minPlayers: null, playTimeMinutes: null });
+
+		expect(modelOf(game).facts).toEqual([]);
+	});
+
+	it(
+		'shows no change note for a change on an earlier day, and one player count when both are equal',
+		{ tags: ['165UC4'] },
+		() => {
+			const game = bggGame({ lastChangedAt: '2026-12-01T07:00:00+00:00', minPlayers: 2, maxPlayers: 2 });
+
+			const [rating, , players] = modelOf(game).facts;
+
+			expect(rating.sub).toBeNull();
+			expect(players.value).toBe('2');
+		}
+	);
+});
+
+describe('the freshness line of a game page', () => {
+	it.each([
+		['a fresh game', onTime, 'Read from BGG · next refresh in 16 hours'],
+		['an unread game', unread, 'Last refresh could not read it. · next refresh in 16 hours'],
+		['a missed refresh', missed, 'A refresh was missed. · next refresh in 1 minute'],
+		['no schedule', { ...onTime, nextRunAt: null }, 'Read from BGG'],
+		['no job status', null, 'Read from BGG'],
+	])('reads for %s', { tags: ['165UC5'] }, (_, refresh, text) => {
+		expect(modelOf(bggGame(), { refresh }).freshness).toBe(text);
+	});
+
+	it('says a game added by hand has no BGG values', { tags: ['165UC5'] }, () => {
+		expect(modelOf(createGame()).freshness).toBe('Added by hand. No BGG values.');
+	});
+});
+
+describe('the family of a game page', () => {
+	const base = createGame({ name: 'Harbour Lights' });
+	const storm = createGame({ name: 'Harbour Lights: Storm', parentGameId: base.id });
+	const night = createGame({ name: 'Harbour Lights: Night', parentGameId: base.id });
+	const games = [storm, base, night];
+
+	it('lists the owned expansions of a base game by name', { tags: ['165UC6'] }, () => {
+		const model = modelOf(base, { games });
+
+		expect(model.ownedExpansions).toEqual([night, storm]);
+		expect(model.expansionCount).toBe(2);
+		expect(model.parent).toBeNull();
+	});
+
+	it('finds the base game of an expansion, and none for an orphan', { tags: ['165UC6'] }, () => {
+		expect(modelOf(storm, { games }).parent).toBe(base);
+		expect(modelOf(storm, { games: [storm] }).parent).toBeNull();
+	});
+
+	it('removes the expansions before their base game', { tags: ['165UC7'] }, () => {
+		expect(removalOrder(base, games)).toEqual([night.id, storm.id, base.id]);
+		expect(removalOrder(storm, games)).toEqual([storm.id]);
+	});
+});
+
+describe('removeNote', () => {
+	const expansions = (count, fields) => Array.from({ length: count }, () => createGame(fields));
+	const bggExpansions = 'Its BGG expansions are also removed from your BGG collection.';
+	const bggRemove = 'It is also removed from your BGG collection. You cannot add it again until that remove is done.';
+
+	it.each([
+		['a game added by hand', {}, 0, 'This cannot be undone.'],
+		['one expansion', {}, 1, 'Its 1 expansion goes too. This cannot be undone.'],
+		['several expansions', {}, 2, 'Its 2 expansions go too. This cannot be undone.'],
+		['a BGG game', { bggId: 13 }, 0, bggRemove],
+		['a BGG game with expansions', { bggId: 13 }, 3, `Its 3 expansions go too. ${bggRemove}`],
+		['a failed add', { bggId: 13, bggStatus: 'failed' }, 0, 'This cannot be undone.'],
+	])('says what goes for %s', { tags: ['165UC8'] }, (_, fields, count, text) => {
+		expect(removeNote(createGame(fields), expansions(count))).toBe(text);
+	});
+
+	it.each([
+		['a game added by hand', {}],
+		['a failed add', { bggId: 13, bggStatus: 'failed' }],
+	])('says that the BGG expansions of %s leave the BGG collection', { tags: ['165UC8'] }, (_, fields) => {
+		const note = removeNote(createGame(fields), [createGame(), createGame({ bggId: 325, bggStatus: 'pending' })]);
+
+		expect(note).toBe(`Its 2 expansions go too. ${bggExpansions} This cannot be undone.`);
+	});
+
+	it('does not say it for expansions whose add failed', { tags: ['165UC8'] }, () => {
+		const note = removeNote(createGame(), expansions(2, { bggId: 325, bggStatus: 'failed' }));
+
+		expect(note).toBe('Its 2 expansions go too. This cannot be undone.');
+	});
+
+	it('does not say it for a BGG game, whose own sentence covers the remove', { tags: ['165UC8'] }, () => {
+		const note = removeNote(createGame({ bggId: 13 }), expansions(1, { bggId: 325 }));
+
+		expect(note).not.toContain(bggExpansions);
+	});
+});
+
+describe('knownExpansionRows', () => {
+	it('marks the known expansions that are owned', { tags: ['165UC9'] }, () => {
+		const owned = bggGame({ bggId: 325 });
+		const known = [
+			{ bggId: 325, name: 'Seafarers', year: 1997 },
+			{ bggId: 926, name: 'Cities', year: null },
+		];
+
+		expect(knownExpansionRows(known, [createGame(), owned])).toEqual([
+			{ bggId: 325, name: 'Seafarers', year: 1997, owned },
+			{ bggId: 926, name: 'Cities', year: null, owned: null },
+		]);
+	});
+});
+
+describe('editPayload', () => {
+	const game = createGame({
+		description: 'A quiet game.',
+		categories: ['Nature'],
+		coverImageUrl: 'https://example.test/cover.jpg',
+		playTimeMinutes: 60,
+		minPlayTimeMinutes: 30,
+		maxPlayTimeMinutes: 90,
+	});
+	const unchanged = {
+		name: game.name,
+		year: String(game.year),
+		playTime: '60',
+		minPlayers: String(game.minPlayers),
+		maxPlayers: String(game.maxPlayers),
+		weight: String(game.bggWeight),
+	};
+
+	it('replaces the six form values and keeps every other stored field', { tags: ['165UC10'] }, () => {
+		const payload = editPayload(game, {
+			name: ' New name ',
+			year: '2015',
+			playTime: '60',
+			minPlayers: '1',
+			maxPlayers: '',
+			weight: '3.5',
+		});
+
+		expect(payload).toMatchObject({
+			name: 'New name',
+			year: 2015,
+			minPlayers: 1,
+			maxPlayers: null,
+			bggWeight: 3.5,
+			description: 'A quiet game.',
+			categories: ['Nature'],
+			coverImageUrl: 'https://example.test/cover.jpg',
+			minPlayTimeMinutes: 30,
+			maxPlayTimeMinutes: 90,
+		});
+	});
+
+	it('clears the shortest and longest time only when the play time changed', { tags: ['165UC10'] }, () => {
+		const payload = editPayload(game, { ...unchanged, playTime: '45' });
+
+		expect(payload).toMatchObject({ playTimeMinutes: 45, minPlayTimeMinutes: null, maxPlayTimeMinutes: null });
+	});
+
+	it('keeps them when there was no play time and none is typed', { tags: ['165UC10'] }, () => {
+		const noPlayTime = createGame({ playTimeMinutes: null, maxPlayTimeMinutes: 90 });
+
+		expect(editPayload(noPlayTime, { ...unchanged, playTime: '' }).maxPlayTimeMinutes).toBe(90);
+	});
+});
+
+describe('the error texts of a game page', () => {
+	it('gives the read-only reason for the refused update of a BGG game', { tags: ['165UC11'] }, () => {
+		expect(saveErrorText(new Error('{"reason":"bgg-game-read-only"}'))).toBe(
+			'BGG games are read-only. The nightly refresh keeps their values.'
+		);
+	});
+
+	it.each(['Internal server error', '{"reason":"other"}', 'Failed to fetch'])(
+		'shows no server text for the save failure "%s"',
+		{ tags: ['165UC11'] },
+		(message) => {
+			expect(saveErrorText(new Error(message))).toBe(
+				'The game was not saved. Check that the app is running, then try again.'
+			);
+		}
+	);
+
+	it('says whether a failed remove removed a part', { tags: ['165UC11'] }, () => {
+		expect(removeErrorText(0)).toBe('The game was not removed. Check that the app is running, then try again.');
+		expect(removeErrorText(2)).toBe('Not everything was removed. Check that the app is running, then try again.');
+	});
+
+	it(
+		'gives the refusal sentence for a refused expansion, and a plain sentence for any other failure',
+		{ tags: ['165UC11'] },
+		() => {
+			expect(addExpansionErrorText(new BggAddRefusedError('Seafarers'))).toBe(
+				refusedAddMessage('Seafarers', { expansion: true })
+			);
+			expect(addExpansionErrorText(new Error('boom'))).toBe(
+				'The expansion was not added. Check that the app is running, then try again.'
+			);
+		}
+	);
+});

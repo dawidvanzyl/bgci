@@ -1,49 +1,50 @@
 import { expect, test } from '../../fixtures/base';
+import { storedGame } from '../../fixtures/storedGames';
 import { CollectionPage } from '../../pages/CollectionPage';
 
 test.describe('Add game — user adds a game from a BGG search result', { tag: ['@61IT5'] }, () => {
-	test('S1 — BGG details survive a reload', async ({ page }) => {
+	test('S1 — BGG details survive a reload', async ({ page, request }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
 
 		await collection.importFromBgg('catan', 'Catan');
-		await expect(collection.card('Catan')).toBeVisible();
+		await expect(collection.gamePage.heading).toHaveText('Catan');
 		await collection.reload();
+		await collection.backToShelf();
 
 		const card = collection.card('Catan');
-		await expect(card.locator('.game-card-title')).toContainText('(1995)');
-		await expect(card.locator('.badge-rating')).toHaveText(/7\.1/);
-		await expect(card.locator('.badge-players')).toHaveText(/3–4/);
-		await expect(card).toContainText('60–120 min');
-		await expect(card.locator('.btn-edit')).toHaveCount(0);
+		await expect(card).toContainText('1995');
+		await expect(collection.ratingBadge('Catan')).toHaveText(/7\.1/);
+		await expect(card).toContainText('3–4 pl');
+		await expect(card).toContainText('90 min');
 
+		const stored = await storedGame(request, 'Catan');
+		expect(stored).toMatchObject({
+			categories: ['Negotiation'],
+			mechanics: ['Dice Rolling', 'Trading'],
+			designers: ['Klaus Teuber'],
+			artists: ['Michael Menzel'],
+			publishers: ['KOSMOS'],
+			subdomains: ['Family Games'],
+		});
 		await collection.openInfo('Catan');
-		const column = (header: string) =>
-			collection.infoPanel.locator('.info-column', {
-				has: page.locator('.info-column-header', { hasText: header }),
-			});
-		await expect(column('Categories').locator('.tag')).toHaveText(['Negotiation']);
-		await expect(column('Mechanics').locator('.tag')).toHaveText(['Dice Rolling', 'Trading']);
-		await expect(column('Credits').locator('.credits-name')).toHaveText(['Klaus Teuber', 'Michael Menzel', 'KOSMOS']);
-		await expect(collection.infoPanel.locator('.tag-subdomain')).toHaveText(['Family Games']);
-		await expect(collection.infoPanel.getByRole('link', { name: /View on BGG/ })).toHaveAttribute(
-			'href',
-			/boardgame\/13$/
-		);
+		await expect(collection.gamePage.editButton).toBeDisabled();
 	});
 
 	test('S2 — a BGG game and a manual game keep their source after reload', async ({ page }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
 		await collection.importFromBgg('catan', 'Catan');
+		await collection.backToShelf();
 		await expect(collection.card('Catan')).toBeVisible();
 		await collection.addGame({ name: 'Homebrew Game' });
 
 		await collection.reload();
 
-		await expect(collection.card('Catan').locator('.btn-info')).toBeVisible();
-		await expect(collection.card('Catan').locator('.btn-edit')).toHaveCount(0);
-		await expect(collection.card('Homebrew Game').locator('.btn-edit')).toBeVisible();
-		await expect(collection.card('Homebrew Game').locator('.btn-info')).toHaveCount(0);
+		await collection.openInfo('Catan');
+		await expect(collection.gamePage.editButton).toBeDisabled();
+		await collection.backToShelf();
+		await collection.openInfo('Homebrew Game');
+		await expect(collection.gamePage.editButton).toBeEnabled();
 	});
 });

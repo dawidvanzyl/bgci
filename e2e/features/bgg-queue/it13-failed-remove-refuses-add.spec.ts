@@ -17,12 +17,12 @@ test.describe('Remove not finished — user adds a game whose BGG remove failed'
 		const collection = new CollectionPage(page);
 		await seedFailedRemove(collection, request, mockBgg, jobsDashboard, 'catan', 'Catan');
 
-		await collection.importFromBgg('catan', 'Catan');
-		await expect(collection.modalWarning).toBeVisible();
+		await collection.tryImportFromBgg('catan', 'Catan');
+		await expect(collection.refusal).toBeVisible();
 
-		await expect(collection.modalWarning).toHaveText(catanRefusal);
-		await collection.cancelButton.click();
+		await expect(collection.refusal).toHaveText(catanRefusal);
 		await collection.reload();
+		await collection.openShelf();
 		await expect(collection.card('Catan')).toHaveCount(0);
 		await waitUntilNoAddJob(jobsDashboard);
 		expect(await mockBgg.attempts('add', isAddOf(catanBggId))).toHaveLength(1);
@@ -48,13 +48,14 @@ test.describe('Remove not finished — user adds a game whose BGG remove failed'
 			)
 			.toEqual(['failed:ended', 'null:held']);
 
-		await collection.importFromBgg('catan', 'Catan');
-		await expect(collection.modalWarning).toBeVisible();
+		await collection.tryImportFromBgg('catan', 'Catan');
+		await expect(collection.refusal).toBeVisible();
 
-		await expect(collection.modalWarning).toHaveText(catanRefusal);
-		await expect(collection.saveButton).toHaveText('Save');
-		await collection.cancelButton.click();
+		await expect(collection.refusal).toHaveText(catanRefusal);
+		await expect(collection.addResultButton('Catan')).toHaveText('Add');
+		await expect(collection.addResultButton('Catan')).toBeEnabled();
 		await collection.reload();
+		await collection.openShelf();
 		await expect(collection.card('Catan')).toHaveCount(0);
 		await mockBgg.releaseWrites();
 	});
