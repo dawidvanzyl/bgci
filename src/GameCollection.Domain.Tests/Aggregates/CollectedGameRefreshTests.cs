@@ -154,6 +154,7 @@ public sealed class CollectedGameRefreshTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC11")]
 	public void RefreshFromBgg_GameAddedByHand_Throws()
 	{
 		var game = CollectedGameFactory.CreateManual();

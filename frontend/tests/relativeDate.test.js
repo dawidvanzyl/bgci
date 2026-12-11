@@ -28,12 +28,12 @@ describe('relativeDate', () => {
 		expect(relativeDate(daysAgo(days), now)).toBe(text);
 	});
 
-	it('counts calendar days, not periods of 24 hours', () => {
+	it('counts calendar days, not periods of 24 hours', { tags: ['143UC8'] }, () => {
 		expect(relativeDate(daysAgo(1, 23), now)).toBe('yesterday');
 		expect(relativeDate(daysAgo(0, 0), new Date(2026, 11, 4, 23, 59))).toBe('today');
 	});
 
-	it('reads a future date as today', () => {
+	it('reads a future date as today', { tags: ['143UC8'] }, () => {
 		expect(relativeDate(daysAgo(-2), now)).toBe('today');
 	});
 });

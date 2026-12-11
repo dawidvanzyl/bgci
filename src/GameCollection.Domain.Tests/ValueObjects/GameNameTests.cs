@@ -7,6 +7,7 @@ namespace GameCollection.Domain.Tests.ValueObjects;
 public sealed class GameNameTests
 {
 	[Theory]
+	[Trait("AC", "183UC14")]
 	[InlineData("")]
 	[InlineData("   ")]
 	public void Constructor_RejectsEmptyOrWhitespace(string value)
@@ -15,6 +16,7 @@ public sealed class GameNameTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC14")]
 	public void Constructor_TrimsValue()
 	{
 		new GameName("  Catan  ").Value.ShouldBe("Catan");

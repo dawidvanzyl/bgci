@@ -62,7 +62,7 @@ describe('infoHeroUpdatedParts', () => {
 		expect(infoHeroUpdatedParts(game, now)).toBeNull();
 	});
 
-	it('holds the refresh date alone for a changed game with no count', () => {
+	it('holds the refresh date alone for a changed game with no count', { tags: ['143UC9'] }, () => {
 		const game = createGame({ bggRatingCount: null, lastChangedAt: now.toISOString() });
 
 		expect(infoHeroUpdatedParts(game, now)).toEqual({ countText: null, updatedText: 'Updated from BGG today' });

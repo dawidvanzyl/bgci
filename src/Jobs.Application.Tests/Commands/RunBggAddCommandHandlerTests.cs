@@ -337,6 +337,7 @@ public sealed class RunBggAddCommandHandlerTests : IClassFixture<JobsTestFixture
 	}
 
 	[Fact]
+	[Trait("AC", "183UC17")]
 	public async Task Handle_NoGameRow_AddsWithoutReadingOrMarkingTheGame()
 	{
 		var request = StoredTestRequest();
@@ -354,6 +355,7 @@ public sealed class RunBggAddCommandHandlerTests : IClassFixture<JobsTestFixture
 	}
 
 	[Fact]
+	[Trait("AC", "183UC17")]
 	public async Task Handle_NoGameRowAlreadyOnBgg_RecordsSentWithoutMarkingTheGame()
 	{
 		var request = StoredTestRequest();
@@ -369,6 +371,7 @@ public sealed class RunBggAddCommandHandlerTests : IClassFixture<JobsTestFixture
 	}
 
 	[Fact]
+	[Trait("AC", "183UC17")]
 	public async Task Handle_NoGameRowFinalAttemptFails_RecordsFailedWithoutMarkingTheGame()
 	{
 		var request = StoredTestRequest();

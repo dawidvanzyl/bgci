@@ -342,6 +342,7 @@ public sealed class PostgresCollectedGameRepositoryTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC15")]
 	public async Task GetByIdsAsync_SomeOfTheStoredGames_ReturnsOnlyThoseWithoutRefreshTimes()
 	{
 		var repository = await NewRepositoryAsync();
@@ -361,6 +362,7 @@ public sealed class PostgresCollectedGameRepositoryTests
 	}
 
 	[Fact]
+	[Trait("AC", "142UC1")]
 	public async Task UpdateRefreshedAsync_RefreshedGame_StoresTheNewValuesAndTimesAndKeepsTheRest()
 	{
 		var repository = await NewRepositoryAsync();
@@ -444,6 +446,7 @@ public sealed class PostgresCollectedGameRepositoryTests
 	}
 
 	[Fact]
+	[Trait("AC", "142UC2")]
 	public async Task MarkRefreshedAsync_SomeGames_MovesOnlyTheirLastRefreshTime()
 	{
 		var repository = await NewRepositoryAsync();

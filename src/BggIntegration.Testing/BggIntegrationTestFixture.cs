@@ -14,8 +14,7 @@ namespace BggIntegration.Testing;
 /// Builds <see cref="BggIntegrationTestContext"/> instances. Use it as an xUnit class fixture
 /// (<c>IClassFixture&lt;BggIntegrationTestFixture&gt;</c>) and call <see cref="CreateContext"/>
 /// in the test constructor, so every test gets fresh mocks.
-/// Register a new handler here when you add one to BggIntegration.Application. The handler
-/// registration test fails until you do.
+/// Register a new handler here when you add one to BggIntegration.Application.
 /// </summary>
 public sealed class BggIntegrationTestFixture
 {

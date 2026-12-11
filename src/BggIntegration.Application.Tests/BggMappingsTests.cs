@@ -7,6 +7,7 @@ namespace BggIntegration.Application.Tests;
 public sealed class BggMappingsTests
 {
 	[Fact]
+	[Trait("AC", "183UC1")]
 	public void ToAddGameCommand_CopiesCoreFields()
 	{
 		var command = BggGameDetailsFactory.Create(bggId: 13, name: "Catan").ToAddGameCommand();
@@ -27,6 +28,7 @@ public sealed class BggMappingsTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC1")]
 	public void ToAddGameCommand_PrefersImageOverThumbnail()
 	{
 		var details = BggGameDetailsFactory.Create(thumbnailUrl: "thumb", imageUrl: "image");
@@ -35,6 +37,7 @@ public sealed class BggMappingsTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC1")]
 	public void ToAddGameCommand_FallsBackToThumbnail()
 	{
 		var details = BggGameDetailsFactory.Create(thumbnailUrl: "thumb", imageUrl: null);

@@ -125,7 +125,7 @@ describe('formatSnapshotRow', () => {
 		expect(row.rankRanked).toBe(false);
 	});
 
-	it('leaves a missing rating, weight and rating count empty', () => {
+	it('leaves a missing rating, weight and rating count empty', { tags: ['144UC9'] }, () => {
 		const row = formatSnapshotRow(createSnapshot({ bggRating: null, bggWeight: null, bggRatingCount: null }));
 
 		expect([row.rating, row.weight, row.ratingCount]).toEqual(['', '', '']);
@@ -180,7 +180,7 @@ describe('chartPoints', () => {
 		expect(points[2].y).toBe(59);
 	});
 
-	it('places the points by time across the plot', () => {
+	it('places the points by time across the plot', { tags: ['183UC24'] }, () => {
 		const points = chartPoints([
 			{ takenAt: '2026-01-01T12:00:00Z', value: 1 },
 			{ takenAt: '2026-01-02T12:00:00Z', value: 2 },
@@ -190,7 +190,7 @@ describe('chartPoints', () => {
 		expect(points.map((point) => point.x)).toEqual([5, 67.5, 255]);
 	});
 
-	it('centres a single value', () => {
+	it('centres a single value', { tags: ['183UC24'] }, () => {
 		expect(chartPoints(entries(7))).toEqual([{ x: 130, y: 32 }]);
 	});
 });

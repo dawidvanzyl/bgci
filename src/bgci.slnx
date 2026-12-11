@@ -23,5 +23,4 @@
   <Project Path="Api.Tests/Api.Tests.csproj" />
   <Project Path="Jobs/Jobs.csproj" />
   <Project Path="Shared.Persistence/Shared.Persistence.csproj" />
-  <Project Path="Shared.Testing/Shared.Testing.csproj" />
 </Solution>

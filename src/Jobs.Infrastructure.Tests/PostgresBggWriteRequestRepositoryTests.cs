@@ -226,6 +226,7 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC20")]
 	public async Task GetAsync_StoredRequest_ReturnsEveryValue()
 	{
 		var database = await JobsTestDatabase.CreateAsync(_postgres);
@@ -239,6 +240,7 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC20")]
 	public async Task GetAsync_UnknownRequest_ReturnsNull()
 	{
 		var database = await JobsTestDatabase.CreateAsync(_postgres);
@@ -247,6 +249,7 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC20")]
 	public async Task StartAttemptAsync_EachCall_ReturnsTheNewCount()
 	{
 		var database = await JobsTestDatabase.CreateAsync(_postgres);
@@ -262,6 +265,7 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC20")]
 	public async Task StartAttemptAsync_UnknownRequest_ReturnsNull()
 	{
 		var database = await JobsTestDatabase.CreateAsync(_postgres);
@@ -287,6 +291,7 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC20")]
 	public async Task StartAttemptAsync_FailedRequest_CountsTheAttempt()
 	{
 		var database = await JobsTestDatabase.CreateAsync(_postgres);
@@ -631,6 +636,7 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC20")]
 	public async Task DeleteAsync_StoredRequest_RemovesIt()
 	{
 		var database = await JobsTestDatabase.CreateAsync(_postgres);

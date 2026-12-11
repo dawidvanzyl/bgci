@@ -22,6 +22,7 @@ public sealed class BggAccountClientsTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("AC", "92UC2")]
 	public void Get_TestAccountOnTheAllowlist_ReturnsAClient()
 	{
 		var clients = CreateClients(testUsername: "bgci_tester");
@@ -33,6 +34,7 @@ public sealed class BggAccountClientsTests : IDisposable
 	}
 
 	[Theory]
+	[Trait("AC", "92UC1")]
 	[InlineData("")]
 	[InlineData("   ")]
 	public void Get_TestUsernameBlank_ThrowsWithoutCreatingAClient(string testUsername)
@@ -43,6 +45,7 @@ public sealed class BggAccountClientsTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("AC", "92UC1")]
 	public void Get_TestUsernameNotOnTheAllowlist_ThrowsWithoutCreatingAClient()
 	{
 		var clients = CreateClients(testUsername: "someone_else");
@@ -51,6 +54,7 @@ public sealed class BggAccountClientsTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("AC", "92UC1")]
 	public void Get_TestUsernameEqualsOwnerUsername_ThrowsWithoutCreatingAClient()
 	{
 		var clients = CreateClients(ownerUsername: "BGCI_Tester", testUsername: "bgci_tester");
@@ -59,6 +63,7 @@ public sealed class BggAccountClientsTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("AC", "183UC19")]
 	public void Get_OwnerAccount_ReturnsAClientWithoutTheAllowlist()
 	{
 		var clients = CreateClients(ownerUsername: "owner_user", testUsername: "someone_else");
@@ -69,6 +74,7 @@ public sealed class BggAccountClientsTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("AC", "183UC19")]
 	public void Get_UnknownAccount_Throws()
 	{
 		var clients = CreateClients();

@@ -42,6 +42,7 @@ public sealed class RunBggRefreshCommandHandlerTests : IClassFixture<BggIntegrat
 	}
 
 	[Fact]
+	[Trait("AC", "183UC2")]
 	public async Task Handle_SeveralBatches_WaitsBetweenTheReadsAndNotBeforeTheFirst()
 	{
 		_context.BatchDelaySeconds = 5.5;
@@ -72,6 +73,7 @@ public sealed class RunBggRefreshCommandHandlerTests : IClassFixture<BggIntegrat
 	}
 
 	[Fact]
+	[Trait("AC", "183UC3")]
 	public async Task Handle_TwoGamesWithOneBggId_ReadsTheIdOnceAndRefreshesBoth()
 	{
 		var first = BggRefreshCandidateDtoFactory.Create(bggId: 13);
@@ -143,6 +145,7 @@ public sealed class RunBggRefreshCommandHandlerTests : IClassFixture<BggIntegrat
 	}
 
 	[Fact]
+	[Trait("AC", "183UC4")]
 	public async Task Handle_ABatchFailsForGood_LogsFailedAndKeepsTheAppliedBatch()
 	{
 		_context.Services.HasDueGames(BggRefreshCandidateDtoFactory.CreateMany(25));
@@ -157,6 +160,7 @@ public sealed class RunBggRefreshCommandHandlerTests : IClassFixture<BggIntegrat
 	}
 
 	[Fact]
+	[Trait("AC", "183UC4")]
 	public async Task Handle_CancelledDuringTheRun_LogsStopped()
 	{
 		_context.Services.HasDueGames(BggRefreshCandidateDtoFactory.Create());

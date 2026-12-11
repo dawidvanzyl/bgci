@@ -76,6 +76,7 @@ public sealed class DeleteGameCommandHandlerTests : IClassFixture<GameCollection
 	}
 
 	[Fact]
+	[Trait("AC", "183UC10")]
 	public async Task Handle_QueueFails_GameStaysDeletedAndTheExceptionPropagates()
 	{
 		var game = CollectedGameFactory.CreateFromBgg();
@@ -89,6 +90,7 @@ public sealed class DeleteGameCommandHandlerTests : IClassFixture<GameCollection
 	}
 
 	[Fact]
+	[Trait("AC", "183UC10")]
 	public async Task Handle_UnknownGame_ThrowsKeyNotFoundAndDeletesNothing()
 	{
 		await Should.ThrowAsync<KeyNotFoundException>(

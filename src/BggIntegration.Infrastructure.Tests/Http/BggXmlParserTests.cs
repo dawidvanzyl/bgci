@@ -8,6 +8,7 @@ namespace BggIntegration.Infrastructure.Tests.Http;
 public sealed class BggXmlParserTests
 {
 	[Fact]
+	[Trait("AC", "183UC6")]
 	public void ParseSearchResults_ReturnsPrimaryNameAndYear()
 	{
 		var doc = XDocument.Parse("""
@@ -91,6 +92,7 @@ public sealed class BggXmlParserTests
 	}
 
 	[Theory]
+	[Trait("AC", "183UC7")]
 	[InlineData("")]
 	[InlineData("""<usersrated value="-1"/><ranks><rank type="subtype" name="boardgame" value="0"/></ranks>""")]
 	[InlineData("""<usersrated value="many"/><ranks><rank type="family" name="boardgame" value="7"/></ranks>""")]
@@ -107,12 +109,14 @@ public sealed class BggXmlParserTests
 		$"""<items><item type="boardgame" id="13"><name type="primary" value="Catan"/><statistics><ratings>{ratings}</ratings></statistics></item></items>""";
 
 	[Fact]
+	[Trait("AC", "183UC7")]
 	public void ParseGameDetails_EmptyDocument_ReturnsNull()
 	{
 		BggXmlParser.ParseGameDetails(XDocument.Parse("<items/>"), 13).ShouldBeNull();
 	}
 
 	[Fact]
+	[Trait("AC", "183UC7")]
 	public void ParseGameDetails_ReadsNameAndPlayerCounts()
 	{
 		var doc = XDocument.Parse("""
@@ -131,6 +135,7 @@ public sealed class BggXmlParserTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC8")]
 	public void ParseExpansionLinks_IgnoresInboundLinks()
 	{
 		var doc = XDocument.Parse("""

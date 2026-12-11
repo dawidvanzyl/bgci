@@ -44,6 +44,7 @@ public sealed class BggSyncJobTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("AC", "183UC22")]
 	public async Task RunAsync_BggCallLockTaken_WaitsToRunTheSync()
 	{
 		var other = await _bggCalls.EnterAsync(TestContext.Current.CancellationToken);
