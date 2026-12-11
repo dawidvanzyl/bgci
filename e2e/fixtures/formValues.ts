@@ -1,10 +1,20 @@
 import type { APIRequestContext } from '@playwright/test';
 import { expect } from './base';
 import { storedGame } from './storedGames';
-import { listFields, type CollectionPage, type GameDetails } from '../pages/CollectionPage';
+import { listFields, type CollectionPage } from '../pages/CollectionPage';
 import { editFields, type EditField } from '../pages/GamePage';
 
-type StoredField = Exclude<keyof GameDetails, EditField>;
+/** The values that the edit sheet has no field for. */
+type StoredField =
+	| 'rating'
+	| 'bestPlayersMin'
+	| 'bestPlayersMax'
+	| 'minPlayTime'
+	| 'maxPlayTime'
+	| 'minAge'
+	| 'cover'
+	| 'description'
+	| (typeof listFields)[number];
 
 const storedKeys = {
 	rating: 'bggRating',
@@ -33,12 +43,12 @@ export async function expectEditFormValues(
 	collection: CollectionPage,
 	request: APIRequestContext,
 	name: string,
-	expected: Partial<GameDetails>
+	expected: Partial<Record<EditField | StoredField, string>>
 ): Promise<void> {
 	const { gamePage } = collection;
 	const stored = await storedGame(request, name);
 	await collection.openEdit(name);
-	for (const [field, value] of Object.entries(expected) as [keyof GameDetails, string][]) {
+	for (const [field, value] of Object.entries(expected) as [EditField | StoredField, string][]) {
 		const what = `${name}: ${field}`;
 		if (isEditField(field)) {
 			await expect(gamePage.editField(field), what).toHaveValue(value);

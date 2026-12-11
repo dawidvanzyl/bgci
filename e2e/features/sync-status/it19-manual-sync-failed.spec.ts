@@ -46,7 +46,7 @@ test.describe('Sync status — a manual sync that cannot read the collection', {
 
 		// Read once, with no retry: a message that leaves after a while must not pass.
 		const header = await status.headerActionsText();
-		expect(header.all, 'Nothing but the three controls shows in the header actions').toBe(header.controls);
+		expect(header.all, 'Nothing but the two controls shows in the header actions').toBe(header.controls);
 		await expect(status.button).toHaveText(textThenIcon('Sync failed just now'));
 		await expect(status.icon).toHaveAttribute('data-tone', 'amber');
 		await expect(status.button).toHaveAttribute('title', sentence);

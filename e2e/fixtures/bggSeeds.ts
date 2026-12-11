@@ -58,9 +58,10 @@ export async function importBySync(collection: CollectionPage, name: string): Pr
 	await expect(collection.card(name)).toBeVisible();
 }
 
-/** Adds a game from a BGG search and waits until the card is listed. */
+/** Adds a game from a BGG search, goes back to the Shelf, and waits until the card is listed. */
 export async function addFromBgg(collection: CollectionPage, query: string, name: string): Promise<void> {
 	await collection.importFromBgg(query, name);
+	await collection.backToShelf();
 	await expect(collection.card(name)).toBeVisible();
 }
 
