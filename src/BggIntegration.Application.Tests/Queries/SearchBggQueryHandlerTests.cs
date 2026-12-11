@@ -24,6 +24,7 @@ public sealed class SearchBggQueryHandlerTests : IClassFixture<BggIntegrationTes
 	}
 
 	[Fact]
+	[Trait("AC", "181UC10")]
 	public async Task Handle_Query_ReturnsClientResults()
 	{
 		var expected = BggSearchResultFactory.Create();
@@ -38,6 +39,7 @@ public sealed class SearchBggQueryHandlerTests : IClassFixture<BggIntegrationTes
 	}
 
 	[Theory]
+	[Trait("AC", "181UC10")]
 	[InlineData("")]
 	[InlineData("   ")]
 	public async Task Handle_BlankQuery_ReturnsEmptyWithoutCallingBgg(string query)
