@@ -9,7 +9,7 @@ import { weightLevel, weightText, weightTooltipText } from './weightLevels.js';
 
 const STATUS_WORDS = { sent: 'Sent', pending: 'Pending', failed: 'Failed', hand: 'By hand' };
 
-const STALE_TEXTS = { unread: 'Last refresh could not read it.', missed: 'A refresh was missed.' };
+export const STALE_TEXTS = { unread: 'Last refresh could not read it.', missed: 'A refresh was missed.' };
 
 const PENDING_TEXT = 'Waiting to be sent to BGG.';
 
@@ -56,11 +56,13 @@ const byName = (a, b) => a.name.localeCompare(b.name);
 export const ownedExpansionsOf = (game, games) =>
 	games.filter((candidate) => candidate.parentGameId === game.id).sort(byName);
 
+export const pendingWaitText = (bggReachable) =>
+	bggReachable ? 'This takes a few seconds.' : 'BGG is unreachable, so it waits and retries.';
+
 function calloutOf(status, staleText, bggReachable) {
 	if (status.key === 'failed') return { kind: 'failed' };
 	if (status.key === 'pending') {
-		const wait = bggReachable ? 'This takes a few seconds.' : 'BGG is unreachable, so it waits and retries.';
-		return { kind: 'pending', text: `${PENDING_TEXT} ${wait}` };
+		return { kind: 'pending', text: `${PENDING_TEXT} ${pendingWaitText(bggReachable)}` };
 	}
 	return staleText ? { kind: 'stale', text: staleText } : null;
 }

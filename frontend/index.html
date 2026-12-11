@@ -21,15 +21,6 @@
     <section id="page-shelf">
       <h1 class="sr">Shelf</h1>
       <div id="shelf-head" class="shelf-head"></div>
-      <div class="shelf-tools">
-        <div class="shelf-tools-actions">
-          <div class="sync-status-wrap">
-            <button id="sync-status-line" class="sync-status-line" type="button" aria-haspopup="dialog" aria-expanded="false" hidden></button>
-            <div id="sync-panel" class="dropdown sync-panel" role="dialog" aria-label="BGG sync status" hidden></div>
-          </div>
-          <button type="button" id="btn-sync-bgg" class="pill" hidden>&#8635; Sync BGG</button>
-        </div>
-      </div>
       <div id="shelf-controls"></div>
       <div id="shelf-body"></div>
     </section>
@@ -37,6 +28,11 @@
       <div class="find-head" data-slot="find-head"></div>
       <div data-slot="find-results"></div>
       <div data-slot="find-manual"></div>
+    </section>
+    <section id="page-pulse" data-testid="pulse-page" hidden>
+      <div data-slot="pulse-head"></div>
+      <div data-slot="pulse-jobs"></div>
+      <div data-slot="pulse-attention"></div>
     </section>
     <section id="page-other" hidden></section>
     <section id="page-game" class="game-page" data-testid="game-page" hidden></section>

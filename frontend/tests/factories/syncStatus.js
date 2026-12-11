@@ -14,26 +14,11 @@ export function createRefreshRun(overrides = {}) {
 	};
 }
 
-export function createJobsStatus({ sync = createSyncRun(), refresh = createRefreshRun(), errors = [] } = {}) {
+export function createJobsStatus({ sync = createSyncRun(), refresh = createRefreshRun() } = {}) {
 	return {
 		membershipSync: { lastRun: sync, nextRunAt: '2026-12-05T04:00:00+00:00' },
 		refresh: { lastRun: refresh, nextRunAt: '2026-12-05T04:30:00+00:00' },
-		recentErrors: errors,
-		errorCount: errors.length,
+		recentErrors: [],
+		errorCount: 0,
 	};
 }
-
-export function createSyncError(overrides = {}) {
-	return {
-		endedAt: '2026-12-04T10:00:00+00:00',
-		job: 'membershipSync',
-		manual: false,
-		result: 'failed',
-		message: 'The sync failed.',
-		failedGames: [],
-		...overrides,
-	};
-}
-
-export const createSyncErrors = (count) =>
-	Array.from({ length: count }, (_, index) => createSyncError({ endedAt: `2026-12-0${index + 1}T04:00:00+00:00` }));

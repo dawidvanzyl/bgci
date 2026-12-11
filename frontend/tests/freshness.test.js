@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { freshnessLine, gameFreshness, jobMissed, shelfBanner, staleReason } from '../src/freshness.js';
+import {
+	freshnessLine,
+	gameFreshness,
+	jobMissed,
+	severalRunsMissed,
+	shelfBanner,
+	staleReason,
+} from '../src/freshness.js';
 import { createGame } from './factories/gameFactory.js';
 import { createJobsStatus, createRefreshRun, createSyncRun } from './factories/syncStatus.js';
 
@@ -56,6 +63,13 @@ describe('jobMissed', () => {
 		expect(jobMissed({ lastRun: null, nextRunAt: null }, now)).toBe(false);
 		expect(jobMissed({ lastRun: createRefreshRun(), nextRunAt: '2026-12-04T06:00:00+00:00' }, now)).toBe(false);
 		expect(jobMissed(undefined, now)).toBe(false);
+	});
+});
+
+describe('severalRunsMissed', () => {
+	it('is true from a day after the missed slot', { tags: ['168UC1'] }, () => {
+		expect(severalRunsMissed({ nextRunAt: '2026-12-03T12:00:01+00:00' }, now)).toBe(false);
+		expect(severalRunsMissed({ nextRunAt: '2026-12-03T12:00:00+00:00' }, now)).toBe(true);
 	});
 });
 

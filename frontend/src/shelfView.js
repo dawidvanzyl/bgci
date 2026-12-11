@@ -222,6 +222,6 @@ export function bodyHtml(ctx) {
 		return `<div class="grid" data-testid="shelf-loading" aria-busy="true">${'<div class="skel"></div>'.repeat(SKELETON_CARDS)}</div>`;
 	}
 	if (ctx.load === 'error') return errorState(ctx.error);
-	if (!ctx.games.length) return emptyState();
+	if (!ctx.games.length) return emptyState(ctx);
 	return ctx.ui.mode === 'expansions' ? expansionsHtml(ctx) : gamesHtml(ctx);
 }

@@ -65,11 +65,19 @@ export const errorState = (message) =>
 		`<h2>The shelf did not load</h2><p>${esc(message)}</p><button type="button" class="pill primary" data-act="retry" data-testid="retry-load">Try again</button>`
 	);
 
-export const emptyState = () =>
-	stateBox(
+export function emptyState({ syncEnabled, syncRunning, syncNotice }) {
+	const orImport = syncEnabled ? ' Or import your BGG collection.' : '';
+	const importButton = syncEnabled
+		? ` <button type="button" class="pill" data-act="import" data-testid="empty-sync"${syncRunning ? ' disabled' : ''}>${syncRunning ? 'Syncing…' : 'Import from BGG'}</button>`
+		: '';
+	const notice = syncNotice
+		? `<p class="callout fail" role="alert" data-testid="sync-error">${esc(syncNotice)}</p>`
+		: '';
+	return stateBox(
 		'state-empty',
-		'<h2>Your shelf is empty</h2><p>Find a game on BGG or add one by hand.</p><a class="pill primary" href="#/find" data-testid="empty-find">Find a game</a>'
+		`<h2>Your shelf is empty</h2><p>Find a game on BGG or add one by hand.${orImport}</p><a class="pill primary" href="#/find" data-testid="empty-find">Find a game</a>${importButton}${notice}`
 	);
+}
 
 export const noMatchState = (heading) =>
 	stateBox(

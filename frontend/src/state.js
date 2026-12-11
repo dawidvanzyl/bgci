@@ -3,6 +3,7 @@ export let allGames = [];
 export let bggReachable = false; // reflects latest /api/config; false until first probe completes
 export let bggConfigured = false; // reflects latest /api/config; false until first config load
 export let bggSearchEnabled = false; // BGG search is configured and reachable
+export let bggSyncEnabled = false; // BGG is configured with a username to sync
 export let bggPollInterval = null; // polling handle while BGG is unavailable
 export let shelfUi = {
 	q: '',
@@ -19,6 +20,8 @@ export let shelfUi = {
 export let jobsStatus = null; // latest /api/sync/status; null when it could not be read
 export let shelfLoad = 'loading'; // loading, ready or error
 export let shelfLoadError = '';
+export let syncRunning = false; // a manual or scheduled collection sync runs
+export let syncNotice = null; // failure sentence of the last sync request
 
 // ── State setters ──────────────────────────────────────────
 // ES module exports are live bindings but cannot be reassigned from outside.
@@ -35,6 +38,9 @@ export function setBggConfigured(val) {
 export function setBggSearchEnabled(val) {
 	bggSearchEnabled = val;
 }
+export function setBggSyncEnabled(val) {
+	bggSyncEnabled = val;
+}
 export function setBggPollInterval(val) {
 	bggPollInterval = val;
 }
@@ -49,4 +55,10 @@ export function setShelfLoad(val) {
 }
 export function setShelfLoadError(val) {
 	shelfLoadError = val;
+}
+export function setSyncRunning(val) {
+	syncRunning = val;
+}
+export function setSyncNotice(val) {
+	syncNotice = val;
 }

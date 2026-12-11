@@ -54,7 +54,13 @@ frontend/
     ├── findPhone.js    # Phone Find markup and the Add by hand sheet
     ├── findMarkup.js   # Markup that both Find layouts share
     ├── findModel.js    # Result rows, the add-by-hand request and the Find texts
-    ├── bgg.js          # BGG availability and the sync button state
+    ├── pulseScreen.js  # Draws Pulse and turns its events into a sync or a reload
+    ├── pulseView.js    # Desktop Pulse markup
+    ├── pulsePhone.js   # Phone Pulse markup
+    ├── pulseModel.js   # Job health, needs attention, the Pulse badge and the job lines
+    ├── runtimeConfig.js # Values that more than one module reads from the window config
+    ├── syncStatus.js   # Waits for a running sync to end
+    ├── bgg.js          # BGG availability
     └── helpers.js      # Small pure utilities and button-loading helpers
 ```
 

@@ -4,6 +4,7 @@ import {
 	setBggReachable,
 	setBggConfigured,
 	setBggSearchEnabled,
+	setBggSyncEnabled,
 	setBggPollInterval,
 } from './state.js';
 import { loadConfig } from './api.js';
@@ -18,10 +19,7 @@ export function applyBggAvailability(config, { onRenderGames } = {}) {
 	setBggReachable(config.bggReachable ?? false);
 	setBggConfigured(config.bggConfigured ?? false);
 	setBggSearchEnabled(config.bggSearchEnabled ?? false);
-
-	// Enable/disable the sync button based on current reachability
-	const syncBtn = document.getElementById('btn-sync-bgg');
-	if (syncBtn) syncBtn.disabled = !bggReachable;
+	setBggSyncEnabled(config.bggSyncEnabled ?? false);
 
 	// Re-render so the banner reflects current reachability
 	if (wasReachable !== bggReachable && onRenderGames) {

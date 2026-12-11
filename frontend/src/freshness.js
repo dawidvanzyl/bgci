@@ -2,7 +2,7 @@ import { relativeTime, timeToNextRun } from './relativeTime.js';
 
 const MS_PER_DAY = 86_400_000;
 
-const JOB_LABELS = [
+export const JOB_LABELS = [
 	['membershipSync', 'Collection sync'],
 	['refresh', 'Game refresh'],
 ];
@@ -16,7 +16,11 @@ export function jobMissed(job, now) {
 
 export const refreshMissed = (refresh, now) => jobMissed(refresh, now);
 
-function staleReader(refresh, now) {
+/** Whether a missed job has missed more than its last run. */
+export const severalRunsMissed = (job, now) => now - new Date(job.nextRunAt) >= MS_PER_DAY;
+
+/** Reads once why the BGG values of a game are old, for many games. */
+export function staleReasonReader(refresh, now) {
 	const unread = new Set((refresh?.lastRun?.failedGames ?? []).map((game) => game.bggId));
 	const missed = refreshMissed(refresh, now);
 	return (game) => {
@@ -26,10 +30,10 @@ function staleReader(refresh, now) {
 }
 
 /** Why the BGG values of a game are old: `unread`, `missed`, or null. A game added by hand has none. */
-export const staleReason = (game, refresh, now) => (game.bggId ? staleReader(refresh, now)(game) : null);
+export const staleReason = (game, refresh, now) => (game.bggId ? staleReasonReader(refresh, now)(game) : null);
 
 export function freshnessReader(refresh, now) {
-	const reasonOf = staleReader(refresh, now);
+	const reasonOf = staleReasonReader(refresh, now);
 	return (game) => {
 		if (!game.bggId) return 'hand';
 		return reasonOf(game) ? 'stale' : 'fresh';
@@ -55,6 +59,6 @@ export function shelfBanner(config, status, now) {
 	const missed = JOB_LABELS.find(([key]) => jobMissed(status?.[key], now));
 	if (!missed) return null;
 	const [key, job] = missed;
-	const severalRuns = now - new Date(status[key].nextRunAt) >= MS_PER_DAY;
-	return { kind: 'stale', job, message: `${job} missed ${severalRuns ? 'runs' : 'run'}. Values may be old.` };
+	const runs = severalRunsMissed(status[key], now) ? 'runs' : 'run';
+	return { kind: 'stale', job, message: `${job} missed ${runs}. Values may be old.` };
 }

@@ -27,8 +27,7 @@ test.describe('Sync BGG — sync removes games that BGG no longer lists', { tag:
 		await collection.goto();
 		await collection.clickSyncBgg();
 		await expect(collection.card('Azul')).toBeVisible();
-		await expect(collection.syncButton).toBeEnabled();
-		await expect(collection.syncButton).toHaveText('↻ Sync BGG');
+		await collection.expectSyncIdle();
 		await mockBgg.setCollection([]);
 
 		await collection.clickSyncBgg();

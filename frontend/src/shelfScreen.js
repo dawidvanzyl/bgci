@@ -4,7 +4,18 @@ import { clearAll, clearFilters, removeFilter, toggleLevel } from './shelfFilter
 import * as phone from './shelfPhone.js';
 import * as desktop from './shelfView.js';
 import { isPhone } from './shell.js';
-import { allGames, bggConfigured, bggReachable, jobsStatus, shelfLoad, shelfLoadError, shelfUi } from './state.js';
+import {
+	allGames,
+	bggConfigured,
+	bggReachable,
+	bggSyncEnabled,
+	jobsStatus,
+	shelfLoad,
+	shelfLoadError,
+	shelfUi,
+	syncNotice,
+	syncRunning,
+} from './state.js';
 
 const page = document.getElementById('page-shelf');
 const head = document.getElementById('shelf-head');
@@ -24,6 +35,9 @@ function context() {
 		ui: shelfUi,
 		load: shelfLoad,
 		error: shelfLoadError,
+		syncEnabled: bggSyncEnabled,
+		syncRunning,
+		syncNotice,
 		now,
 		flagOf: (game) => coverFlag(game, freshnessOf(game)),
 		freshness: shelfLoad === 'ready' ? freshnessLine(config, jobsStatus?.refresh, now) : '',
@@ -121,6 +135,7 @@ function onClick(event) {
 	if (!control || control.matches('select, input')) return;
 	const { act, value } = control.dataset;
 	if (act === 'retry') handlers.onRetry();
+	else if (act === 'import') handlers.onImport();
 	else if (act === 'open-filters') openSheet({ kind: 'filters' }, control);
 	else if (act === 'family-sheet') openSheet({ kind: 'family', id: value }, control);
 	else if (act === 'close-sheet') closeSheet();

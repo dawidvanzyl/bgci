@@ -15,13 +15,13 @@ import { actionsSheetHtml, editSheetHtml, removeSheetHtml } from './gameSheets.j
 import * as desktop from './gameView.js';
 import { clearButtonLoading, setButtonLoading } from './helpers.js';
 import { renderHistory } from './historyView.js';
+import { DASHBOARD_URL } from './runtimeConfig.js';
 import { currentRoute, isPhone } from './shell.js';
 import { allGames, bggReachable, bggSearchEnabled, jobsStatus, shelfLoad, shelfLoadError } from './state.js';
 import { createSheetSlot, createUnseenMessages } from './writeReports.js';
 
 const page = document.getElementById('page-game');
 const sheetRoot = document.getElementById('game-sheet-root');
-const DASHBOARD_URL = window.JOBS_DASHBOARD_URL ?? 'http://localhost:15003';
 const FIRST_CONTROL = { edit: 'field-name', remove: 'cancel-remove', actions: 'sheet-close' };
 
 let handlers;
