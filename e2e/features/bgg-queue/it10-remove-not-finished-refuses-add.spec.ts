@@ -18,26 +18,23 @@ test.describe('Remove not finished — user adds a game whose BGG remove is not 
 		const collection = new CollectionPage(page);
 		const collId = await seedHeldRemove(collection, request, mockBgg);
 
-		await collection.importFromBgg('catan', 'Catan');
-		const warning = collection.modalWarning;
-		await expect(warning).toBeVisible();
+		await collection.tryImportFromBgg('catan', 'Catan');
+		const callout = collection.refusal;
+		const row = collection.resultRow('Catan');
+		await expect(callout).toBeVisible();
 
-		await expect(warning).toHaveText(catanRefusal);
-		await expect(collection.modalTitle).toHaveText('Add from BGG');
-		await expect(collection.modalTitle).toBeVisible();
-		const warningBox = await collection.box(warning);
-		const cancelBox = await collection.box(collection.cancelButton);
-		const saveBox = await collection.box(collection.saveButton);
-		expect(warningBox.bottom).toBeLessThanOrEqual(cancelBox.top);
-		expect(warningBox.bottom).toBeLessThanOrEqual(saveBox.top);
-		expect(await warning.evaluate((element) => getComputedStyle(element).marginTop)).toBe('16px');
-		await expect(warning.getByRole('button')).toHaveCount(0);
-		await expect(collection.saveButton).toHaveText('Save');
-		await expect(collection.saveButton).toBeEnabled();
-		await expect(collection.formField('name')).toHaveValue('Catan');
+		await expect(callout).toHaveText(catanRefusal);
+		await expect(row).toBeVisible();
+		const calloutBox = await collection.box(callout);
+		const rowBox = await collection.box(row);
+		expect(calloutBox.bottom).toBeLessThanOrEqual(rowBox.top);
+		await expect(callout.getByRole('button')).toHaveCount(0);
+		await expect(collection.addResultButton('Catan')).toHaveText('Add');
+		await expect(collection.addResultButton('Catan')).toBeEnabled();
+		await expect(page).toHaveURL(/#\/find$/);
 
-		await collection.cancelButton.click();
 		await collection.reload();
+		await collection.openShelf();
 		await expect(collection.card('Catan')).toHaveCount(0);
 
 		await releaseAndWaitForRemove(mockBgg, collId);
@@ -48,20 +45,21 @@ test.describe('Remove not finished — user adds a game whose BGG remove is not 
 		expect(adds[0].startedAt).toBeLessThan(removes[0].startedAt);
 	});
 
-	test('S2 — the warning leaves on its own after 5 seconds', async ({ page, request, mockBgg }) => {
+	test('S2 — the refusal stays until the owner searches again', async ({ page, request, mockBgg }) => {
 		const collection = new CollectionPage(page);
 		await seedHeldRemove(collection, request, mockBgg);
 
-		await collection.importFromBgg('catan', 'Catan');
-		await expect(collection.modalWarning).toBeVisible();
+		await collection.tryImportFromBgg('catan', 'Catan');
+		await expect(collection.refusal).toBeVisible();
 		const shownAt = Date.now();
 
-		await expect.poll(() => Date.now() - shownAt, { intervals: [250], timeout: 4000 }).toBeGreaterThanOrEqual(3000);
-		await expect(collection.modalWarning).toBeVisible();
-		await expect(collection.modalWarning).toBeHidden({ timeout: 7000 - (Date.now() - shownAt) });
-		expect(Date.now() - shownAt).toBeLessThanOrEqual(7000);
-		await expect(collection.modalTitle).toHaveText('Add from BGG');
-		await expect(collection.formField('name')).toBeVisible();
+		await expect.poll(() => Date.now() - shownAt, { intervals: [250], timeout: 8000 }).toBeGreaterThanOrEqual(6000);
+		await expect(collection.refusal).toBeVisible();
+
+		await collection.searchBgg('catan');
+
+		await expect(collection.refusal).toBeHidden();
+		await expect(collection.addResultButton('Catan')).toBeVisible();
 	});
 
 	test('S3 — control: once the remove is finished, the same add is accepted', async ({ page, request, mockBgg }) => {
@@ -71,8 +69,8 @@ test.describe('Remove not finished — user adds a game whose BGG remove is not 
 
 		await collection.importFromBgg('catan', 'Catan');
 
-		await expect(page.locator('#modal-overlay')).toHaveClass(/hidden/);
-		await expect(collection.modalWarning).toBeHidden();
+		await expect(collection.gamePage.heading).toHaveText('Catan');
+		await collection.backToShelf();
 		await expect(collection.card('Catan')).toBeVisible();
 		await expect(collection.coverFlag('Catan')).toBeVisible();
 	});

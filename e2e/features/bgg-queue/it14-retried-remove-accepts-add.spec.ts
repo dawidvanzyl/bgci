@@ -30,8 +30,8 @@ test.describe(
 			await mockBgg.holdWrites('next');
 			await collection.importFromBgg('catan', 'Catan');
 
-			await expect(page.locator('#modal-overlay')).toHaveClass(/hidden/);
-			await expect(collection.modalWarning).toBeHidden();
+			await expect(collection.gamePage.heading).toHaveText('Catan');
+			await collection.backToShelf();
 			await expect(collection.card('Catan')).toBeVisible();
 			await expect(collection.coverFlag('Catan')).toHaveAttribute('data-status', 'pending');
 
