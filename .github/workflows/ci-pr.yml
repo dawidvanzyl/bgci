@@ -10,6 +10,11 @@ on:
       - master
       - milestone/**
   workflow_call:
+    inputs:
+      skip-e2e:
+        description: Skip the E2E job.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -77,6 +82,7 @@ jobs:
 
   e2e:
     name: E2E
+    if: ${{ !inputs.skip-e2e }}
     runs-on: ubuntu-latest
 
     steps:

@@ -11,6 +11,8 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/ci-pr.yml
+    with:
+      skip-e2e: true
 
   publish:
     needs: ci
