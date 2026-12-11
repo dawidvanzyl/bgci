@@ -42,7 +42,7 @@ describe('row scale', () => {
 		}
 	);
 
-	it('keeps the values of a row that spans at least the smallest span', () => {
+	it('keeps the values of a row that spans at least the smallest span', { tags: ['166UC3'] }, () => {
 		expect(rowScale([6, 7], 0.5)).toEqual({ low: 6, high: 7 });
 	});
 });
@@ -65,7 +65,7 @@ describe('nearest snapshot', () => {
 });
 
 describe('stacked chart', () => {
-	it('stacks rating, ratings, rank and weight, and leaves rank out for an expansion', () => {
+	it('stacks rating, ratings, rank and weight, and leaves rank out for an expansion', { tags: ['166UC4'] }, () => {
 		const snapshots = [createSnapshot({ takenAt: at(2) }), createSnapshot({ takenAt: at(1) })];
 
 		const keys = (chart) => chart.rows.map((row) => row.metric);
@@ -74,31 +74,31 @@ describe('stacked chart', () => {
 		expect(keys(stackedChart(snapshots, { ...wide, isExpansion: true }))).toEqual(['rating', 'ratingCount', 'weight']);
 	});
 
-	it('puts every snapshot at the left edge when their times are equal', () => {
+	it('puts every snapshot at the left edge when their times are equal', { tags: ['166UC5'] }, () => {
 		const chart = stackedChart([createSnapshot(), createSnapshot()], wide);
 
 		expect(chart.snapshotXs).toEqual([chart.left, chart.left]);
 	});
 
-	it('puts the labels beside the rows from 560px and above them below it', () => {
+	it('puts the labels beside the rows from 560px and above them below it', { tags: ['166UC6'] }, () => {
 		expect(stackGeometry(560, false)).toMatchObject({ narrow: false, left: 190, right: 536 });
 		expect(stackGeometry(559, false)).toMatchObject({ narrow: true, left: 16, rowHeight: 78 });
 		expect(stackGeometry(347, true)).toMatchObject({ narrow: true, right: 331, rowHeight: 62 });
 	});
 
-	it('marks a row whose value never changes', () => {
+	it('marks a row whose value never changes', { tags: ['166UC7'] }, () => {
 		const chart = stackedChart([createSnapshot({ takenAt: at(2) }), createSnapshot({ takenAt: at(1) })], wide);
 
 		expect(rowOf(chart, 'rating')).toMatchObject({ flat: true, suffixText: ' · no change' });
 	});
 
-	it('says so for a row with no value to draw', () => {
+	it('says so for a row with no value to draw', { tags: ['166UC8'] }, () => {
 		const row = stackRow('rank', [createSnapshot({ bggRank: null })], [16], { plotTop: 12, plotHeight: 36 });
 
 		expect(row).toMatchObject({ noValue: true, rangeText: '', suffixText: ' · no value from BGG', points: [] });
 	});
 
-	it('draws a better rank higher', () => {
+	it('draws a better rank higher', { tags: ['166UC9'] }, () => {
 		const chart = stackedChart(
 			[createSnapshot({ takenAt: at(2), bggRank: 100 }), createSnapshot({ takenAt: at(1), bggRank: 400 })],
 			wide
@@ -115,7 +115,7 @@ describe('readout', () => {
 		createSnapshot({ takenAt: at(1), bggRating: 7, bggWeight: 2, bggRank: null }),
 	];
 
-	it('marks only the first snapshot as added and skips a metric with no value', () => {
+	it('marks only the first snapshot as added and skips a metric with no value', { tags: ['166UC10'] }, () => {
 		const first = readoutValues(snapshots, 0);
 
 		expect(first.added).toBe(true);
@@ -124,7 +124,7 @@ describe('readout', () => {
 		expect(readoutValues(snapshots, 1).added).toBe(false);
 	});
 
-	it('writes the values in the formats of the History section', () => {
+	it('writes the values in the formats of the History section', { tags: ['166UC11'] }, () => {
 		expect(readoutValues(snapshots, 1).values.map((value) => `${value.name} ${value.text}`)).toEqual([
 			'Rating 7.4',
 			'Ratings 52.9k',
@@ -133,7 +133,7 @@ describe('readout', () => {
 		]);
 	});
 
-	it('selects the snapshot of the stored time, else the latest', () => {
+	it('selects the snapshot of the stored time, else the latest', { tags: ['166UC12'] }, () => {
 		expect(selectedIndex(snapshots, at(1))).toBe(0);
 		expect(selectedIndex(snapshots, null)).toBe(1);
 		expect(selectedIndex(snapshots, at(9))).toBe(1);

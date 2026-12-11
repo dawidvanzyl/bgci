@@ -108,6 +108,25 @@ export default defineConfig({
 				description: 'A row whose values span less than its smallest span uses the smallest span centred on the values',
 			},
 			{ name: '166UC2', description: 'The nearest snapshot is the one whose time is closest to the pointer' },
+			{ name: '166UC3', description: 'A row whose values span at least the smallest span keeps its values' },
+			{
+				name: '166UC4',
+				description: 'The rows are rating, ratings, rank and weight, with no rank for an expansion',
+			},
+			{ name: '166UC5', description: 'Snapshots with equal times sit at the left edge' },
+			{
+				name: '166UC6',
+				description: 'Row labels sit beside the rows on a wide chart and above them on a narrow one',
+			},
+			{ name: '166UC7', description: 'A row whose value never changes says no change' },
+			{ name: '166UC8', description: 'A row with no value says no value from BGG' },
+			{ name: '166UC9', description: 'A better rank draws higher' },
+			{
+				name: '166UC10',
+				description: 'The readout marks the first snapshot as added and skips a metric with no value',
+			},
+			{ name: '166UC11', description: 'The readout writes each value in the format of the History section' },
+			{ name: '166UC12', description: 'The selected snapshot is the stored one, else the latest' },
 		],
 	},
 });
