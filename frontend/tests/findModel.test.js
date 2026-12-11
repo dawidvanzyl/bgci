@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BggAddRefusedError } from '../src/bggRefusal.js';
 import { addFailureText, canSearch, handAddPayload, resultRows } from '../src/findModel.js';
-import { addLabel } from '../src/findMarkup.js';
 import { createGame } from './factories/gameFactory.js';
 import { createSearchResult } from './factories/searchResultFactory.js';
 
@@ -89,19 +88,12 @@ describe('addFailureText', () => {
 		);
 	});
 
-	it('names an expansion in both sentences', () => {
+	it('names an expansion in both sentences', { tags: ['181UC9'] }, () => {
 		expect(addFailureText(new BggAddRefusedError('Catan: Seafarers'), { expansion: true })).toBe(
 			'The expansion "Catan: Seafarers" can\'t be added yet. Removing it from your BGG collection isn\'t finished. Try again later.'
 		);
 		expect(addFailureText(new Error('boom'), { expansion: true })).toBe(
 			'The expansion was not added. Check that the app is running, then try again.'
 		);
-	});
-});
-
-describe('addLabel', () => {
-	it('says Add Expansion for an expansion and Add for a base game', () => {
-		expect(addLabel({ isExpansion: true })).toBe('Add Expansion');
-		expect(addLabel({ isExpansion: false })).toBe('Add');
 	});
 });

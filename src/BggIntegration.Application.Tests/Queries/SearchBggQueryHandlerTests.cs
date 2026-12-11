@@ -50,6 +50,7 @@ public sealed class SearchBggQueryHandlerTests : IClassFixture<BggIntegrationTes
 	}
 
 	[Fact]
+	[Trait("AC", "181UC1")]
 	public async Task Handle_DetailsHoldImages_AddsThumbnailOrElseImage()
 	{
 		SetUpSearch(BggSearchResultFactory.Create(bggId: 13), BggSearchResultFactory.Create(bggId: 14, name: "Azul"));
@@ -63,6 +64,7 @@ public sealed class SearchBggQueryHandlerTests : IClassFixture<BggIntegrationTes
 	}
 
 	[Fact]
+	[Trait("AC", "181UC2")]
 	public async Task Handle_ExpansionWithBaseGameOnShelf_ReturnsItMarkedAsExpansion()
 	{
 		_context.Services.HasLocalGames(CollectedGameDtoFactory.Create(bggId: 13));
@@ -75,6 +77,7 @@ public sealed class SearchBggQueryHandlerTests : IClassFixture<BggIntegrationTes
 	}
 
 	[Fact]
+	[Trait("AC", "181UC2")]
 	public async Task Handle_ExpansionWithoutBaseGameOnShelf_LeavesItOut()
 	{
 		SetUpSearch(BggSearchResultFactory.Create(bggId: 13), BggSearchResultFactory.Create(bggId: 325, name: "Catan: Seafarers"));
@@ -86,6 +89,7 @@ public sealed class SearchBggQueryHandlerTests : IClassFixture<BggIntegrationTes
 	}
 
 	[Fact]
+	[Trait("AC", "181UC2")]
 	public async Task Handle_BaseGameOnShelfOnlyAsAnExpansion_LeavesTheExpansionOut()
 	{
 		_context.Services.HasLocalGames(CollectedGameDtoFactory.Create(bggId: 13, parentGameId: Guid.NewGuid()));
@@ -98,6 +102,7 @@ public sealed class SearchBggQueryHandlerTests : IClassFixture<BggIntegrationTes
 	}
 
 	[Fact]
+	[Trait("AC", "181UC3")]
 	public async Task Handle_ResultLeftOutOfTheDetails_LeavesItOut()
 	{
 		SetUpSearch(BggSearchResultFactory.Create(bggId: 13), BggSearchResultFactory.Create(bggId: 14, name: "Azul"));
@@ -109,6 +114,7 @@ public sealed class SearchBggQueryHandlerTests : IClassFixture<BggIntegrationTes
 	}
 
 	[Fact]
+	[Trait("AC", "181UC5")]
 	public async Task Handle_ManyResults_ReadsTheFirstHundredInCallsOfTwenty()
 	{
 		SetUpSearch(Enumerable.Range(1, 130).Select(id => BggSearchResultFactory.Create(bggId: id)).ToArray());
@@ -127,6 +133,7 @@ public sealed class SearchBggQueryHandlerTests : IClassFixture<BggIntegrationTes
 	}
 
 	[Fact]
+	[Trait("AC", "181UC4")]
 	public async Task Handle_DetailsCallFails_FailsTheSearch()
 	{
 		SetUpSearch(BggSearchResultFactory.Create());
@@ -138,6 +145,7 @@ public sealed class SearchBggQueryHandlerTests : IClassFixture<BggIntegrationTes
 	}
 
 	[Fact]
+	[Trait("AC", "181UC5")]
 	public async Task Handle_NoResults_ReadsNoDetailsAndNoShelf()
 	{
 		SetUpSearch();
@@ -152,6 +160,7 @@ public sealed class SearchBggQueryHandlerTests : IClassFixture<BggIntegrationTes
 	}
 
 	[Fact]
+	[Trait("AC", "181UC6")]
 	public async Task Handle_SecondSearch_ReadsOnlyTheResultsNotReadBefore()
 	{
 		_context.Services.HasLocalGames(CollectedGameDtoFactory.Create(bggId: 13));
@@ -171,6 +180,7 @@ public sealed class SearchBggQueryHandlerTests : IClassFixture<BggIntegrationTes
 	}
 
 	[Fact]
+	[Trait("AC", "181UC6")]
 	public async Task Handle_CachedDetailsOlderThanADay_ReadsThemAgain()
 	{
 		SetUpSearch(BggSearchResultFactory.Create(bggId: 13));
