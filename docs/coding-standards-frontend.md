@@ -14,7 +14,7 @@ Vite.
 
 ```text
 frontend/
-├── index.html          # Static page shell: tab bars, tab pages, game page, dialogs
+├── index.html          # Static page shell: tab bars, tab pages, game page, sheet roots
 ├── public/
 │   ├── style.css       # All styles (design tokens as CSS variables)
 │   ├── config.js       # Runtime config (untracked); config.js.example is the template
@@ -49,8 +49,12 @@ frontend/
     ├── metricHistory.js # Snapshot rows, change marks and chart points
     ├── stackedHistory.js # Rows, scales, time axis and readout of the stacked chart
     ├── stackedChartView.js # The stacked chart of All: svg, readout and selection
-    ├── modal.js        # Add dialog
-    ├── bgg.js          # BGG search and availability UI
+    ├── findScreen.js   # Draws Find and turns its events into searches and adds
+    ├── findView.js     # Desktop Find markup
+    ├── findPhone.js    # Phone Find markup and the Add by hand sheet
+    ├── findMarkup.js   # Markup that both Find layouts share
+    ├── findModel.js    # Result rows, the add-by-hand request and the Find texts
+    ├── bgg.js          # BGG availability and the sync button state
     └── helpers.js      # Small pure utilities and button-loading helpers
 ```
 

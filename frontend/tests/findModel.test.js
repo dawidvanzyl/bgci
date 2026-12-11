@@ -36,14 +36,7 @@ describe('resultRows', () => {
 
 describe('canSearch', () => {
 	it('searches only from two characters, not counting the spaces around them', { tags: ['167UC4'] }, () => {
-		expect(['', '   ', 'c', ' c ', 'ca', ' catan '].map(canSearch)).toEqual([
-			false,
-			false,
-			false,
-			false,
-			true,
-			true,
-		]);
+		expect(['', '   ', 'c', ' c ', 'ca', ' catan '].map(canSearch)).toEqual([false, false, false, false, true, true]);
 	});
 });
 

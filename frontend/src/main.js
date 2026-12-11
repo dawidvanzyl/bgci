@@ -1,18 +1,5 @@
-import {
-	allGames,
-	bggReachable,
-	bggConfigured,
-	setBggSearchTimer,
-	bggSearchTimer,
-	coverPreviewTimer,
-	setCoverPreviewTimer,
-	shelfUi,
-	setShelfUi,
-	setShelfLoad,
-	setShelfLoadError,
-	setJobsStatus,
-} from './state.js';
-import { loadConfig, loadGames, syncBgg, fetchSyncStatus, fetchJobsStatus, searchBgg } from './api.js';
+import { shelfUi, setShelfUi, setShelfLoad, setShelfLoadError, setJobsStatus } from './state.js';
+import { loadConfig, loadGames, syncBgg, fetchSyncStatus, fetchJobsStatus } from './api.js';
 import { waitForSyncEnd } from './syncStatus.js';
 import {
 	initSyncStatus,
@@ -22,18 +9,16 @@ import {
 	refreshSyncTimes,
 } from './syncStatusPanel.js';
 import { setButtonLoading, clearButtonLoading } from './helpers.js';
-import { applyBggAvailability, hideBggResults, showBggLoading, renderBggResults, selectBggGame } from './bgg.js';
-import { openModal, closeModal, handleFormSubmit, updateCoverPreview } from './modal.js';
+import { applyBggAvailability } from './bgg.js';
 import { fromSaved, toSaved } from './shelfSelections.js';
 import { initShelfScreen, renderShelf, closeSheet } from './shelfScreen.js';
 import { initGameScreen, renderGame, closeGameSheet } from './gameScreen.js';
+import { initFindScreen, renderFind, closeFindSheet } from './findScreen.js';
 import { initShell } from './shell.js';
 
 // ── DOM refs ───────────────────────────────────────────────
 const SYNC_TIMES_INTERVAL_MS = 60_000;
 const SELECTIONS_KEY = 'bgci-shelf';
-const bggSearchInput = document.getElementById('bgg-search-input');
-const bggResults = document.getElementById('bgg-search-results');
 const syncBtn = document.getElementById('btn-sync-bgg');
 const versionBadge = document.getElementById('app-version');
 
@@ -60,10 +45,11 @@ function saveSelections() {
 }
 
 // ── Loading ────────────────────────────────────────────────
-// The Shelf and the game page draw the same loaded collection
+// The Shelf, the game page and Find draw the same loaded collection
 function renderPages() {
 	renderShelf();
 	renderGame();
+	renderFind();
 }
 
 async function reloadGames() {
@@ -125,48 +111,6 @@ function bindShelfEvents() {
 }
 
 function bindEvents() {
-	document.getElementById('btn-add-manual').addEventListener('click', () => openModal());
-	document.getElementById('modal-close').addEventListener('click', closeModal);
-	document.getElementById('btn-cancel').addEventListener('click', closeModal);
-
-	document.getElementById('game-form').addEventListener('submit', (e) => handleFormSubmit(e, { onSaved: reloadGames }));
-
-	// BGG search input — always bound; the input itself is disabled when unavailable/unconfigured
-	bggSearchInput.addEventListener('input', () => {
-		if (!bggReachable || !bggConfigured) return;
-		clearTimeout(bggSearchTimer);
-		const q = bggSearchInput.value.trim();
-		if (q.length < 2) {
-			hideBggResults();
-			return;
-		}
-		setBggSearchTimer(
-			setTimeout(async () => {
-				showBggLoading();
-				try {
-					const data = await searchBgg(q);
-					const allGameBggIds = new Set(allGames.filter((g) => g.bggId).map((g) => g.bggId));
-					const filtered = data.filter((r) => !allGameBggIds.has(r.bggId));
-					renderBggResults(filtered, {
-						onSelect: (result) => selectBggGame(result, { onOpenModal: openModal }),
-					});
-				} catch {
-					hideBggResults();
-				}
-			}, 400)
-		);
-	});
-
-	document.addEventListener('click', (e) => {
-		if (!bggResults.contains(e.target) && e.target !== bggSearchInput) hideBggResults();
-	});
-
-	document.getElementById('form-cover').addEventListener('input', (e) => {
-		clearTimeout(coverPreviewTimer);
-		const url = e.target.value.trim();
-		setCoverPreviewTimer(setTimeout(() => updateCoverPreview(url), 400));
-	});
-
 	// Sync BGG button
 	syncBtn.addEventListener('click', async () => {
 		setButtonLoading(syncBtn, 'Syncing…');
@@ -190,9 +134,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 	restoreSelections();
 	bindShelfEvents();
 	initGameScreen({ onRefresh: reloadGames, onRetry: loadShelf });
+	initFindScreen({ onRefresh: reloadGames });
 	initShell(() => {
 		closeSheet();
 		closeGameSheet();
+		closeFindSheet();
 		renderPages();
 	});
 	bindEvents();

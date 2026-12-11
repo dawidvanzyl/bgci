@@ -38,7 +38,7 @@ const BANNERS = {
 	stale: { tone: 'warn', testId: 'banner-stale' },
 };
 
-function bannerHtml(banner) {
+export function bannerHtml(banner) {
 	if (!banner) return '';
 	const { tone, testId, text = banner.message } = BANNERS[banner.kind];
 	return `<a class="mban ${tone}" href="#/pulse" data-testid="${testId}">${icon('warning', 16)}<span>${esc(text)}</span><b>Pulse ›</b></a>`;

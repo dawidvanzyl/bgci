@@ -39,9 +39,10 @@ const BANNERS = {
 		`<div class="banner warn" data-testid="banner-stale">${esc(banner.message)} <a href="#/pulse" data-testid="banner-to-pulse">See Pulse</a></div>`,
 };
 
+export const bannerHtml = (banner) => (banner ? BANNERS[banner.kind](banner) : '');
+
 export function headHtml(ctx) {
-	const banner = ctx.banner ? BANNERS[ctx.banner.kind](ctx.banner) : '';
-	return `<p class="sub top" data-testid="shelf-freshness">${esc(ctx.freshness)}</p>${banner}`;
+	return `<p class="sub top" data-testid="shelf-freshness">${esc(ctx.freshness)}</p>${bannerHtml(ctx.banner)}`;
 }
 
 const option = (value, label, selected) =>
