@@ -14,6 +14,7 @@ public sealed class BggCollectionWriterAdapterTests
 	private readonly FakeTimeProvider _time = new();
 
 	[Fact]
+	[Trait("AC", "183UC21")]
 	public async Task AddAsync_ClientReturnsCollId_ReturnsIt()
 	{
 		_client.Setup(c => c.AddToCollectionAsync(13, "Wingspan", It.IsAny<CancellationToken>())).ReturnsAsync(555);
@@ -24,6 +25,7 @@ public sealed class BggCollectionWriterAdapterTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC21")]
 	public async Task AddAsync_ClientThrows_PropagatesTheException()
 	{
 		_client.Setup(c => c.AddToCollectionAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -35,6 +37,7 @@ public sealed class BggCollectionWriterAdapterTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC21")]
 	public async Task AddAsync_NoCollId_Throws()
 	{
 		_client.Setup(c => c.AddToCollectionAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(0);
@@ -43,6 +46,7 @@ public sealed class BggCollectionWriterAdapterTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC21")]
 	public async Task AddAsync_ExceedsTheTimeLimit_ThrowsAWriteException()
 	{
 		_client.Setup(c => c.AddToCollectionAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -61,6 +65,7 @@ public sealed class BggCollectionWriterAdapterTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC21")]
 	public async Task AddAsync_CallerCancels_ThrowsOperationCanceled()
 	{
 		using var cts = new CancellationTokenSource();
@@ -72,6 +77,7 @@ public sealed class BggCollectionWriterAdapterTests
 	}
 
 	[Theory]
+	[Trait("AC", "183UC21")]
 	[InlineData("", "secret", "token")]
 	[InlineData("user", "", "token")]
 	[InlineData("user", "secret", "")]
@@ -84,6 +90,7 @@ public sealed class BggCollectionWriterAdapterTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC21")]
 	public async Task RemoveAsync_ClientReturns_RemovesTheItem()
 	{
 		await CreateAdapter().RemoveAsync("owner", 99, CancellationToken.None);
@@ -92,6 +99,7 @@ public sealed class BggCollectionWriterAdapterTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC21")]
 	public async Task RemoveAsync_ClientThrows_PropagatesTheException()
 	{
 		_client.Setup(c => c.RemoveFromCollectionAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
@@ -101,6 +109,7 @@ public sealed class BggCollectionWriterAdapterTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC21")]
 	public async Task RemoveAsync_ExceedsTheTimeLimit_ThrowsAWriteException()
 	{
 		_client.Setup(c => c.RemoveFromCollectionAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
@@ -115,6 +124,7 @@ public sealed class BggCollectionWriterAdapterTests
 	}
 
 	[Theory]
+	[Trait("AC", "183UC21")]
 	[InlineData("", "secret")]
 	[InlineData("user", "")]
 	public async Task RemoveAsync_NotConfigured_ThrowsWithoutCallingBgg(string username, string password)
@@ -146,6 +156,7 @@ public sealed class BggCollectionWriterAdapterTests
 	}
 
 	[Theory]
+	[Trait("AC", "183UC21")]
 	[InlineData("", "token")]
 	[InlineData("user", "")]
 	public async Task FindCollectionItemIdAsync_NotConfigured_ThrowsWithoutCallingBgg(string username, string bearerToken)

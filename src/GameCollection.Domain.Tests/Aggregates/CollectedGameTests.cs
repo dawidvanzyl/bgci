@@ -10,6 +10,7 @@ namespace GameCollection.Domain.Tests.Aggregates;
 public sealed class CollectedGameTests
 {
 	[Fact]
+	[Trait("AC", "183UC12")]
 	public void Create_RaisesGameAddedToCollection()
 	{
 		var game = CollectedGame.Create(new GameName("Catan"));
@@ -18,12 +19,14 @@ public sealed class CollectedGameTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC12")]
 	public void Create_WithoutBggId_IsNotBggSourced()
 	{
 		CollectedGame.Create(new GameName("Catan")).IsBggSourced.ShouldBeFalse();
 	}
 
 	[Fact]
+	[Trait("AC", "183UC12")]
 	public void Create_WithBggId_IsBggSourced()
 	{
 		var game = CollectedGame.Create(new GameName("Catan"), bggId: new BggGameId(13), bggStatus: BggStatus.Pending);
@@ -32,6 +35,7 @@ public sealed class CollectedGameTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC12")]
 	public void ClearDomainEvents_RemovesRaisedEvents()
 	{
 		var game = CollectedGame.Create(new GameName("Catan"));
@@ -42,12 +46,14 @@ public sealed class CollectedGameTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC12")]
 	public void Create_BggIdWithoutStatus_Throws()
 	{
 		Should.Throw<ArgumentException>(() => CollectedGame.Create(new GameName("Catan"), bggId: new BggGameId(13)));
 	}
 
 	[Fact]
+	[Trait("AC", "183UC12")]
 	public void Create_StatusWithoutBggId_Throws()
 	{
 		Should.Throw<ArgumentException>(() => CollectedGame.Create(new GameName("Catan"), bggStatus: BggStatus.Pending));

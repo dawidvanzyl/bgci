@@ -64,6 +64,7 @@ public sealed class RunBggSyncCommandHandlerTests : IClassFixture<BggIntegration
 	}
 
 	[Fact]
+	[Trait("AC", "143UC3")]
 	public async Task Handle_GameOnlyOnBgg_AddsItWithItsRatingCountAndRank()
 	{
 		_context.Services.HasLocalGames();

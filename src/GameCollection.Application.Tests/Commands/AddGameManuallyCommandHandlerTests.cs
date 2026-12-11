@@ -21,6 +21,7 @@ public sealed class AddGameManuallyCommandHandlerTests : IClassFixture<GameColle
 	}
 
 	[Fact]
+	[Trait("AC", "183UC9")]
 	public async Task Handle_AddsGameToRepositoryAndReturnsItsId()
 	{
 		CollectedGame? added = null;
@@ -38,6 +39,7 @@ public sealed class AddGameManuallyCommandHandlerTests : IClassFixture<GameColle
 	}
 
 	[Fact]
+	[Trait("AC", "183UC9")]
 	public async Task Handle_EmptyName_ThrowsAndStoresNothing()
 	{
 		await Should.ThrowAsync<ArgumentException>(

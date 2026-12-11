@@ -11,8 +11,7 @@ namespace Jobs.Testing;
 /// Builds <see cref="JobsTestContext"/> instances. Use it as an xUnit class fixture
 /// (<c>IClassFixture&lt;JobsTestFixture&gt;</c>) and call <see cref="CreateContext"/>
 /// in the test constructor, so every test gets fresh mocks.
-/// Register a new handler here when you add one to Jobs.Application. The handler
-/// registration test fails until you do.
+/// Register a new handler here when you add one to Jobs.Application.
 /// </summary>
 public sealed class JobsTestFixture
 {

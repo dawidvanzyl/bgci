@@ -55,6 +55,7 @@ public sealed class PostgresMetricSnapshotRepositoryTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC16")]
 	public async Task AddAsync_OneGameOfTheBatchWasRemoved_StoresTheSnapshotsOfTheOthers()
 	{
 		var (games, snapshots) = await NewRepositoriesAsync();
@@ -70,6 +71,7 @@ public sealed class PostgresMetricSnapshotRepositoryTests
 	}
 
 	[Fact]
+	[Trait("AC", "183UC16")]
 	public async Task AddAsync_NoSnapshots_StoresNothing()
 	{
 		var (games, snapshots) = await NewRepositoriesAsync();

@@ -217,6 +217,7 @@ public sealed class RefreshGamesFromBggCommandHandlerTests : IClassFixture<GameC
 	}
 
 	[Fact]
+	[Trait("AC", "183UC5")]
 	public async Task Handle_GameDeletedSinceItWasSelected_IsNeitherCountedNorFailed()
 	{
 		var deleted = CollectedGameFactory.CreateStoredBgg();

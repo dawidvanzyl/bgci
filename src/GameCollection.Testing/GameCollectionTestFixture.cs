@@ -10,8 +10,7 @@ namespace GameCollection.Testing;
 /// Builds <see cref="GameCollectionTestContext"/> instances. Use it as an xUnit class fixture
 /// (<c>IClassFixture&lt;GameCollectionTestFixture&gt;</c>) and call <see cref="CreateContext"/>
 /// in the test constructor, so every test gets fresh mocks.
-/// Register a new handler here when you add one to GameCollection.Application. The handler
-/// registration test fails until you do.
+/// Register a new handler here when you add one to GameCollection.Application.
 /// </summary>
 public sealed class GameCollectionTestFixture
 {

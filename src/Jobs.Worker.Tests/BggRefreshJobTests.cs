@@ -43,6 +43,7 @@ public sealed class BggRefreshJobTests : IDisposable
 	}
 
 	[Fact]
+	[Trait("AC", "183UC22")]
 	public async Task RunAsync_BggCallLockTaken_WaitsToRunTheRefresh()
 	{
 		var other = await _bggCalls.EnterAsync(TestContext.Current.CancellationToken);
