@@ -4,7 +4,7 @@ const PLOT = { left: 5, right: 255, top: 5, bottom: 59 };
 export const METRIC_PLOT = Object.freeze({ height: 200, left: 40, right: 580, top: 30, bottom: 160 });
 
 const oneDecimal = (value) => (value == null ? null : Number(value.toFixed(1)));
-const inTenths = (value) => Math.round(oneDecimal(value) * 10);
+export const inTenths = (value) => Math.round(oneDecimal(value) * 10);
 const decimalText = (value) => (value == null ? '' : value.toFixed(1));
 const rankText = (rank) => `#${rank}`;
 

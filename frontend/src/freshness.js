@@ -42,15 +42,23 @@ export function freshnessReader(refresh, now) {
 
 export const gameFreshness = (game, refresh, now) => freshnessReader(refresh, now)(game);
 
+function noRunWords(config, nextRunAt) {
+	if (!config.bggConfigured) return 'Not configured';
+	return nextRunAt ? 'No runs yet' : 'Not scheduled';
+}
+
 export function freshnessLine(config, refresh, now) {
 	if (!refresh) return '';
 	const { lastRun, nextRunAt } = refresh;
-	if (!lastRun) {
-		if (!config.bggConfigured) return 'Not configured';
-		return nextRunAt ? 'No runs yet' : 'Not scheduled';
-	}
+	if (!lastRun) return noRunWords(config, nextRunAt);
 	const next = nextRunAt ? timeToNextRun(nextRunAt, now) : 'not scheduled';
 	return `BGG values from ${relativeTime(lastRun.endedAt, now)} · next refresh ${next}`;
+}
+
+export function updatedLine(config, refresh, now) {
+	if (!refresh) return '';
+	const { lastRun, nextRunAt } = refresh;
+	return lastRun ? `Updated ${relativeTime(lastRun.endedAt, now)}` : noRunWords(config, nextRunAt);
 }
 
 export function shelfBanner(config, status, now) {

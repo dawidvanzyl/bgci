@@ -58,6 +58,10 @@ frontend/
     ├── pulseView.js    # Desktop Pulse markup
     ├── pulsePhone.js   # Phone Pulse markup
     ├── pulseModel.js   # Job health, needs attention, the Pulse badge and the job lines
+    ├── chartsScreen.js # Draws Charts and reads the history of the latest changes
+    ├── chartsView.js   # Desktop Charts markup, and the panels of both layouts
+    ├── chartsPhone.js  # Phone Charts markup
+    ├── chartsModel.js  # Latest changes and the weight spread
     ├── runtimeConfig.js # Values that more than one module reads from the window config
     ├── syncStatus.js   # Waits for a running sync to end
     ├── bgg.js          # BGG availability

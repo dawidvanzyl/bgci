@@ -17,6 +17,7 @@ import { initShelfScreen, renderShelf, closeSheet } from './shelfScreen.js';
 import { initGameScreen, renderGame, closeGameSheet } from './gameScreen.js';
 import { initFindScreen, renderFind, closeFindSheet } from './findScreen.js';
 import { initPulseScreen, renderPulse, pulseBadge } from './pulseScreen.js';
+import { renderCharts } from './chartsScreen.js';
 import { STATUS_UNREADABLE, SYNC_REQUEST_FAILED } from './pulseModel.js';
 import { initShell, renderTabs } from './shell.js';
 
@@ -52,6 +53,7 @@ function renderPages() {
 	renderGame();
 	renderFind();
 	renderPulse();
+	renderCharts();
 	renderTabs();
 }
 

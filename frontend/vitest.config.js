@@ -146,6 +146,16 @@ export default defineConfig({
 				description: 'Needs attention lists problem games and then problem jobs, with the count and tone of the badge',
 			},
 			{ name: '168UC3', description: 'A job panel gives its last run, next run, schedule and result as sentences' },
+			{
+				name: '169UC1',
+				description: 'A game with two snapshots gives its rating and rank changes, newest change first',
+			},
+			{ name: '169UC2', description: 'The weight spread counts the games of each level and no game without weight' },
+			{
+				name: '169UC3',
+				description: 'The latest changes are read for at most 10 BGG games, newest last change first',
+			},
+			{ name: '169UC4', description: 'The phone Charts title line says when the values were updated' },
 		],
 	},
 });

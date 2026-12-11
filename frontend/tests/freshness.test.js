@@ -6,6 +6,7 @@ import {
 	severalRunsMissed,
 	shelfBanner,
 	staleReason,
+	updatedLine,
 } from '../src/freshness.js';
 import { createGame } from './factories/gameFactory.js';
 import { createJobsStatus, createRefreshRun, createSyncRun } from './factories/syncStatus.js';
@@ -128,5 +129,25 @@ describe('shelfBanner', () => {
 	it('shows nothing when every job is on time or unknown', { tags: ['164UC13'] }, () => {
 		expect(shelfBanner(config, createJobsStatus(), now)).toBeNull();
 		expect(shelfBanner(config, null, now)).toBeNull();
+	});
+});
+
+describe('phone Charts title line', () => {
+	it('says when the last run ended', { tags: ['169UC4'] }, () => {
+		const refresh = { ...onTime, lastRun: createRefreshRun({ endedAt: '2026-12-04T09:00:00+00:00' }) };
+
+		expect(updatedLine(config, refresh, now)).toBe('Updated 3 hours ago');
+	});
+
+	it.each([
+		['Not configured', { bggConfigured: false }, onTime.nextRunAt],
+		['No runs yet', config, onTime.nextRunAt],
+		['Not scheduled', config, null],
+	])('says "%s" before the first run', { tags: ['169UC4'] }, (words, appConfig, nextRunAt) => {
+		expect(updatedLine(appConfig, { lastRun: null, nextRunAt }, now)).toBe(words);
+	});
+
+	it('says nothing when the job status is unknown', { tags: ['169UC4'] }, () => {
+		expect(updatedLine(config, undefined, now)).toBe('');
 	});
 });

@@ -6,7 +6,7 @@ const bottomBar = document.getElementById('mbar');
 const shelfPage = document.getElementById('page-shelf');
 const findPage = document.getElementById('page-find');
 const pulsePage = document.getElementById('page-pulse');
-const otherPage = document.getElementById('page-other');
+const chartsPage = document.getElementById('page-charts');
 const gamePage = document.getElementById('page-game');
 
 const TAB_ICONS = {
@@ -14,10 +14,6 @@ const TAB_ICONS = {
 	find: '<circle cx="9" cy="9" r="5"/><path d="M13 13l4 4"/>',
 	pulse: '<path d="M2 10h4l2-5 4 10 2-5h4"/>',
 	charts: '<path d="M3 17V9M8 17V4M13 17v-6M18 17V7"/>',
-};
-
-const PLACEHOLDERS = {
-	charts: 'Charts is not built yet.',
 };
 
 const drawnBars = new Map();
@@ -67,12 +63,7 @@ export function renderShell() {
 	if (!onGame) gamePage.replaceChildren();
 	findPage.hidden = tab !== 'find';
 	pulsePage.hidden = tab !== 'pulse';
-	const placeholder = PLACEHOLDERS[tab];
-	otherPage.hidden = !placeholder;
-	const { heading } = TABS.find((entry) => entry.key === tab);
-	otherPage.innerHTML = placeholder
-		? `<h1 class="sr">${heading}</h1><p class="placeholder" data-testid="placeholder-${tab}">${placeholder}</p>`
-		: '';
+	chartsPage.hidden = tab !== 'charts';
 }
 
 /**
