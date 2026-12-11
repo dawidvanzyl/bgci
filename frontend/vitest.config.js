@@ -55,7 +55,10 @@ export default defineConfig({
 			{ name: '164UC14', description: 'Each tab has its own address, and any other tab address opens the Shelf' },
 			{ name: '164UC15', description: 'Each tab page has its heading' },
 			{ name: '164UC16', description: 'Needs attention matches failed, pending and old values' },
-			{ name: '164UC17', description: 'Clearing the filters keeps the sort' },
+			{
+				name: '164UC17',
+				description: 'Clearing the filters keeps the sort, and keeps the search text unless all is cleared',
+			},
 			{ name: '164UC18', description: 'A weight level chip presses and releases its level' },
 			{ name: '164UC19', description: 'An expansion strip shows at most five mini covers' },
 			{ name: '164UC20', description: 'Only while a filter is on are the non-matching expansions dimmed' },
