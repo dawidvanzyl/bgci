@@ -90,13 +90,7 @@ describe('weight spread', () => {
 	it('counts the games of each of the five levels, at their bounds', { tags: ['169UC2'] }, () => {
 		const spread = weightSpread(weighing(1.0, 1.5, 1.51, 2.41, 3.41, 4.21, 5.2));
 
-		expect(spread.map((level) => level.label)).toEqual([
-			'Apprentice',
-			'Journeyman',
-			'Adept',
-			'Expert',
-			'Grandmaster',
-		]);
+		expect(spread.map((level) => level.label)).toEqual(['Apprentice', 'Journeyman', 'Adept', 'Expert', 'Grandmaster']);
 		expect(countsOf(spread)).toEqual([2, 1, 1, 1, 2]);
 	});
 

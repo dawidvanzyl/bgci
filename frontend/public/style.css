@@ -174,7 +174,6 @@ label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
 .badge { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--pill); background: var(--fail); color: #2A0B06; font-size: 12px; font-weight: 700; }
 .badge.warn { background: var(--stale); }
 .mbar { display: none; }
-.placeholder { margin-top: 22px; color: var(--muted); }
 
 /* ── Banner ───────────────────────────────────────────────── */
 .banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 18px; border: 1.5px solid; border-radius: var(--r-m); font-weight: 500; }
@@ -432,6 +431,21 @@ table.hist { width: 100%; border-collapse: collapse; font-size: 14px; font-varia
 .attention-text span { color: var(--muted); }
 .dashboard-note { margin-top: 12px; color: var(--muted); }
 
+/* ── Charts ───────────────────────────────────────────────── */
+.charts-cols { margin-top: 16px; }
+.charts-cols h2 { margin-bottom: 12px; }
+.charts-cols .sub { margin-bottom: 0; }
+.charts-cols .skel { height: 120px; }
+.charts-cols .panel .skel { border-radius: var(--r-m); background: var(--s2); }
+.charts-cols .rows a { color: var(--text); text-decoration: none; }
+.charts-cols .rows a b, .charts-cols .rows a .sub { display: block; }
+.marks { white-space: nowrap; }
+.bars { display: flex; flex-direction: column; gap: 8px; }
+.bar { display: grid; grid-template-columns: 120px 1fr 32px; align-items: center; gap: 10px; font-size: 14px; }
+.bar svg { display: block; width: 100%; height: 14px; }
+.bar rect { fill: var(--accent); }
+.bar rect.stub { fill: var(--line); }
+
 /* ── States ───────────────────────────────────────────────── */
 .state { max-width: 560px; margin: 40px auto; padding: 48px 28px; border-radius: var(--r-l); background: var(--s1); text-align: center; }
 .state h2 { margin-bottom: 8px; font-size: 26px; }
@@ -474,7 +488,6 @@ body.m .mbar { position: fixed; right: 0; bottom: 0; left: 0; z-index: 90; displ
 .mtab svg { width: 22px; height: 22px; }
 .mtab[aria-current="page"] { color: var(--accent); }
 .mtab[aria-current="page"]::before { content: ''; position: absolute; top: 0; width: 28px; height: 3px; border-radius: var(--pill); background: var(--accent); }
-body.m .placeholder { padding: 0 14px; }
 .mtab .badge { position: absolute; top: 4px; left: calc(50% + 5px); min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; }
 
 .mtop { position: sticky; top: 0; z-index: 85; padding: 10px 14px 0; background: var(--bg); }
@@ -663,6 +676,15 @@ body.m .mjob .callout { margin: 10px 0 0; }
 .mlink { margin: 13px 0; padding: 12px 14px 20px; color: var(--muted); font-size: 13px; }
 .mlink a { position: relative; }
 .mskel-job { height: 90px; margin: 10px 14px; border-radius: var(--r-m); }
+
+/* ── Phone Charts ─────────────────────────────────────────── */
+.mskel-chart { height: 160px; margin: 10px 14px; border-radius: var(--r-m); }
+body.m .charts-cols { display: flex; flex-direction: column; gap: 12px; margin: 8px 14px 20px; }
+body.m .charts-cols .panel { padding: 14px; border-radius: var(--r-m); }
+body.m .charts-cols h2 { font-size: 17px; }
+body.m .charts-cols .rows li { padding: 10px 12px; }
+body.m .charts-cols .rows .grow { min-width: 0; }
+body.m .bar { grid-template-columns: 96px 1fr 24px; font-size: 13px; }
 
 /* A phone control that is drawn small still takes a 44px tap */
 body.m .pill.sm { position: relative; }
