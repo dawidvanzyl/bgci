@@ -891,8 +891,10 @@ Phone covers (`mgc`):
 - Parts: a ring, the job name, the status word, `Last {time} · next {time}`, an optional small
   primary pill, and the folded details.
 - Details: `Schedule`, `Last run`, `Next run`, `Result`, and one line on what the job does.
-  - Collection sync result: `{trigger}: {n} added, {n} removed`, with the failure when there is one.
-  - Game refresh result: `{n} changed, {n} not read`.
+  - Collection sync result: `Scheduled run` or `Manual run`, then ` · {first sentence of the message}`
+    when the run failed or stopped. The app holds no sync counts.
+  - Game refresh result: `{n} changed, {n} not read`, with the failure in the same form.
+  - The schedule reads `daily at {HH:MM} UTC`, from the next run, else `not scheduled`.
 - States:
 
 | Level | Status word | Word colour | Ring |
