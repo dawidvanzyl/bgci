@@ -69,14 +69,8 @@ public class BggController : ControllerBase
 			return StatusCode(503, _bggUnavailableMessage);
 		}
 
-		var details = await _mediator.Send(new GetBggGameDetailsQuery(bggId), cancellationToken);
-		if (details is null)
-		{
-			return NotFound();
-		}
-
-		var command = details.ToAddGameCommand();
-		return Ok(command);
+		var command = await _mediator.Send(new GetBggAddPreviewQuery(bggId), cancellationToken);
+		return command is null ? NotFound() : Ok(command);
 	}
 
 	[HttpGet("game/{bggId:int}/expansions")]

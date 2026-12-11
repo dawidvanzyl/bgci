@@ -1,4 +1,5 @@
 import { READ_ONLY_REASON, expansionSentence } from './gameModel.js';
+import { viewOnBggLink } from './gameMarkup.js';
 import { esc } from './helpers.js';
 import { bottomSheet } from './shelfMarkup.js';
 
@@ -54,11 +55,12 @@ export function removeSheetHtml(game, note) {
 }
 
 export function actionsSheetHtml(game, { canEdit, expansionCount }) {
-	const locked = canEdit ? '' : ' disabled';
-	const reason = canEdit ? '' : `<small>${READ_ONLY_REASON}</small>`;
+	const first = canEdit
+		? '<button type="button" class="mactb" data-act="edit" data-testid="edit-game">Edit details</button>'
+		: viewOnBggLink(game, 'mactb', `View on BGG<small>${READ_ONLY_REASON}</small>`);
 	const expansions = expansionCount ? `<small>${expansionSentence(expansionCount)}</small>` : '';
 	const body = `<div class="mact">
-		<button type="button" class="mactb" data-act="edit" data-testid="edit-game"${locked}>Edit details${reason}</button>
+		${first}
 		<button type="button" class="mactb danger" data-act="remove" data-testid="remove-game">Remove from shelf${expansions}</button>
 	</div>`;
 	return bottomSheet('actions-sheet', game.name, body);

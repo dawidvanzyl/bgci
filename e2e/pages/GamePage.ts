@@ -34,6 +34,10 @@ export class GamePage {
 	readonly freshness: Locator;
 	/** Desktop buttons. On a phone the same actions are in the actions sheet. */
 	readonly editButton: Locator;
+	/** A BGG game cannot be edited, so it has this link in place of Edit. */
+	readonly viewOnBggLink: Locator;
+	/** The block of designers, artists and publishers. A game without credits has none. */
+	readonly credits: Locator;
 	readonly removeButton: Locator;
 	/** Phone: the button of the back bar that opens the actions sheet. */
 	readonly actionsButton: Locator;
@@ -48,15 +52,12 @@ export class GamePage {
 	readonly removeError: Locator;
 	readonly goneState: Locator;
 	readonly backToShelfButton: Locator;
+	/** Desktop: the panel of the owned expansions. It shows only when the base game owns one. */
 	readonly expansionsPanel: Locator;
-	/** The known expansion rows of the desktop panel, or of the phone list of those not owned. */
+	/** Desktop: the owned expansion rows of the panel. */
 	readonly knownRows: Locator;
-	readonly addError: Locator;
-	readonly searchOffCallout: Locator;
 	/** Phone: the section of the owned expansions. */
 	readonly ownedSection: Locator;
-	/** Phone: the section of the known expansions that are not owned. */
-	readonly moreExpansions: Locator;
 
 	constructor(private readonly page: Page) {
 		this.root = page.getByTestId('game-page');
@@ -70,6 +71,8 @@ export class GamePage {
 		this.failedCallout = this.root.getByTestId('game-failed');
 		this.freshness = this.root.getByTestId('game-freshness');
 		this.editButton = this.root.getByTestId('edit-game');
+		this.viewOnBggLink = this.root.getByTestId('view-on-bgg');
+		this.credits = this.root.getByTestId('credits');
 		this.removeButton = this.root.getByTestId('remove-game');
 		this.actionsButton = this.root.getByTestId('game-actions');
 		this.actionsSheet = sheets.getByTestId('actions-sheet');
@@ -84,11 +87,8 @@ export class GamePage {
 		this.goneState = this.root.getByTestId('state-missing');
 		this.backToShelfButton = this.root.getByTestId('missing-shelf');
 		this.expansionsPanel = this.root.getByTestId('expansions-panel');
-		this.knownRows = this.root.getByTestId(/^expansion-\d+$/);
-		this.addError = this.root.getByTestId('expansions-error');
-		this.searchOffCallout = this.root.getByTestId('expansions-search-off');
+		this.knownRows = this.root.getByTestId(/^expansion-[0-9a-f-]{36}$/);
 		this.ownedSection = this.root.getByTestId('owned-expansions');
-		this.moreExpansions = this.root.getByTestId('more-expansions');
 	}
 
 	/** Loads the address of the game as a new page load. */
@@ -105,6 +105,11 @@ export class GamePage {
 	}
 
 	/** The desktop fact or the phone stat tile. */
+	/** The credit row of a role: its label and names. */
+	credit(role: 'designers' | 'artists' | 'publishers'): Locator {
+		return this.root.getByTestId(`credit-${role}`);
+	}
+
 	fact(name: Fact): Locator {
 		return this.root.getByTestId(`fact-${name}`);
 	}
@@ -153,15 +158,6 @@ export class GamePage {
 
 	knownRow(name: string): Locator {
 		return this.knownRows.filter({ hasText: name });
-	}
-
-	/** The row of a known expansion that is in the collection: it has an Open link. */
-	ownedKnownRow(name: string): Locator {
-		return this.knownRow(name).filter({ has: this.page.getByTestId(/^open-expansion-/) });
-	}
-
-	addExpansionButton(name: string): Locator {
-		return this.knownRow(name).getByTestId(/^add-expansion-/);
 	}
 
 	openExpansionLink(name: string): Locator {

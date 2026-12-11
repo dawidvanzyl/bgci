@@ -1,6 +1,7 @@
 import {
 	addAttributes,
 	addErrorCallout,
+	addLabel,
 	loadError,
 	manualForm,
 	manualSubmit,
@@ -36,7 +37,7 @@ function factsHtml(row) {
 function rowHtml(row) {
 	const end = row.owned
 		? `<span class="chip sent" data-testid="on-shelf-${esc(row.bggId)}">On your shelf</span>`
-		: `<button class="pill sm" ${addAttributes(row)}>Add</button>`;
+		: `<button class="pill sm" ${addAttributes(row)}>${addLabel(row)}</button>`;
 	return `<li data-testid="result-${esc(row.bggId)}"><span class="find-cover" aria-hidden="true">${art(row)}</span><span class="grow"><b>${esc(row.name)}</b><span class="meta facts">${factsHtml(row)}</span></span>${end}</li>`;
 }
 

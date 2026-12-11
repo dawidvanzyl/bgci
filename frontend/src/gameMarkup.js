@@ -3,10 +3,30 @@ import { stateBox } from './shelfMarkup.js';
 
 export const gameHref = (id) => `#/game/${esc(id)}`;
 
+/** A BGG game cannot be edited, so its page links to the game on BoardGameGeek in place of Edit. */
+export const viewOnBggLink = (game, className, content) =>
+	`<a class="${className}" href="https://boardgamegeek.com/boardgame/${Number(game.bggId)}" target="_blank" rel="noopener" data-testid="view-on-bgg">${content}</a>`;
+
 export const chipHtml = (status, testId) =>
 	`<span class="chip ${status.key}" data-testid="${testId}">${status.word}</span>`;
 
-export const byLine = (game) => [game.year && String(game.year), (game.designers ?? []).join(', ')].filter(Boolean);
+function creditToggle({ key, more, expanded }) {
+	if (!more) return '';
+	const text = expanded ? 'Show less' : `+${more} more`;
+	return `<button type="button" class="more" data-act="credits" data-value="${key}" data-testid="credit-more-${key}" aria-expanded="${expanded}">${text}</button>`;
+}
+
+/** The designers, artists and publishers of a game. A game without credits has no block at all. */
+export function creditsHtml(rows, className = 'credits') {
+	if (!rows.length) return '';
+	const items = rows
+		.map(
+			(row) =>
+				`<div data-testid="credit-${row.key}"><dt>${row.label}</dt><dd><span data-testid="credit-names-${row.key}">${esc(row.shown.join(', '))}</span>${creditToggle(row)}</dd></div>`
+		)
+		.join('');
+	return `<dl class="${className}" data-testid="credits">${items}</dl>`;
+}
 
 export function calloutHtml(callout, dashboardUrl) {
 	if (!callout) return '';
@@ -28,24 +48,3 @@ export const loadErrorState = (message) =>
 		'game-load-error',
 		`<h2>The shelf did not load</h2><p>${esc(message)}</p><button type="button" class="pill primary" data-act="retry" data-testid="game-retry-load">Try again</button>`
 	);
-
-export function expansionNotices({ searchEnabled, addError }) {
-	const off = searchEnabled
-		? ''
-		: '<p class="callout stale" data-testid="expansions-search-off">BGG search is off, so known expansions cannot be read.</p>';
-	const refused = addError
-		? `<p class="callout fail" role="alert" data-testid="expansions-error">${esc(addError)}</p>`
-		: '';
-	return `${off}${refused}`;
-}
-
-export function knownState(known) {
-	if (known?.status === 'loading') return '<p class="muted">Loading expansions…</p>';
-	if (known?.status === 'error') {
-		return '<p class="callout fail">Could not read the known expansions from BGG. Try again later.</p>';
-	}
-	return '';
-}
-
-export const addButton = (row, className, label) =>
-	`<button type="button" class="${className}" data-act="add" data-value="${esc(row.bggId)}" data-testid="add-expansion-${esc(row.bggId)}">${label}</button>`;

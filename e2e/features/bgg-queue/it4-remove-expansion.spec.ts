@@ -30,7 +30,6 @@ test.describe('Queue BGG writes — removing an expansion does not wait for BGG'
 		await waitUntilWriteHeld(mockBgg, 'remove', isRemoveOf(collId));
 
 		await openCatanExpansions(collection);
-		await expect(collection.gamePage.addExpansionButton('Catan: Seafarers')).toBeVisible();
 		await expect(collection.ownedExpansion('Catan: Seafarers')).toHaveCount(0);
 		await expect(collection.gamePage.expansionsPanel.getByRole('alert')).toHaveCount(0);
 		await collection.expectNoWriteWarning();

@@ -38,6 +38,7 @@ public static class DependencyInjection
 		.AddStandardResilienceHandler();
 
 		services.TryAddSingleton(TimeProvider.System);
+		services.TryAddSingleton<BggSearchDetailsCache>();
 
 		if (runAvailabilityProbe)
 		{

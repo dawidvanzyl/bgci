@@ -28,7 +28,8 @@ test.describe('Add game — user adds a game from a BGG search result', { tag: [
 			subdomains: ['Family Games'],
 		});
 		await collection.openInfo('Catan');
-		await expect(collection.gamePage.editButton).toBeDisabled();
+		await expect(collection.gamePage.editButton).toHaveCount(0);
+		await expect(collection.gamePage.viewOnBggLink).toHaveAttribute('href', 'https://boardgamegeek.com/boardgame/13');
 	});
 
 	test('S2 — a BGG game and a manual game keep their source after reload', async ({ page }) => {
@@ -42,9 +43,11 @@ test.describe('Add game — user adds a game from a BGG search result', { tag: [
 		await collection.reload();
 
 		await collection.openInfo('Catan');
-		await expect(collection.gamePage.editButton).toBeDisabled();
+		await expect(collection.gamePage.editButton).toHaveCount(0);
+		await expect(collection.gamePage.viewOnBggLink).toHaveAttribute('href', 'https://boardgamegeek.com/boardgame/13');
 		await collection.backToShelf();
 		await collection.openInfo('Homebrew Game');
 		await expect(collection.gamePage.editButton).toBeEnabled();
+		await expect(collection.gamePage.viewOnBggLink).toHaveCount(0);
 	});
 });

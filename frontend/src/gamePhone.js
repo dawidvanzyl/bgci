@@ -1,15 +1,6 @@
 import { FLAG_WORDS, isProblem } from './coverFlag.js';
-import {
-	addButton,
-	byLine,
-	calloutHtml,
-	chipHtml,
-	expansionNotices,
-	gameHref,
-	goneState,
-	knownState,
-	loadErrorState,
-} from './gameMarkup.js';
+import { calloutHtml, chipHtml, creditsHtml, gameHref, goneState, loadErrorState } from './gameMarkup.js';
+import { creditRows } from './gameModel.js';
 import { esc } from './helpers.js';
 import { art, icon, puzzleIcon } from './shelfMarkup.js';
 import { plural, shortName, shortRating, weightTag } from './shelfModel.js';
@@ -75,38 +66,21 @@ function ownedHtml(game, { ownedExpansions }, flagOf) {
 	return `<section class="msec" data-testid="owned-expansions"><h2>On your shelf · ${ownedExpansions.length}</h2><ul class="mlist">${rows}</ul></section>`;
 }
 
-export function pageHtml({ game, model, dashboardUrl, flagOf }) {
+export function pageHtml({ game, model, dashboardUrl, flagOf, creditsOpen }) {
 	return `${backBar(game)}
 	<div class="mhero">
 		<span class="cv" aria-hidden="true">${art(game, model.parent)}</span>
 		<div class="mhx">
 			${relationHtml(model)}
 			<h1>${esc(game.name)}</h1>
-			<p class="mby">${byLine(game).map(esc).join(' · ')}</p>
+			${game.year ? `<p class="mby">${esc(game.year)}</p>` : ''}
 			${chipHtml(model.status, 'game-status')}
 		</div>
 	</div>
+	${creditsHtml(creditRows(game, { limit: 2, open: creditsOpen }), 'credits m')}
 	${calloutHtml(model.callout, dashboardUrl)}
 	${statsHtml(model.facts)}
 	<p class="mfr" data-testid="game-freshness">${esc(model.freshness)}</p>
 	${model.isBgg ? '<section class="msec" data-testid="history-section"></section>' : ''}
-	${ownedHtml(game, model, flagOf)}
-	<div data-slot="expansions"></div>`;
-}
-
-function knownRow(row, searchEnabled) {
-	const button = searchEnabled ? addButton(row, 'mx add', `${icon('plus', 14)}Add`) : '';
-	return `<li class="mrow" data-testid="expansion-${esc(row.bggId)}"><span class="mtx"><b>${esc(row.name)}</b><span class="ln">${esc(row.year ?? '')}</span></span>${button}</li>`;
-}
-
-export function expansionsHtml(ctx) {
-	const { game, model, known, rows, searchEnabled } = ctx;
-	if (!model.isBgg || game.parentGameId) return '';
-	const notOwned = rows.filter((row) => !row.owned);
-	const list = notOwned.length
-		? `<ul class="mlist">${notOwned.map((row) => knownRow(row, searchEnabled)).join('')}</ul>`
-		: '';
-	const content = `${expansionNotices(ctx)}${knownState(known)}${list}`;
-	if (!content) return '';
-	return `<section class="msec" data-testid="more-expansions"><h2>More expansions on BGG</h2>${content}</section>`;
+	${ownedHtml(game, model, flagOf)}`;
 }

@@ -163,7 +163,7 @@ export class MockBgg {
 		await this.post('/__control/apply-fail-next-writes', { count });
 	}
 
-	/** While enabled, the BGG search also returns the expansions whose name matches. `reset()` disables it. */
+	/** While enabled, the BGG search also returns the expansions whose name matches. `reset()` enables it. */
 	async setSearchIncludesExpansions(enabled: boolean): Promise<void> {
 		await this.post('/__control/search-expansions', { enabled });
 	}

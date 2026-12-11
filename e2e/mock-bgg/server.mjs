@@ -42,7 +42,7 @@ const initialState = () => ({
 	failWrites: 0,
 	applyFailWrites: 0,
 	removedCollIds: [],
-	searchExpansions: false,
+	searchExpansions: true,
 	lookupCollIdOffset: 0,
 	attempts: [],
 	activeWrites: 0,

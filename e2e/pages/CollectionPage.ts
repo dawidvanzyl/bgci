@@ -214,20 +214,24 @@ export class CollectionPage {
 		await this.gamePage.root.waitFor({ state: 'hidden' });
 	}
 
-	/** Adds a known expansion on the open base game page and waits until its row shows that it is owned. */
+	/**
+	 * Adds a BGG expansion from Find, opens its base game from the link of the new page, and waits until the base game
+	 * page shows the owned row. The add links the expansion to its base game on the shelf.
+	 */
 	async addKnownBggExpansion(name: string): Promise<void> {
-		await this.tryAddKnownBggExpansion(name);
+		await this.importFromBgg(name, name);
+		await this.gamePage.parentLink.click();
 		await this.gamePage.expansionStatus(name).waitFor();
 	}
 
-	/** As `addKnownBggExpansion`, but it does not wait for the owned row, because the add may be refused. */
+	/** As `addKnownBggExpansion`, but it waits for no page, because the add may be refused. */
 	async tryAddKnownBggExpansion(name: string): Promise<void> {
-		await this.gamePage.addExpansionButton(name).click();
+		await this.tryImportFromBgg(name, name);
 	}
 
-	/** The row of the owned known expansion on the open base game page. */
+	/** The row of the owned expansion on the open base game page. */
 	ownedExpansion(name: string): Locator {
-		return this.gamePage.ownedKnownRow(name);
+		return this.gamePage.knownRow(name);
 	}
 
 	/** The status chip of the owned known expansion on the open base game page. */

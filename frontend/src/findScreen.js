@@ -158,7 +158,8 @@ async function addResult(bggId) {
 		added = await addFromBgg(bggId);
 	} catch (error) {
 		ui.adding.delete(bggId);
-		ui.addError = addFailureText(error);
+		const row = context().rows?.find((candidate) => candidate.bggId === bggId);
+		ui.addError = addFailureText(error, { expansion: Boolean(row?.isExpansion) });
 		drawResults();
 		// The disabled button gave up the focus
 		if (document.activeElement === document.body) byTestId(results, `add-result-${bggId}`)?.focus();

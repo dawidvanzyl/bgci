@@ -118,7 +118,7 @@ export async function seedFailedRemove(
 	await dashboard.waitUntilFailed('BGG remove');
 }
 
-/** Failed expansion: as a failed game, but the expansion is added from the known expansions of the open base game page. */
+/** Failed expansion of Catan: as a failed game, but the expansion is added from Find. Catan's page is left open. */
 export async function seedFailedKnownExpansion(
 	collection: CollectionPage,
 	request: APIRequestContext,
@@ -132,20 +132,18 @@ export async function seedFailedKnownExpansion(
 	await dashboard.waitUntilFailed('BGG add');
 }
 
-/** Opens Catan's page from the Shelf and waits for its Expansions panel. */
+/** Opens Catan's page from the Shelf. Its Expansions panel shows only the expansions on the shelf. */
 export async function openCatanExpansions(collection: CollectionPage): Promise<void> {
 	await collection.openInfo('Catan');
-	await collection.gamePage.expansionsPanel.waitFor();
 }
 
-/** Opens Catan's page and adds a known BGG expansion. */
+/** Adds a BGG expansion of Catan from Find. Catan's page is left open. */
 export async function addKnownExpansionToCatan(collection: CollectionPage, name: string): Promise<void> {
-	await openCatanExpansions(collection);
 	await collection.addKnownBggExpansion(name);
 }
 
 /**
- * Sent expansion of Catan: adds the expansion on Catan's page and waits until its add job has finished. Catan's page is
+ * Sent expansion of Catan: adds the expansion from Find and waits until its add job has finished. Catan's page is
  * left open.
  */
 export async function seedSentExpansion(

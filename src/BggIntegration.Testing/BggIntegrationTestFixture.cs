@@ -1,6 +1,7 @@
 using BggIntegration.Application.Commands;
 using BggIntegration.Application.Models;
 using BggIntegration.Application.Queries;
+using BggIntegration.Application.Services;
 using BggIntegration.Domain.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -55,6 +56,7 @@ public sealed class BggIntegrationTestFixture
 		services.AddTransient(_ => Options.Create(new BggSettings { Username = context.BggUsername }));
 		services.AddTransient(_ => Options.Create(new BggRefreshSettings { BatchDelaySeconds = context.BatchDelaySeconds }));
 		services.AddTransient<TimeProvider>(_ => context.Time);
+		services.AddSingleton<BggSearchDetailsCache>();
 	}
 
 	private static void RegisterHandlers(ServiceCollection services)
@@ -66,6 +68,7 @@ public sealed class BggIntegrationTestFixture
 		services.AddTransient<RunBggSyncCommandHandler>();
 		services.AddTransient<RunBggRefreshCommandHandler>();
 		services.AddTransient<GetBggExpansionsQueryHandler>();
+		services.AddTransient<GetBggAddPreviewQueryHandler>();
 		services.AddTransient<GetBggGameDetailsQueryHandler>();
 		services.AddTransient<SearchBggQueryHandler>();
 	}
