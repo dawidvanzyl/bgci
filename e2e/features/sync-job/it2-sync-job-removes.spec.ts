@@ -12,7 +12,7 @@ test.describe('Sync job — the sync job removes sent games that left BGG', { ta
 
 		await collection.clickSyncBgg();
 
-		await expect(collection.syncButton).toHaveText('Syncing…');
+		await collection.expectSyncRunning();
 		await expect(collection.card('Catan')).toHaveCount(0);
 		await expect(collection.emptyState).toBeVisible();
 		await collection.expectSyncIdle();

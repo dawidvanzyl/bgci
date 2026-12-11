@@ -15,8 +15,7 @@ test.describe('Sync BGG — sync imports games from the BGG collection', { tag: 
 
 		await expect(collection.card('Azul')).toBeVisible();
 		await expect(collection.emptyState).toBeHidden();
-		await expect(collection.syncButton).toBeEnabled();
-		await expect(collection.syncButton).toHaveText('↻ Sync BGG');
+		await collection.expectSyncIdle();
 
 		await page.reload();
 		await expect(collection.card('Azul')).toBeVisible();
@@ -29,12 +28,10 @@ test.describe('Sync BGG — sync imports games from the BGG collection', { tag: 
 
 		await collection.clickSyncBgg();
 		await expect(collection.card('Azul')).toHaveCount(1);
-		await expect(collection.syncButton).toBeEnabled();
-		await expect(collection.syncButton).toHaveText('↻ Sync BGG');
+		await collection.expectSyncIdle();
 
 		await collection.clickSyncBgg();
-		await expect(collection.syncButton).toBeEnabled();
-		await expect(collection.syncButton).toHaveText('↻ Sync BGG');
+		await collection.expectSyncIdle();
 		await expect(collection.card('Azul')).toHaveCount(1);
 
 		await page.reload();

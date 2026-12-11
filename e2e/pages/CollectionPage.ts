@@ -1,6 +1,7 @@
 import { type Locator, type Page } from '@playwright/test';
 import { expect } from '../fixtures/expect';
 import { GamePage } from './GamePage';
+import { PulsePage } from './PulsePage';
 
 /** The fields of the Add by hand form. */
 export interface GameDetails {
@@ -39,7 +40,11 @@ export type ShelfView = 'Covers' | 'List';
 
 export class CollectionPage {
 	readonly emptyState: Locator;
+	/** Sync now, on Pulse. */
 	readonly syncButton: Locator;
+	/** Import from BGG, in the empty state of the Shelf. */
+	readonly importButton: Locator;
+	private readonly pulse: PulsePage;
 	/** Every card of the Shelf. */
 	readonly cards: Locator;
 	readonly noMatchState: Locator;
@@ -58,7 +63,9 @@ export class CollectionPage {
 
 	constructor(private readonly page: Page) {
 		this.emptyState = page.getByTestId('state-empty');
-		this.syncButton = page.locator('#btn-sync-bgg');
+		this.pulse = new PulsePage(page);
+		this.syncButton = this.pulse.syncNow;
+		this.importButton = page.locator('#page-shelf').getByTestId('empty-sync');
 		this.cards = page.getByTestId(/^game-card-/);
 		this.noMatchState = page.getByTestId('state-no-match');
 		this.gamePage = new GamePage(page);
@@ -196,6 +203,11 @@ export class CollectionPage {
 		await this.page.locator('#page-shelf').waitFor();
 	}
 
+	/** Opens Pulse from the tab bar and waits for the Pulse page. */
+	async openPulse(): Promise<void> {
+		await this.pulse.open();
+	}
+
 	/** Leaves the open game page through its back link and waits until the page is gone. */
 	async backToShelf(): Promise<void> {
 		await this.gamePage.backLink.click();
@@ -263,15 +275,21 @@ export class CollectionPage {
 		await this.awaitGamePage(name);
 	}
 
+	// The sync helpers use Sync now on Pulse and end on the Shelf. The sync goes on while the owner changes tabs.
+
+	/** Clicks Sync now. */
 	async clickSyncBgg(): Promise<void> {
+		await this.openPulse();
 		await this.syncButton.click();
+		await this.openShelf();
 	}
 
 	/**
-	 * Clicks Sync BGG, waits until the sync request has answered, and then until the page takes its next step: a second
+	 * Clicks Sync now, waits until the sync request has answered, and then until the page takes its next step: a second
 	 * status check, or a reload of the games. So a check that follows sees what the page does after the answer.
 	 */
 	async clickSyncBggAndAwaitNextStep(): Promise<void> {
+		await this.openPulse();
 		let answered = false;
 		let statusChecks = 0;
 		const nextStep = this.page.waitForResponse((response) => {
@@ -295,24 +313,32 @@ export class CollectionPage {
 		await this.page.evaluate(
 			() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 		);
+		await this.openShelf();
 	}
 
-	/** The sync button shows its progress label and takes no click. */
+	/** Sync now shows its progress label and takes no click. */
 	async expectSyncRunning(): Promise<void> {
+		await this.openPulse();
 		await Promise.all([expect(this.syncButton).toHaveText('Syncing…'), expect(this.syncButton).toBeDisabled()]);
+		await this.openShelf();
 	}
 
-	/** The sync button is back to its idle label and takes a click again. */
+	/** Sync now is back to its idle label and takes a click again. */
 	async expectSyncIdle(): Promise<void> {
-		await expect(this.syncButton).toHaveText('↻ Sync BGG');
+		await this.openPulse();
+		await expect(this.syncButton).toHaveText('Sync now');
 		await expect(this.syncButton).toBeEnabled();
+		await this.openShelf();
 	}
 
+	/** Clicks Sync now and waits until the sync has ended. */
 	async sync(): Promise<void> {
+		await this.openPulse();
 		const finished = this.page.waitForResponse((response) => response.url().endsWith('/api/sync/bgg'));
 		await this.syncButton.click();
 		await finished;
-		await this.page.locator('#btn-sync-bgg:not([disabled])').waitFor();
+		await this.pulse.root.getByRole('button', { name: 'Sync now', exact: true, disabled: false }).waitFor();
+		await this.openShelf();
 	}
 
 	/** Removes the game through its page, from its card on the Shelf. */
