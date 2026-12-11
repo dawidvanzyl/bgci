@@ -1,10 +1,10 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-let loadGames, syncBgg, saveGameFromBgg, saveExpansionFromBgg, deleteGame, BggAddRefusedError;
+let loadGames, syncBgg, searchBgg, saveGameFromBgg, addFromBgg, deleteGame, BggAddRefusedError;
 
 beforeAll(async () => {
 	vi.stubGlobal('window', {});
-	({ loadGames, syncBgg, saveGameFromBgg, saveExpansionFromBgg, deleteGame } = await import('../src/api.js'));
+	({ loadGames, syncBgg, searchBgg, saveGameFromBgg, addFromBgg, deleteGame } = await import('../src/api.js'));
 	({ BggAddRefusedError } = await import('../src/bggRefusal.js'));
 	vi.unstubAllGlobals();
 });
@@ -100,7 +100,7 @@ describe('adding from BGG while a remove is not finished', () => {
 			vi.fn(async () => answers.shift())
 		);
 
-		const error = await saveExpansionFromBgg(300, 'parent').catch((err) => err);
+		const error = await addFromBgg(300, 'parent').catch((err) => err);
 
 		expect(error).toBeInstanceOf(BggAddRefusedError);
 		expect(error.gameName).toBe('Wingspan: Oceania Expansion');
@@ -161,5 +161,38 @@ describe('loadGames', () => {
 		);
 
 		await expect(loadGames()).rejects.toThrow('The server did not answer.');
+	});
+});
+
+describe('searchBgg', () => {
+	const noAnswer = 'The BGG search did not answer. Try again in a moment.';
+
+	it('rejects with the sentence of the server when BGG is unavailable', { tags: ['167UC7'] }, async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => ({ ok: false, status: 503, text: async () => 'BGG is currently unavailable.' }))
+		);
+
+		await expect(searchBgg('catan')).rejects.toThrow('BGG is currently unavailable.');
+	});
+
+	it('rejects with a fixed sentence for any other failed status', { tags: ['167UC7'] }, async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => ({ ok: false, status: 500, text: async () => 'System.Exception: boom' }))
+		);
+
+		await expect(searchBgg('catan')).rejects.toThrow(noAnswer);
+	});
+
+	it('rejects with a fixed sentence when no answer comes', { tags: ['167UC7'] }, async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => {
+				throw new TypeError('Failed to fetch');
+			})
+		);
+
+		await expect(searchBgg('catan')).rejects.toThrow(noAnswer);
 	});
 });

@@ -28,11 +28,19 @@ export async function loadGames() {
 	}
 }
 
+export async function addGame(payload) {
+	const res = await fetch(`${API}/games`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(payload),
+	});
+	if (!res.ok) throw new Error(await res.text());
+	return res.json();
+}
+
 export async function saveGame(payload, id) {
-	const url = id ? `${API}/games/${id}` : `${API}/games`;
-	const method = id ? 'PUT' : 'POST';
-	const res = await fetch(url, {
-		method,
+	const res = await fetch(`${API}/games/${id}`, {
+		method: 'PUT',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify(payload),
 	});
@@ -91,13 +99,15 @@ export async function fetchGameHistory(id) {
 }
 
 export async function searchBgg(q) {
-	const res = await fetch(`${API}/bgg/search?query=${encodeURIComponent(q)}`);
-	return res.json();
-}
-
-export async function fetchBggPreview(bggId) {
-	const res = await fetch(`${API}/bgg/game/${bggId}/preview`);
-	if (!res.ok) return null;
+	const noAnswer = 'The BGG search did not answer. Try again in a moment.';
+	let res;
+	try {
+		res = await fetch(`${API}/bgg/search?query=${encodeURIComponent(q)}`);
+	} catch {
+		throw new Error(noAnswer);
+	}
+	// Only the 503 body is a sentence for the owner; other failure bodies can hold exception text
+	if (!res.ok) throw new Error(res.status === 503 ? await res.text() : noAnswer);
 	return res.json();
 }
 
@@ -107,16 +117,10 @@ export async function fetchBggExpansions(bggId) {
 	return res.json();
 }
 
-export async function saveExpansionFromBgg(bggId, parentGameId) {
+export async function addFromBgg(bggId, parentGameId = null) {
 	const previewRes = await fetch(`${API}/bgg/game/${bggId}/preview`);
-	if (!previewRes.ok) throw new Error('Failed to fetch BGG data for expansion.');
+	if (!previewRes.ok) throw new Error('Failed to fetch BGG data.');
 	const preview = await previewRes.json();
-	const res = await fetch(`${API}/games/from-bgg`, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ ...preview, parentGameId }),
-	});
-	if (!res.ok) throw await addFailure(res, preview.name);
-	const result = await res.json();
+	const result = await saveGameFromBgg({ ...preview, parentGameId });
 	return { ...result, name: preview.name };
 }

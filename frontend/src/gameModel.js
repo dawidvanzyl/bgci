@@ -1,5 +1,6 @@
 import { BggAddRefusedError, refusedAddMessage } from './bggRefusal.js';
 import { staleReason } from './freshness.js';
+import { decimalOrNull, wholeOrNull } from './helpers.js';
 import { ratingCountText } from './ratingCount.js';
 import { relativeDate } from './relativeDate.js';
 import { timeToNextRun } from './relativeTime.js';
@@ -152,9 +153,6 @@ export function knownExpansionRows(known, games) {
 	const owned = new Map(games.filter((game) => game.bggId).map((game) => [game.bggId, game]));
 	return known.map(({ bggId, name, year }) => ({ bggId, name, year, owned: owned.get(bggId) ?? null }));
 }
-
-const wholeOrNull = (text) => (Number.isNaN(parseInt(text, 10)) ? null : parseInt(text, 10));
-const decimalOrNull = (text) => (Number.isNaN(parseFloat(text)) ? null : parseFloat(text));
 
 /** The update replaces every stored field, so the fields that the form does not have go back unchanged. */
 export function editPayload(game, fields) {
