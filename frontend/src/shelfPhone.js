@@ -200,7 +200,7 @@ function nothingShown(ctx) {
 export function bodyHtml(ctx, openFamilyId) {
 	if (ctx.load === 'loading') return skeletonHtml();
 	if (ctx.load === 'error') return errorState(ctx.error);
-	if (!ctx.games.length) return emptyState();
+	if (!ctx.games.length) return emptyState(ctx);
 	const content = ctx.ui.mode === 'expansions' ? expansionsHtml(ctx) : gamesHtml(ctx, openFamilyId);
 	if (content === null) return nothingShown(ctx);
 	const count = countLine(shelfCount(ctx.games, ctx.ui, ctx.flagOf), 'phone');

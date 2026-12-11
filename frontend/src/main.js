@@ -1,28 +1,29 @@
-import { shelfUi, setShelfUi, setShelfLoad, setShelfLoadError, setJobsStatus } from './state.js';
-import { loadConfig, loadGames, syncBgg, fetchSyncStatus, fetchJobsStatus } from './api.js';
-import { waitForSyncEnd } from './syncStatus.js';
 import {
-	initSyncStatus,
-	renderSyncStatus,
-	renderSyncStatusError,
-	showSyncRequestFailure,
-	refreshSyncTimes,
-} from './syncStatusPanel.js';
-import { setButtonLoading, clearButtonLoading } from './helpers.js';
+	shelfUi,
+	setShelfUi,
+	setShelfLoad,
+	setShelfLoadError,
+	setJobsStatus,
+	bggSyncEnabled,
+	syncRunning,
+	setSyncRunning,
+	setSyncNotice,
+} from './state.js';
+import { loadConfig, loadGames, syncBgg, fetchSyncStatus, fetchJobsStatus } from './api.js';
+import { isSyncFinished, waitForSyncEnd } from './syncStatus.js';
 import { applyBggAvailability } from './bgg.js';
 import { fromSaved, toSaved } from './shelfSelections.js';
 import { initShelfScreen, renderShelf, closeSheet } from './shelfScreen.js';
 import { initGameScreen, renderGame, closeGameSheet } from './gameScreen.js';
 import { initFindScreen, renderFind, closeFindSheet } from './findScreen.js';
-import { initShell } from './shell.js';
+import { initPulseScreen, renderPulse, pulseBadge } from './pulseScreen.js';
+import { SYNC_REQUEST_FAILED } from './pulseModel.js';
+import { initShell, renderTabs } from './shell.js';
 
 // ── DOM refs ───────────────────────────────────────────────
-const SYNC_TIMES_INTERVAL_MS = 60_000;
+const PULSE_TIMES_INTERVAL_MS = 60_000;
 const SELECTIONS_KEY = 'bgci-shelf';
-const syncBtn = document.getElementById('btn-sync-bgg');
 const versionBadge = document.getElementById('app-version');
-
-let syncEnabled = false;
 
 // ── Saved selections ───────────────────────────────────────
 function restoreSelections() {
@@ -45,11 +46,13 @@ function saveSelections() {
 }
 
 // ── Loading ────────────────────────────────────────────────
-// The Shelf, the game page and Find draw the same loaded collection
+// The pages and the tab badge draw the same loaded collection
 function renderPages() {
 	renderShelf();
 	renderGame();
 	renderFind();
+	renderPulse();
+	renderTabs();
 }
 
 async function reloadGames() {
@@ -65,12 +68,41 @@ async function reloadGames() {
 
 async function loadJobsStatus() {
 	try {
-		const status = await fetchJobsStatus();
-		setJobsStatus(status);
-		if (syncEnabled) renderSyncStatus(status, new Date());
+		setJobsStatus(await fetchJobsStatus());
 	} catch {
 		setJobsStatus(null);
-		if (syncEnabled) renderSyncStatusError();
+	}
+}
+
+// ── Collection sync ────────────────────────────────────────
+// The sync goes on while the owner changes pages, so its state lives in the app
+async function followSync({ start, failureNotice = null } = {}) {
+	setSyncRunning(true);
+	setSyncNotice(null);
+	renderPages();
+	try {
+		await start?.();
+		await waitForSyncEnd(fetchSyncStatus);
+		await reloadGames();
+	} catch {
+		setSyncNotice(failureNotice);
+	}
+	await loadJobsStatus();
+	setSyncRunning(false);
+	renderPages();
+}
+
+function syncNow() {
+	if (!syncRunning) followSync({ start: syncBgg, failureNotice: SYNC_REQUEST_FAILED });
+}
+
+// A scheduled sync, or one from another window, can already run
+async function followRunningSync() {
+	try {
+		const status = await fetchSyncStatus();
+		if (!isSyncFinished(status) && !syncRunning) followSync();
+	} catch {
+		// A server that does not answer also fails the job status read, which tells the owner
 	}
 }
 
@@ -79,20 +111,13 @@ function showVersion(version) {
 	versionBadge.textContent = version === 'dev' || version === 'latest' ? version : `v${version}`;
 }
 
-function startSyncStatus() {
-	syncEnabled = true;
-	syncBtn.hidden = false;
-	initSyncStatus();
-	setInterval(() => refreshSyncTimes(new Date()), SYNC_TIMES_INTERVAL_MS);
-}
-
 async function loadShelf() {
 	setShelfLoad('loading');
 	renderPages();
 	const config = await loadConfig();
 	showVersion(config.version);
 	applyBggAvailability(config, { onRenderGames: renderPages });
-	if (config.bggSyncEnabled && !syncEnabled) startSyncStatus();
+	if (bggSyncEnabled) await followRunningSync();
 	await loadJobsStatus();
 	await reloadGames();
 }
@@ -107,25 +132,7 @@ function bindShelfEvents() {
 		},
 		onSearch: (q) => setShelfUi({ q }),
 		onRetry: loadShelf,
-	});
-}
-
-function bindEvents() {
-	// Sync BGG button
-	syncBtn.addEventListener('click', async () => {
-		setButtonLoading(syncBtn, 'Syncing…');
-		let requestFailed = false;
-		try {
-			await syncBgg();
-			await waitForSyncEnd(fetchSyncStatus);
-			await reloadGames();
-		} catch {
-			requestFailed = true;
-		}
-		await loadJobsStatus();
-		renderShelf();
-		if (requestFailed) showSyncRequestFailure(new Date());
-		clearButtonLoading(syncBtn);
+		onImport: syncNow,
 	});
 }
 
@@ -135,14 +142,21 @@ document.addEventListener('DOMContentLoaded', async () => {
 	bindShelfEvents();
 	initGameScreen({ onRefresh: reloadGames, onRetry: loadShelf });
 	initFindScreen({ onRefresh: reloadGames });
-	initShell(() => {
-		closeSheet();
-		closeGameSheet();
-		closeFindSheet();
-		renderPages();
-	});
-	bindEvents();
+	initPulseScreen({ onSyncNow: syncNow, onRetry: loadShelf });
+	initShell(
+		() => {
+			closeSheet();
+			closeGameSheet();
+			closeFindSheet();
+			renderPages();
+		},
+		{ badge: pulseBadge }
+	);
 	await loadShelf();
+	setInterval(() => {
+		renderPulse();
+		renderTabs();
+	}, PULSE_TIMES_INTERVAL_MS);
 
 	// Signals that the UI is wired. The end-to-end tests wait for it before they interact.
 	document.body.dataset.ready = 'true';
