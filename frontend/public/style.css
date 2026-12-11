@@ -435,8 +435,7 @@ table.hist { width: 100%; border-collapse: collapse; font-size: 14px; font-varia
 .charts-cols { margin-top: 16px; }
 .charts-cols h2 { margin-bottom: 12px; }
 .charts-cols .sub { margin-bottom: 0; }
-.charts-cols .skel { height: 120px; }
-.charts-cols .panel .skel { border-radius: var(--r-m); background: var(--s2); }
+.charts-cols .panel .skel { height: 120px; border-radius: var(--r-m); background: var(--s2); }
 .charts-cols .rows a { color: var(--text); }
 .charts-cols .rows a b, .charts-cols .rows a .sub { display: block; }
 .marks { white-space: nowrap; }
