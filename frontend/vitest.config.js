@@ -137,6 +137,12 @@ export default defineConfig({
 			{ name: '167UC5', description: 'The add-by-hand request holds the six fields of the form and no other' },
 			{ name: '167UC6', description: 'A failed add from BGG is worded for the owner' },
 			{ name: '167UC7', description: 'A failed BGG search gives a readable sentence' },
+			{ name: '168UC1', description: 'A job health is the first state that applies, from Not configured to Up to date' },
+			{
+				name: '168UC2',
+				description: 'Needs attention lists problem games and then problem jobs, with the count and tone of the badge',
+			},
+			{ name: '168UC3', description: 'A job panel gives its last run, next run, schedule and result as sentences' },
 		],
 	},
 });

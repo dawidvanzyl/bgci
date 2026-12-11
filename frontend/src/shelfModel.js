@@ -69,7 +69,7 @@ export function weightTag(game, sortKey) {
 	};
 }
 
-const byName = (a, b) => a.name.localeCompare(b.name);
+export const byName = (a, b) => a.name.localeCompare(b.name);
 
 function problemRank(flag) {
 	if (!flag) return PROBLEM_FLAGS.length + 1;
