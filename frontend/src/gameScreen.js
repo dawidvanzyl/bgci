@@ -1,15 +1,7 @@
-import { addFromBgg, deleteGame, fetchBggExpansions, fetchGameHistory, saveGame } from './api.js';
+import { deleteGame, fetchGameHistory, saveGame } from './api.js';
 import { coverFlag } from './coverFlag.js';
 import { freshnessReader } from './freshness.js';
-import {
-	addExpansionErrorText,
-	editPayload,
-	gamePageModel,
-	knownExpansionRows,
-	removalOrder,
-	removeErrorText,
-	saveErrorText,
-} from './gameModel.js';
+import { editPayload, gamePageModel, removalOrder, removeErrorText, saveErrorText } from './gameModel.js';
 import * as phone from './gamePhone.js';
 import { actionsSheetHtml, editSheetHtml, removeSheetHtml } from './gameSheets.js';
 import * as desktop from './gameView.js';
@@ -17,8 +9,8 @@ import { clearButtonLoading, setButtonLoading } from './helpers.js';
 import { renderHistory } from './historyView.js';
 import { DASHBOARD_URL } from './runtimeConfig.js';
 import { currentRoute, isPhone } from './shell.js';
-import { allGames, bggReachable, bggSearchEnabled, jobsStatus, shelfLoad, shelfLoadError } from './state.js';
-import { createSheetSlot, createUnseenMessages } from './writeReports.js';
+import { allGames, bggReachable, jobsStatus, shelfLoad, shelfLoadError } from './state.js';
+import { createSheetSlot } from './writeReports.js';
 
 const page = document.getElementById('page-game');
 const sheetRoot = document.getElementById('game-sheet-root');
@@ -39,16 +31,13 @@ const sheets = createSheetSlot({
 		byTestId(page, sheet.opener)?.focus();
 	},
 });
-const unseenAddErrors = createUnseenMessages();
 
 // What a visit has read stays with it, so a redraw asks for nothing again
 const newVisit = (id) => ({
 	id,
 	history: null,
 	historyUi: { metric: 'all', selected: null, showAll: false, tableOpen: false },
-	known: null,
-	adding: new Set(),
-	addError: unseenAddErrors.take(id),
+	creditsOpen: new Set(),
 });
 
 function context(game) {
@@ -59,10 +48,7 @@ function context(game) {
 		game,
 		model: gamePageModel(game, allGames, { refresh, now, config: { bggReachable } }),
 		dashboardUrl: DASHBOARD_URL,
-		searchEnabled: bggSearchEnabled,
-		known: visit.known,
-		rows: visit.known?.status === 'ready' ? knownExpansionRows(visit.known.items, allGames) : [],
-		addError: visit.addError,
+		creditsOpen: visit.creditsOpen,
 		flagOf: (candidate) => coverFlag(candidate, freshnessOf(candidate)),
 	};
 }
@@ -90,17 +76,6 @@ function drawHistory() {
 	});
 }
 
-function drawExpansions() {
-	const slot = page.querySelector('[data-slot="expansions"]');
-	const game = gameById(visit.id);
-	if (!slot || !game) return;
-	slot.innerHTML = (isPhone() ? phone : desktop).expansionsHtml(context(game));
-	for (const bggId of visit.adding) {
-		const button = byTestId(slot, `add-expansion-${bggId}`);
-		if (button) setButtonLoading(button, 'Adding…');
-	}
-}
-
 async function load(key, request, draw) {
 	const asked = visit;
 	asked[key] = { status: 'loading' };
@@ -115,12 +90,8 @@ async function load(key, request, draw) {
 }
 
 function loadData(game) {
-	if (!game.bggId) return;
-	if (!visit.history) {
+	if (game.bggId && !visit.history) {
 		load('history', async () => ({ snapshots: await fetchGameHistory(game.id) }), drawHistory);
-	}
-	if (!game.parentGameId && bggSearchEnabled && !visit.known) {
-		load('known', async () => ({ items: await fetchBggExpansions(game.bggId) }), drawExpansions);
 	}
 }
 
@@ -142,7 +113,6 @@ function draw() {
 	page.innerHTML = layout.pageHtml(context(game));
 	loadData(game);
 	drawHistory();
-	drawExpansions();
 }
 
 export function renderGame() {
@@ -245,28 +215,16 @@ async function remove(button) {
 	await handlers.onRefresh();
 }
 
-async function addExpansion(bggId) {
-	const asked = visit;
-	if (asked.adding.has(bggId)) return;
-	asked.adding.add(bggId);
-	asked.addError = '';
-	drawExpansions();
-	try {
-		await addFromBgg(bggId, asked.id);
-		await handlers.onRefresh();
-	} catch (error) {
-		const message = addExpansionErrorText(error);
-		// The owner may have left the game, or left it and come back, since the request
-		if (visit?.id === asked.id) visit.addError = message;
-		else unseenAddErrors.keep(asked.id, message);
-	}
-	asked.adding.delete(bggId);
-	if (visit?.id === asked.id) keepingFocus(drawExpansions);
+function toggleCredits(role) {
+	const open = visit.creditsOpen;
+	if (open.has(role)) open.delete(role);
+	else open.add(role);
+	keepingFocus(draw);
 }
 
 const ACTIONS = {
+	credits: (control) => toggleCredits(control.dataset.value),
 	retry: () => handlers.onRetry(),
-	add: (control) => addExpansion(Number(control.dataset.value)),
 	edit: (control) => openSheet('edit', control),
 	remove: (control) => openSheet('remove', control),
 	actions: (control) => openSheet('actions', control),

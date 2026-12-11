@@ -88,5 +88,5 @@ export const noMatchState = (heading) =>
 export const noExpansionsState = () =>
 	stateBox(
 		'state-no-expansions',
-		"<h2>No expansions on your shelf</h2><p>Add one from a base game's page, or search BGG on Find.</p>"
+		'<h2>No expansions on your shelf</h2><p>Search BGG on Find to add one. It joins its base game on your shelf.</p>'
 	);

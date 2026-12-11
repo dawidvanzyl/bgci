@@ -102,13 +102,11 @@ test.describe('Sync BGG — a delete made by the sync queues no BGG remove', { t
 
 		await collection.sync();
 		await openCatanExpansions(collection);
-		await expect(collection.gamePage.addExpansionButton(seafarersItem.name)).toBeVisible();
 		await expect(collection.ownedExpansion(seafarersItem.name)).toHaveCount(0);
 		await collection.backToShelf();
 
 		await collection.reload();
 		await openCatanExpansions(collection);
-		await expect(collection.gamePage.addExpansionButton(seafarersItem.name)).toBeVisible();
 		await expect(collection.ownedExpansion(seafarersItem.name)).toHaveCount(0);
 		await collection.backToShelf();
 		await expect(collection.card('Catan')).toBeVisible();

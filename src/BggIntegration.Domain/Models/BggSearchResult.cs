@@ -4,5 +4,6 @@ public record BggSearchResult(
 	int BggId,
 	string Name,
 	int? Year,
-	string? ThumbnailUrl
+	string? ThumbnailUrl,
+	bool IsExpansion = false
 );

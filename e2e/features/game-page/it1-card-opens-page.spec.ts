@@ -8,7 +8,6 @@ import { GamePage } from '../../pages/GamePage';
 import { ShelfPage } from '../../pages/ShelfPage';
 
 const name = 'Harbour Lights';
-const readOnlyReason = 'BGG games are read-only. The nightly refresh keeps their values.';
 
 /** The page of the game is open, with its name as the heading, and the Shelf tab stays active. */
 async function expectPageOf(page: Page, id: string, heading: string): Promise<void> {
@@ -28,6 +27,7 @@ test.describe('Game page — a card on the Shelf opens the page of its game', { 
 
 		await expectPageOf(page, id, name);
 		await expect(new GamePage(page).backLink).toBeVisible();
+		await expect(new GamePage(page).credits).toHaveCount(0);
 	});
 
 	test("S2 — a row in List opens the game's page", async ({ page, request }) => {
@@ -54,6 +54,9 @@ test.describe('Game page — a card on the Shelf opens the page of its game', { 
 		const gamePage = new GamePage(page);
 		await expect(gamePage.root.getByText(/\b1995\b/)).toBeVisible();
 		await expect(gamePage.status).toHaveText('Sent');
+		await expect(gamePage.credit('designers')).toHaveText('DesignerKlaus Teuber');
+		await expect(gamePage.credit('artists')).toHaveText('ArtistMichael Menzel');
+		await expect(gamePage.credit('publishers')).toHaveText('PublisherKOSMOS');
 		await expect(gamePage.fact('rating')).toContainText('7.1');
 		await expect(gamePage.fact('rating')).toContainText('52.9k ratings');
 		await expect(gamePage.fact('weight')).toContainText('2.30');
@@ -61,8 +64,9 @@ test.describe('Game page — a card on the Shelf opens the page of its game', { 
 		await expect(gamePage.fact('weight')).toHaveAttribute('title', `BGG weight 2.30 / 5 · ${journeymanLevel}`);
 		await expect(gamePage.fact('players')).toContainText('3–4');
 		await expect(gamePage.freshness).toHaveText(/^\s*Read from BGG/);
-		await expect(gamePage.editButton).toBeDisabled();
-		await expect(gamePage.editButton).toHaveAttribute('title', readOnlyReason);
+		await expect(gamePage.editButton).toHaveCount(0);
+		await expect(gamePage.viewOnBggLink).toHaveText('View on BGG');
+		await expect(gamePage.viewOnBggLink).toHaveAttribute('target', '_blank');
 	});
 
 	test("S4 — the expansion group heading opens the base game's page", async ({ page, request }) => {

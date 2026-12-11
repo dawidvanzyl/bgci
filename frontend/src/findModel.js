@@ -31,9 +31,9 @@ export const handAddPayload = (fields) => ({
 
 export const alreadyOwnedMessage = (name) => `${name} is already in your collection.`;
 
-export const addFailureText = (error) =>
+export const addFailureText = (error, { expansion = false } = {}) =>
 	error instanceof BggAddRefusedError
-		? refusedAddMessage(error.gameName, { expansion: false })
-		: 'The game was not added. Check that the app is running, then try again.';
+		? refusedAddMessage(error.gameName, { expansion })
+		: `The ${expansion ? 'expansion' : 'game'} was not added. Check that the app is running, then try again.`;
 
 export const noMatchText = (query) => `No BGG game matches “${query.trim()}”.`;

@@ -214,7 +214,8 @@ select.pill {
 .cover { position: relative; aspect-ratio: 4 / 3; overflow: hidden; font-size: 42px; }
 .art { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border-radius: inherit; color: #fff; font-weight: 700; }
 .cover .art { color: rgba(255,255,255,.92); letter-spacing: -.04em; }
-.art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* contain shows the whole image, so nothing is clipped. The background hides the initials tile in the bands it leaves. */
+.art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--bg); }
 .tile-0 { background: linear-gradient(160deg, #A63030, #634D21); }
 .tile-1 { background: linear-gradient(160deg, #826B26, #486321); }
 .tile-2 { background: linear-gradient(160deg, #4F7B24, #21632C); }
@@ -312,7 +313,14 @@ select.pill {
 .hero h1 { margin: 8px 0 4px; font-size: 40px; letter-spacing: -.03em; line-height: 1.1; overflow-wrap: anywhere; }
 a.chip.hand { text-decoration: none; }
 .by { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px; margin-bottom: 18px; color: var(--muted); }
-.by > span + span::before { content: '•'; margin-right: 5px; font-size: 1.3em; line-height: 0; vertical-align: -.05em; opacity: .8; }
+.by > span + span:not(.chip)::before { content: '•'; margin-right: 5px; font-size: 1.3em; line-height: 0; vertical-align: -.05em; opacity: .8; }
+.credits { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 14px; }
+.credits > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; align-items: baseline; }
+.credits dt { color: var(--muted); }
+.credits dd { color: var(--text); overflow-wrap: anywhere; }
+.credits .more { margin-left: 8px; padding: 1px 8px; border: 0; border-radius: var(--pill); background: rgba(201, 162, 255, .16); color: var(--accent); font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.credits.m { margin: 14px 14px 0; padding: 12px 0; font-size: 13px; }
+.credits.m > div { grid-template-columns: 76px minmax(0, 1fr); gap: 12px; }
 .hero .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin: 16px 0; }
 .fact { padding: 12px 14px; border-radius: var(--r-m); background: var(--s1); }
 .fact span { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
@@ -624,6 +632,7 @@ body.m .hist th, body.m .hist td { padding: 7px 6px; }
 .mx .btn-spinner { margin-right: 2px; }
 .mact { display: flex; flex-direction: column; margin: 0 -16px; }
 .mactb { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 16px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
+a.mactb { text-decoration: none; }
 .mactb small { color: var(--muted); font-size: 12.5px; font-weight: 400; }
 .mactb.danger { color: var(--fail); }
 .mactb:disabled { opacity: .55; cursor: not-allowed; }

@@ -1,15 +1,13 @@
 import {
-	addButton,
-	byLine,
 	calloutHtml,
 	chipHtml,
-	expansionNotices,
+	creditsHtml,
 	gameHref,
 	goneState,
-	knownState,
 	loadErrorState,
+	viewOnBggLink,
 } from './gameMarkup.js';
-import { READ_ONLY_REASON, gameStatus } from './gameModel.js';
+import { creditRows, gameStatus } from './gameModel.js';
 import { esc } from './helpers.js';
 import { art } from './shelfMarkup.js';
 
@@ -25,56 +23,47 @@ function factHtml({ key, label, value, sub, title }) {
 	return `<div class="fact" data-testid="fact-${key}"${hint}><span>${label}</span><b>${esc(value)}</b>${under}</div>`;
 }
 
-function actionsHtml({ canEdit }) {
-	const locked = canEdit ? '' : ` disabled title="${READ_ONLY_REASON}"`;
-	const note = canEdit ? '' : '<span class="muted">BGG values are read-only</span>';
+function actionsHtml(game, { canEdit }) {
+	const first = canEdit
+		? '<button type="button" class="pill" data-act="edit" data-testid="edit-game">Edit</button>'
+		: viewOnBggLink(game, 'pill', 'View on BGG');
 	return `<div class="hero-actions">
-		<button type="button" class="pill" data-act="edit" data-testid="edit-game"${locked}>Edit</button>
-		<button type="button" class="pill danger" data-act="remove" data-testid="remove-game">Remove</button>${note}
+		${first}
+		<button type="button" class="pill danger" data-act="remove" data-testid="remove-game">Remove</button>
 	</div>`;
 }
 
-export function pageHtml({ game, model, dashboardUrl }) {
+export function pageHtml({ game, model, dashboardUrl, creditsOpen }) {
 	const { parent } = model;
 	const parentChip = parent
 		? `<a class="chip hand" href="${gameHref(parent.id)}" data-testid="open-parent">Expansion of ${esc(parent.name)}</a>`
 		: '';
-	const by = byLine(game)
-		.map((part) => `<span>${esc(part)}</span>`)
-		.join('');
+	const year = game.year ? `<span>${esc(game.year)}</span>` : '';
 	return `<p class="back"><a href="#/shelf" data-testid="back-shelf">← Shelf</a></p>
 	<div class="hero">
 		<div class="cover" aria-hidden="true">${art(game, parent)}</div>
 		<div class="hero-text">
 			${parentChip}
 			<h1>${esc(game.name)}</h1>
-			<p class="by">${by}<span>${chipHtml(model.status, 'game-status')}</span></p>
+			<p class="by">${year}${chipHtml(model.status, 'game-status')}</p>
+			${creditsHtml(creditRows(game, { limit: 3, open: creditsOpen }))}
 			${calloutHtml(model.callout, dashboardUrl)}
 			<div class="facts">${model.facts.map(factHtml).join('')}</div>
 			<p class="sub" data-testid="game-freshness">${esc(model.freshness)}</p>
-			${actionsHtml(model)}
+			${actionsHtml(game, model)}
 		</div>
 	</div>
 	${model.isBgg ? '<section class="panel history" data-testid="history-section"></section>' : ''}
-	<div data-slot="expansions"></div>`;
+	${ownedPanel(game, model)}`;
 }
 
-function rowHtml(row, searchEnabled) {
-	const year = row.year ? ` <span class="muted">${esc(row.year)}</span>` : '';
-	let end = searchEnabled ? addButton(row, 'pill sm', 'Add') : '';
-	if (row.owned) {
-		end = `${chipHtml(gameStatus(row.owned), `expansion-status-${esc(row.bggId)}`)}<a class="pill sm" href="${gameHref(row.owned.id)}" data-testid="open-expansion-${esc(row.bggId)}">Open</a>`;
-	}
-	return `<li data-testid="expansion-${esc(row.bggId)}"><span class="grow"><b>${esc(row.name)}</b>${year}</span>${end}</li>`;
+function ownedRow(kid) {
+	const year = kid.year ? ` <span class="muted">${esc(kid.year)}</span>` : '';
+	return `<li data-testid="expansion-${esc(kid.id)}"><span class="grow"><b>${esc(kid.name)}</b>${year}</span>${chipHtml(gameStatus(kid), `expansion-status-${esc(kid.id)}`)}<a class="pill sm" href="${gameHref(kid.id)}" data-testid="open-expansion-${esc(kid.id)}">Open</a></li>`;
 }
 
-function knownList({ known, rows, searchEnabled }) {
-	if (known?.status !== 'ready') return knownState(known);
-	if (!rows.length) return '<p class="muted">BGG lists no expansions.</p>';
-	return `<ul class="rows">${rows.map((row) => rowHtml(row, searchEnabled)).join('')}</ul>`;
-}
-
-export function expansionsHtml(ctx) {
-	if (!ctx.model.isBgg || ctx.game.parentGameId) return '';
-	return `<section class="panel known" data-testid="expansions-panel"><h2>Expansions</h2>${expansionNotices(ctx)}${knownList(ctx)}</section>`;
+/** Lists only the expansions on the shelf. Add an expansion from Find. */
+function ownedPanel(game, { ownedExpansions }) {
+	if (game.parentGameId || !ownedExpansions.length) return '';
+	return `<section class="panel known" data-testid="expansions-panel"><h2>Expansions</h2><ul class="rows">${ownedExpansions.map(ownedRow).join('')}</ul></section>`;
 }

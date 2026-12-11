@@ -42,18 +42,3 @@ export function createSheetSlot({ show, clear }) {
 		},
 	};
 }
-
-/** Keeps the message about a game whose page is not open until the page of that game is drawn again. */
-export function createUnseenMessages() {
-	const messages = new Map();
-	return {
-		keep(gameId, message) {
-			messages.set(gameId, message);
-		},
-		take(gameId) {
-			const message = messages.get(gameId) ?? '';
-			messages.delete(gameId);
-			return message;
-		},
-	};
-}

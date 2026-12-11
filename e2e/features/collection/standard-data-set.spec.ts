@@ -38,7 +38,7 @@ test.describe('Standard data set — mock BGG serves the games the data set defi
 		await expect(collection.ratingBadge(azul.name)).toContainText(azul.rating.toFixed(1));
 	});
 
-	test('S2 — a parent game offers the expansions its data-set entry lists', async ({ page }) => {
+	test('S2 — an expansion that its data-set entry lists joins its parent game from Find', async ({ page }) => {
 		const parent = bggGame(13);
 		const expansion = bggGame(325);
 		expect(expansion.expansionOf).toBe(parent.id);
@@ -50,8 +50,8 @@ test.describe('Standard data set — mock BGG serves the games the data set defi
 
 		await collection.importFromBgg(parent.name, parent.name);
 
-		await expect(collection.gamePage.knownRows).toHaveCount(parent.expansions.length);
-		await expect(collection.gamePage.knownRows).toContainText(parent.expansions.map((entry) => entry.name));
+		await expect(collection.gamePage.knownRows).toHaveCount(0);
+		await collection.backToShelf();
 		await collection.addKnownBggExpansion(listed.name);
 
 		await expect(collection.ownedExpansion(listed.name)).toBeVisible();
@@ -82,17 +82,10 @@ test.describe('Standard data set — mock BGG serves the games the data set defi
 			});
 		}
 
-		for (const game of games.filter((entry) => entry.expansionOf === undefined)) {
+		// The search finds expansions too, as BGG does. The API leaves out those whose base game is not on the shelf.
+		for (const game of games) {
 			const found = await mockBgg.search(game.name);
 			expect(found, `search ${game.name}`).toContainEqual({ id: game.id, name: game.name });
-		}
-
-		for (const game of games.filter((entry) => entry.expansionOf !== undefined)) {
-			const found = await mockBgg.search(game.name);
-			expect(
-				found.map((item) => item.id),
-				`search ${game.name}`
-			).not.toContain(game.id);
 		}
 	});
 

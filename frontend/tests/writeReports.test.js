@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSheetSlot, createUnseenMessages } from '../src/writeReports.js';
+import { createSheetSlot } from '../src/writeReports.js';
 
 function slotWithPage() {
 	const page = { shown: null, drawn: 0 };
@@ -94,16 +94,5 @@ describe('the sheet of a write', () => {
 		slot.dismiss();
 
 		expect(page.shown).toBeNull();
-	});
-});
-
-describe('the messages about games whose page is not open', () => {
-	it('gives each game its message once', { tags: ['165UC13'] }, () => {
-		const unseen = createUnseenMessages();
-		unseen.keep('game-1', 'The expansion was not added.');
-
-		expect(unseen.take('game-2')).toBe('');
-		expect(unseen.take('game-1')).toBe('The expansion was not added.');
-		expect(unseen.take('game-1')).toBe('');
 	});
 });

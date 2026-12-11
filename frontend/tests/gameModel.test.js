@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BggAddRefusedError, refusedAddMessage } from '../src/bggRefusal.js';
 import {
-	addExpansionErrorText,
+	creditRows,
 	editPayload,
 	gamePageModel,
 	gameStatus,
-	knownExpansionRows,
 	removalOrder,
 	removeErrorText,
 	removeNote,
@@ -208,21 +206,6 @@ describe('removeNote', () => {
 	});
 });
 
-describe('knownExpansionRows', () => {
-	it('marks the known expansions that are owned', { tags: ['165UC9'] }, () => {
-		const owned = bggGame({ bggId: 325 });
-		const known = [
-			{ bggId: 325, name: 'Seafarers', year: 1997 },
-			{ bggId: 926, name: 'Cities', year: null },
-		];
-
-		expect(knownExpansionRows(known, [createGame(), owned])).toEqual([
-			{ bggId: 325, name: 'Seafarers', year: 1997, owned },
-			{ bggId: 926, name: 'Cities', year: null, owned: null },
-		]);
-	});
-});
-
 describe('editPayload', () => {
 	const game = createGame({
 		description: 'A quiet game.',
@@ -299,17 +282,36 @@ describe('the error texts of a game page', () => {
 		expect(removeErrorText(0)).toBe('The game was not removed. Check that the app is running, then try again.');
 		expect(removeErrorText(2)).toBe('Not everything was removed. Check that the app is running, then try again.');
 	});
+});
 
-	it(
-		'gives the refusal sentence for a refused expansion, and a plain sentence for any other failure',
-		{ tags: ['165UC11'] },
-		() => {
-			expect(addExpansionErrorText(new BggAddRefusedError('Seafarers'))).toBe(
-				refusedAddMessage('Seafarers', { expansion: true })
-			);
-			expect(addExpansionErrorText(new Error('boom'))).toBe(
-				'The expansion was not added. Check that the app is running, then try again.'
-			);
-		}
-	);
+describe('creditRows', () => {
+	const names = (n, role) => Array.from({ length: n }, (_, i) => `${role} ${i + 1}`);
+
+	it('shows each role that has names, with a singular label for one name', () => {
+		const game = createGame({ designers: ['Mara Holt', 'Teo Lindqvist'], artists: [], publishers: ['Lantern Row'] });
+
+		expect(creditRows(game, { limit: 3 })).toEqual([
+			{ key: 'designers', label: 'Designers', shown: ['Mara Holt', 'Teo Lindqvist'], more: 0, expanded: false },
+			{ key: 'publishers', label: 'Publisher', shown: ['Lantern Row'], more: 0, expanded: false },
+		]);
+	});
+
+	it('hides the names past the limit and counts them', () => {
+		const [row] = creditRows(createGame({ designers: [], artists: [], publishers: names(12, 'P') }), { limit: 3 });
+
+		expect(row).toMatchObject({ shown: ['P 1', 'P 2', 'P 3'], more: 9, expanded: false });
+	});
+
+	it('shows every name of an open role', () => {
+		const game = createGame({ designers: names(5, 'D'), artists: names(7, 'A'), publishers: [] });
+
+		const [designers, artists] = creditRows(game, { limit: 2, open: new Set(['designers']) });
+
+		expect(designers).toMatchObject({ shown: names(5, 'D'), more: 3, expanded: true });
+		expect(artists).toMatchObject({ shown: ['A 1', 'A 2'], more: 5, expanded: false });
+	});
+
+	it('gives no rows for a game without credits', () => {
+		expect(creditRows(createGame({ designers: undefined, artists: [], publishers: [] }), { limit: 3 })).toEqual([]);
+	});
 });

@@ -115,16 +115,11 @@ export async function searchBgg(q) {
 	}
 }
 
-export async function fetchBggExpansions(bggId) {
-	const res = await fetch(`${API}/bgg/game/${bggId}/expansions`);
-	if (!res.ok) throw new Error(await res.text());
-	return res.json();
-}
-
-export async function addFromBgg(bggId, parentGameId = null) {
+/** The preview links an expansion to its base game when that base game is on the shelf. */
+export async function addFromBgg(bggId) {
 	const previewRes = await fetch(`${API}/bgg/game/${bggId}/preview`);
 	if (!previewRes.ok) throw new Error('Failed to fetch BGG data.');
 	const preview = await previewRes.json();
-	const result = await saveGameFromBgg({ ...preview, parentGameId });
+	const result = await saveGameFromBgg(preview);
 	return { ...result, name: preview.name };
 }

@@ -1,4 +1,3 @@
-import { BggAddRefusedError, refusedAddMessage } from './bggRefusal.js';
 import { staleReason } from './freshness.js';
 import { decimalOrNull, wholeOrNull } from './helpers.js';
 import { ratingCountText } from './ratingCount.js';
@@ -52,6 +51,30 @@ export function gameStatus(game) {
 }
 
 const byName = (a, b) => a.name.localeCompare(b.name);
+
+const CREDIT_ROLES = [
+	['designers', 'Designer', 'Designers'],
+	['artists', 'Artist', 'Artists'],
+	['publishers', 'Publisher', 'Publishers'],
+];
+
+/**
+ * The credit rows of a game, one for each role that has names. A row shows at most `limit` names until the owner opens
+ * it, and `more` counts the names it hides.
+ */
+export function creditRows(game, { limit, open = new Set() }) {
+	return CREDIT_ROLES.map(([key, one, many]) => {
+		const names = game[key] ?? [];
+		const expanded = open.has(key) && names.length > limit;
+		return {
+			key,
+			label: names.length === 1 ? one : many,
+			shown: expanded ? names : names.slice(0, limit),
+			more: Math.max(names.length - limit, 0),
+			expanded,
+		};
+	}).filter((row) => row.shown.length);
+}
 
 export const ownedExpansionsOf = (game, games) =>
 	games.filter((candidate) => candidate.parentGameId === game.id).sort(byName);
@@ -151,11 +174,6 @@ export function gamePageModel(game, games, { refresh, now, config }) {
 	};
 }
 
-export function knownExpansionRows(known, games) {
-	const owned = new Map(games.filter((game) => game.bggId).map((game) => [game.bggId, game]));
-	return known.map(({ bggId, name, year }) => ({ bggId, name, year, owned: owned.get(bggId) ?? null }));
-}
-
 /** The update replaces every stored field, so the fields that the form does not have go back unchanged. */
 export function editPayload(game, fields) {
 	const payload = Object.fromEntries(STORED_FIELDS.map((field) => [field, game[field] ?? null]));
@@ -189,8 +207,3 @@ export const saveErrorText = (error) =>
 
 export const removeErrorText = (removedCount) =>
 	`${removedCount ? 'Not everything was removed.' : 'The game was not removed.'} ${CHECK_AND_RETRY}`;
-
-export const addExpansionErrorText = (error) =>
-	error instanceof BggAddRefusedError
-		? refusedAddMessage(error.gameName, { expansion: true })
-		: `The expansion was not added. ${CHECK_AND_RETRY}`;

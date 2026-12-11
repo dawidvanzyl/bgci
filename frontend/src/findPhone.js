@@ -2,6 +2,7 @@ import {
 	MANUAL_FORM_ID,
 	addAttributes,
 	addErrorCallout,
+	addLabel,
 	loadError,
 	manualForm,
 	manualSubmit,
@@ -34,7 +35,7 @@ function lineHtml(row) {
 function rowHtml(row) {
 	const end = row.owned
 		? `<span class="chip sent" data-testid="on-shelf-${esc(row.bggId)}">On shelf</span>`
-		: `<button class="mx add" ${addAttributes(row)}>${icon('plus', 14)}Add</button>`;
+		: `<button class="mx add" ${addAttributes(row)}>${icon('plus', 14)}${addLabel(row)}</button>`;
 	return `<li class="mrow" data-testid="result-${esc(row.bggId)}"><span class="mthw"><span class="mth" aria-hidden="true">${art(row)}</span></span><span class="mtx"><b>${esc(row.name)}</b><span class="ln">${lineHtml(row)}</span></span>${end}</li>`;
 }
 

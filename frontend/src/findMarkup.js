@@ -28,7 +28,10 @@ export function searchOutcome(ctx, { searchingClass, listHtml }) {
 }
 
 export const addAttributes = (row) =>
-	`type="button" data-act="add" data-value="${esc(row.bggId)}" data-testid="add-result-${esc(row.bggId)}" aria-label="Add ${esc(row.name)}"`;
+	`type="button" data-act="add" data-value="${esc(row.bggId)}" data-testid="add-result-${esc(row.bggId)}" aria-label="${addLabel(row)} ${esc(row.name)}"`;
+
+/** An expansion joins its base game on the shelf, so its button says what it adds. */
+export const addLabel = (row) => (row.isExpansion ? 'Add Expansion' : 'Add');
 
 export const manualForm = ({ phone = false, actions = '' } = {}) =>
 	`<form id="${MANUAL_FORM_ID}" class="f" data-testid="manual-form" novalidate>${gameFields({}, { phone })}${errorLine('manual-error')}${actions}</form>`;

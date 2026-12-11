@@ -80,7 +80,7 @@ test.describe('Shelf — Expansions mode groups the expansions by base game', { 
 		await shelf.modeButton('expansions').click();
 
 		await expect(page.getByRole('heading', { name: 'No expansions on your shelf' })).toBeVisible();
-		await expect(page.getByText("Add one from a base game's page, or search BGG on Find.")).toBeVisible();
+		await expect(page.getByText('Search BGG on Find to add one. It joins its base game on your shelf.')).toBeVisible();
 	});
 
 	test('S5 — phone: the Expansions tab groups the expansions', async ({ page, request }) => {
