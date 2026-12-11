@@ -1,4 +1,4 @@
-import { deleteGame, fetchBggExpansions, fetchGameHistory, saveExpansionFromBgg, saveGame } from './api.js';
+import { addFromBgg, deleteGame, fetchBggExpansions, fetchGameHistory, saveGame } from './api.js';
 import { coverFlag } from './coverFlag.js';
 import { freshnessReader } from './freshness.js';
 import {
@@ -252,7 +252,7 @@ async function addExpansion(bggId) {
 	asked.addError = '';
 	drawExpansions();
 	try {
-		await saveExpansionFromBgg(bggId, asked.id);
+		await addFromBgg(bggId, asked.id);
 		await handlers.onRefresh();
 	} catch (error) {
 		const message = addExpansionErrorText(error);

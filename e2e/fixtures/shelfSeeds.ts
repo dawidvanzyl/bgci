@@ -18,6 +18,13 @@ export interface HandGame {
 	minPlayers?: number;
 	maxPlayers?: number;
 	playTimeMinutes?: number;
+	bggRating?: number;
+	categories?: string[];
+	mechanics?: string[];
+	designers?: string[];
+	artists?: string[];
+	publishers?: string[];
+	subdomains?: string[];
 }
 
 export const phoneViewport = { width: 375, height: 812 };

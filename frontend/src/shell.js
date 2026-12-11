@@ -4,6 +4,7 @@ const phoneLayout = window.matchMedia('(max-width: 600px)');
 const topTabs = document.getElementById('tabs');
 const bottomBar = document.getElementById('mbar');
 const shelfPage = document.getElementById('page-shelf');
+const findPage = document.getElementById('page-find');
 const otherPage = document.getElementById('page-other');
 const gamePage = document.getElementById('page-game');
 
@@ -15,7 +16,6 @@ const TAB_ICONS = {
 };
 
 const PLACEHOLDERS = {
-	find: 'Find is not built yet. You can search BGG and add games on the Shelf.',
 	pulse: 'Pulse is not built yet. The sync status is on the Shelf.',
 	charts: 'Charts is not built yet.',
 };
@@ -40,12 +40,13 @@ export function renderShell() {
 	shelfPage.hidden = tab !== 'shelf' || onGame;
 	gamePage.hidden = !onGame;
 	if (!onGame) gamePage.replaceChildren();
-	otherPage.hidden = tab === 'shelf';
+	findPage.hidden = tab !== 'find';
+	const placeholder = PLACEHOLDERS[tab];
+	otherPage.hidden = !placeholder;
 	const { heading } = TABS.find((entry) => entry.key === tab);
-	otherPage.innerHTML =
-		tab === 'shelf'
-			? ''
-			: `<h1 class="sr">${heading}</h1><p class="placeholder" data-testid="placeholder-${tab}">${PLACEHOLDERS[tab]}</p>`;
+	otherPage.innerHTML = placeholder
+		? `<h1 class="sr">${heading}</h1><p class="placeholder" data-testid="placeholder-${tab}">${placeholder}</p>`
+		: '';
 }
 
 /** `onChange` runs after a new address and after a change between the phone and the desktop layout. */

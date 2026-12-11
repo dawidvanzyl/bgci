@@ -8,10 +8,12 @@ test.describe('Queue BGG writes — adding a game from BGG does not wait for BGG
 		const collection = new CollectionPage(page);
 		await collection.goto();
 
-		await addCatanFromBgg(collection);
+		await collection.importFromBgg('catan', 'Catan');
 		await waitUntilWriteHeld(mockBgg, 'add', isAddOf(catanBggId));
 
-		await expect(page.locator('#modal-overlay')).toHaveClass(/hidden/);
+		await expect(collection.gamePage.heading).toHaveText('Catan');
+		await expect(collection.gamePage.status).toHaveText('Pending');
+		await collection.backToShelf();
 		await expect(collection.card('Catan')).toBeVisible();
 		const coverFlag = collection.coverFlag('Catan');
 		await expect(coverFlag).toHaveAttribute('data-status', 'pending');

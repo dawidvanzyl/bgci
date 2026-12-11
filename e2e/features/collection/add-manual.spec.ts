@@ -1,5 +1,6 @@
 import { expect, test } from '../../fixtures/base';
 import { expectEditFormValues } from '../../fixtures/formValues';
+import { addByHand } from '../../fixtures/shelfSeeds';
 import { storedGame } from '../../fixtures/storedGames';
 import { CollectionPage, listFields, type GameDetails } from '../../pages/CollectionPage';
 
@@ -8,34 +9,22 @@ const noListEntries = Object.fromEntries(listFields.map((field) => [field, '']))
 const quillmaker: GameDetails = {
 	name: 'Quillmaker Guild',
 	year: '2019',
-	rating: '7.5',
+	playTime: '75',
 	minPlayers: '2',
 	maxPlayers: '5',
-	bestPlayersMin: '3',
-	bestPlayersMax: '4',
-	playTime: '75',
-	minPlayTime: '45',
-	maxPlayTime: '90',
 	weight: '2.75',
-	minAge: '12',
-	cover: 'https://example.test/quill.png',
-	description: 'Ink and parchment trading.',
-	categories: 'Zymurgy, Antiques, Medieval',
-	mechanics: 'Worker Placement, Hand|Management, Auction',
-	designers: 'Yara Voss, Ben Ode',
-	artists: 'Tomas Rek, Ann Lu',
-	publishers: 'Wren Press, Ash House',
-	subdomains: 'Strategy Games, Family Games',
 };
 
 test.describe('Add game — user adds a game manually with every detail', { tag: ['@61IT1'] }, () => {
-	test('S1 — every detail and every list order survive a reload', async ({ page, request }) => {
+	test('S1 — every detail of the form survives a reload', async ({ page, request }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
 		await expect(collection.emptyState).toBeVisible();
 
-		await collection.addGame(quillmaker);
+		await collection.addHandGameOnFind(quillmaker);
+		await expect(collection.gamePage.heading).toHaveText('Quillmaker Guild');
 		await collection.reload();
+		await collection.backToShelf();
 
 		await expect(collection.cards).toHaveCount(1);
 		await expect(collection.card('Quillmaker Guild')).toContainText('2019');
@@ -45,8 +34,8 @@ test.describe('Add game — user adds a game manually with every detail', { tag:
 	test('S2 — two games keep their own lists', async ({ page, request }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
-		await collection.addGame({ name: 'Ferry Lines', categories: 'Transport, Puzzle' });
-		await collection.addGame({ name: 'Moss Garden', categories: 'Nature' });
+		await addByHand(request, { name: 'Ferry Lines', categories: ['Transport', 'Puzzle'] });
+		await addByHand(request, { name: 'Moss Garden', categories: ['Nature'] });
 
 		await collection.reload();
 

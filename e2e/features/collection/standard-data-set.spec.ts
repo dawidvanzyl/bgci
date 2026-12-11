@@ -1,41 +1,38 @@
 import { bggGame, readBggGames } from '../../fixtures/bggGames';
 import { expect, test } from '../../fixtures/base';
+import { storedGame } from '../../fixtures/storedGames';
 import { CollectionPage, listFields } from '../../pages/CollectionPage';
 
 test.describe('Standard data set — mock BGG serves the games the data set defines', { tag: ['@72IT20'] }, () => {
-	test('S1 — a base game search result and details match its data-set entry', async ({ page }) => {
+	test('S1 — a base game search result and details match its data-set entry', async ({ page, request }) => {
 		const azul = bggGame(230802);
 		expect(azul.expansionOf).toBeUndefined();
 		const collection = new CollectionPage(page);
 		await collection.goto();
 
 		await collection.searchBgg(azul.name);
-		const result = collection.bggResults.locator('li', { hasText: azul.name });
+		const result = collection.resultRow(azul.name);
 		await expect(result).toHaveCount(1);
-		await expect(result.locator('.year')).toHaveText(String(azul.year));
+		await expect(result).toContainText(String(azul.year));
 
-		await collection.selectBggResult(azul.name);
-		const expectedFields = {
-			name: azul.name,
-			year: String(azul.year),
-			rating: String(azul.rating),
-			minPlayers: String(azul.minPlayers),
-			maxPlayers: String(azul.maxPlayers),
-			playTime: String(azul.playTime),
-			minPlayTime: String(azul.minPlayTime),
-			maxPlayTime: String(azul.maxPlayTime),
-			weight: String(azul.weight),
-			minAge: String(azul.minAge),
+		await collection.addResultButton(azul.name).click();
+
+		const { gamePage } = collection;
+		await expect(gamePage.heading).toHaveText(azul.name);
+		await expect(gamePage.fact('rating')).toContainText(azul.rating.toFixed(1));
+		await expect(gamePage.fact('weight')).toContainText(azul.weight.toFixed(2));
+		await expect(gamePage.fact('players')).toContainText(`${azul.minPlayers}–${azul.maxPlayers}`);
+		await expect(gamePage.fact('time')).toContainText(String(azul.playTime));
+
+		expect(await storedGame(request, azul.name)).toMatchObject({
+			minAge: azul.minAge,
 			description: azul.description,
-		};
-		for (const [field, value] of Object.entries(expectedFields) as [keyof typeof expectedFields, string][]) {
-			await expect(collection.formField(field), field).toHaveValue(value);
-		}
-		for (const field of listFields) {
-			await expect(collection.formField(field), field).toHaveValue(azul[field].join(', '));
-		}
+			minPlayTimeMinutes: azul.minPlayTime,
+			maxPlayTimeMinutes: azul.maxPlayTime,
+			...Object.fromEntries(listFields.map((field) => [field, azul[field]])),
+		});
 
-		await collection.saveForm();
+		await collection.backToShelf();
 		const card = collection.card(azul.name);
 		await expect(card).toContainText(String(azul.year));
 		await expect(collection.ratingBadge(azul.name)).toContainText(azul.rating.toFixed(1));
@@ -51,11 +48,7 @@ test.describe('Standard data set — mock BGG serves the games the data set defi
 		const collection = new CollectionPage(page);
 		await collection.goto();
 
-		await collection.searchBgg(parent.name);
-		await collection.selectBggResult(parent.name);
-		await collection.saveForm();
-		await expect(collection.card(parent.name)).toBeVisible();
-		await collection.openInfo(parent.name);
+		await collection.importFromBgg(parent.name, parent.name);
 
 		await expect(collection.gamePage.knownRows).toHaveCount(parent.expansions.length);
 		await expect(collection.gamePage.knownRows).toContainText(parent.expansions.map((entry) => entry.name));
@@ -114,7 +107,7 @@ test.describe('Standard data set — mock BGG serves the games the data set defi
 
 		await collection.searchBgg(term);
 
-		await expect(collection.bggResults.locator('li')).toHaveText(['No results found.']);
+		await expect(collection.noMatch).toHaveText(`No BGG game matches “${term}”.`);
 		expect(await mockBgg.thing(unknownId)).toEqual([]);
 	});
 });

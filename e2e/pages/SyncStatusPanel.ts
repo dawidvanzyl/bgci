@@ -91,15 +91,15 @@ export class SyncStatusPanel {
 	}
 
 	/**
-	 * The text that a user sees in the smallest block that holds the three sync and add controls, and the text of those
-	 * three controls, both read in one step and without any white space. The two differ when anything else shows beside
-	 * the controls.
+	 * The text that a user sees in the smallest block that holds the two sync controls, and the text of those two
+	 * controls, both read in one step and without any white space. The two differ when anything else shows beside the
+	 * controls.
 	 */
 	async headerActionsText(): Promise<{ all: string; controls: string }> {
 		return this.button.evaluate((statusButton) => {
 			const seen = (element: Element | null): string =>
 				element instanceof HTMLElement ? element.innerText.replace(/\s+/g, '') : '';
-			const others = ['#btn-sync-bgg', '#btn-add-manual'].map((selector) => document.querySelector(selector));
+			const others = ['#btn-sync-bgg'].map((selector) => document.querySelector(selector));
 			let block: Element | null = statusButton;
 			while (block && !others.every((other) => block?.contains(other))) {
 				block = block.parentElement;

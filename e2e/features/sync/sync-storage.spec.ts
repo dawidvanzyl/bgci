@@ -1,5 +1,6 @@
 import { expect, test } from '../../fixtures/base';
 import { openCatanExpansions, waitForBggStatus } from '../../fixtures/bggSeeds';
+import { addByHand } from '../../fixtures/shelfSeeds';
 import { storedGame } from '../../fixtures/storedGames';
 import { CollectionPage } from '../../pages/CollectionPage';
 
@@ -79,8 +80,8 @@ test.describe('Sync BGG — sync removes BGG games it no longer lists', { tag: [
 test.describe('Sync BGG — sync leaves manually added games alone', { tag: ['@61IT10'] }, () => {
 	test('S1 — a manual game survives a sync of an empty BGG collection', async ({ page, request }) => {
 		const collection = new CollectionPage(page);
+		await addByHand(request, { name: 'Shelf Copy Game', categories: ['Heirloom'] });
 		await collection.goto();
-		await collection.addGame({ name: 'Shelf Copy Game', categories: 'Heirloom' });
 
 		await collection.sync();
 		await collection.reload();
@@ -94,6 +95,7 @@ test.describe('Sync BGG — sync leaves manually added games alone', { tag: ['@6
 		await collection.goto();
 		await collection.addGame({ name: 'Shelf Copy Game' });
 		await collection.importFromBgg('catan', 'Catan');
+		await collection.backToShelf();
 		await expect(collection.card('Catan')).toBeVisible();
 		await waitForBggStatus(request, 'Catan', 'sent');
 		await mockBgg.setCollection([{ bggId: 230802, collId: 5501, name: 'Azul', year: 2017 }]);

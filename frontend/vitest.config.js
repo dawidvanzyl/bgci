@@ -130,6 +130,13 @@ export default defineConfig({
 			},
 			{ name: '166UC11', description: 'The readout writes each value in the format of the History section' },
 			{ name: '166UC12', description: 'The selected snapshot is the stored one, else the latest' },
+			{ name: '167UC1', description: 'Only an owned search result is marked owned, in the search order' },
+			{ name: '167UC2', description: 'A result row leaves out the parts that the result does not hold' },
+			{ name: '167UC3', description: 'A result row names the level of a known weight' },
+			{ name: '167UC4', description: 'A query is searched from two characters on' },
+			{ name: '167UC5', description: 'The add-by-hand request holds the six fields of the form and no other' },
+			{ name: '167UC6', description: 'A failed add from BGG is worded for the owner' },
+			{ name: '167UC7', description: 'A failed BGG search gives a readable sentence' },
 		],
 	},
 });

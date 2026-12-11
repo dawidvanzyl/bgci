@@ -2,52 +2,25 @@ import { type Locator, type Page } from '@playwright/test';
 import { expect } from '../fixtures/expect';
 import { GamePage } from './GamePage';
 
+/** The fields of the Add by hand form. */
 export interface GameDetails {
 	name: string;
 	year?: string;
-	rating?: string;
+	playTime?: string;
 	minPlayers?: string;
 	maxPlayers?: string;
-	bestPlayersMin?: string;
-	bestPlayersMax?: string;
-	playTime?: string;
-	minPlayTime?: string;
-	maxPlayTime?: string;
 	weight?: string;
-	minAge?: string;
-	cover?: string;
-	description?: string;
-	categories?: string;
-	mechanics?: string;
-	designers?: string;
-	artists?: string;
-	publishers?: string;
-	subdomains?: string;
 }
 
 export type FormField = keyof GameDetails;
 
 const fieldIds: Record<FormField, string> = {
-	name: '#form-name',
-	year: '#form-year',
-	rating: '#form-bgg-rating',
-	minPlayers: '#form-min-players',
-	maxPlayers: '#form-max-players',
-	bestPlayersMin: '#form-best-player-count-min',
-	bestPlayersMax: '#form-best-player-count-max',
-	playTime: '#form-play-time',
-	minPlayTime: '#form-min-play-time',
-	maxPlayTime: '#form-max-play-time',
-	weight: '#form-bgg-weight',
-	minAge: '#form-min-age',
-	cover: '#form-cover',
-	description: '#form-description',
-	categories: '#form-categories',
-	mechanics: '#form-mechanics',
-	designers: '#form-designers',
-	artists: '#form-artists',
-	publishers: '#form-publishers',
-	subdomains: '#form-subdomains',
+	name: 'field-name',
+	year: 'field-year',
+	playTime: 'field-time',
+	minPlayers: 'field-min-players',
+	maxPlayers: 'field-max-players',
+	weight: 'field-weight',
 };
 
 export const listFields = ['categories', 'mechanics', 'designers', 'artists', 'publishers', 'subdomains'] as const;
@@ -72,14 +45,15 @@ export class CollectionPage {
 	readonly noMatchState: Locator;
 	/** The page of the open game. */
 	readonly gamePage: GamePage;
-	readonly bggResults: Locator;
 	readonly statusBanner: Locator;
-	private readonly bggSearchInput: Locator;
-	readonly saveButton: Locator;
-	readonly modalTitle: Locator;
-	readonly cancelButton: Locator;
-	/** The inline warning of the Add from BGG form. */
-	readonly modalWarning: Locator;
+	/** The callout of a refused add, on Find. */
+	readonly refusal: Locator;
+	/** The callout of a BGG search with no result, on Find. */
+	readonly noMatch: Locator;
+	/** The Find tab. The hidden Shelf keeps its own elements in the DOM, so every Find locator is scoped to it. */
+	private readonly findRoot: Locator;
+	private readonly findSearch: Locator;
+	private readonly manualForm: Locator;
 	private readonly shelfSearch: Locator;
 
 	constructor(private readonly page: Page) {
@@ -88,13 +62,12 @@ export class CollectionPage {
 		this.cards = page.getByTestId(/^game-card-/);
 		this.noMatchState = page.getByTestId('state-no-match');
 		this.gamePage = new GamePage(page);
-		this.bggResults = page.locator('#bgg-search-results');
 		this.statusBanner = page.getByTestId('banner-unreachable');
-		this.bggSearchInput = page.locator('#bgg-search-input');
-		this.saveButton = page.locator('#btn-save');
-		this.modalTitle = page.locator('#modal-title');
-		this.cancelButton = page.locator('#btn-cancel');
-		this.modalWarning = page.locator('#game-form').getByTestId('inline-warning');
+		this.findRoot = page.getByTestId('find-page');
+		this.findSearch = this.findRoot.getByTestId('find-search');
+		this.manualForm = this.findRoot.getByTestId('manual-form');
+		this.refusal = this.findRoot.getByTestId('add-error');
+		this.noMatch = this.findRoot.getByTestId('find-empty');
 		this.shelfSearch = page.getByTestId('shelf-search');
 	}
 
@@ -169,29 +142,40 @@ export class CollectionPage {
 		return this.card(name).getByTestId(/^expansion-count-/);
 	}
 
-	async addManually(name: string): Promise<void> {
-		await this.page.locator('#btn-add-manual').click();
-		await this.page.locator('#form-name').fill(name);
-		await this.saveButton.click();
+	/** Opens Find from the tab bar and waits for its search box and for the Add by hand form. */
+	async openFind(): Promise<void> {
+		await this.page.getByTestId('nav-find').click();
+		await this.findSearch.waitFor();
+		await this.manualForm.waitFor();
 	}
 
-	/** Adds a game through the manual form, with every detail given, and waits until it is listed. */
-	async addGame(details: GameDetails): Promise<void> {
-		await this.page.locator('#btn-add-manual').click();
+	/** Adds a game by hand on Find, with every detail given. It ends on the page of the new game. */
+	async addHandGameOnFind(details: GameDetails): Promise<void> {
+		await this.openFind();
 		await this.fillForm(details);
-		await this.saveButton.click();
-		await this.page.locator('#modal-overlay.hidden').waitFor({ state: 'attached' });
+		await this.findRoot.getByTestId('manual-save').click();
+		await this.awaitGamePage(details.name);
+	}
+
+	/** Adds a game by hand on Find, goes back to the Shelf, and waits until the game is listed. */
+	async addGame(details: GameDetails): Promise<void> {
+		await this.addHandGameOnFind(details);
+		await this.backToShelf();
 		await this.card(details.name).waitFor();
 	}
 
-	async fillForm(details: Partial<GameDetails>): Promise<void> {
+	private async fillForm(details: GameDetails): Promise<void> {
 		for (const [field, value] of Object.entries(details) as [FormField, string][]) {
-			await this.page.locator(fieldIds[field]).fill(value);
+			await this.formField(field).fill(value);
 		}
 	}
 
 	formField(field: FormField): Locator {
-		return this.page.locator(fieldIds[field]);
+		return this.manualForm.getByTestId(fieldIds[field]);
+	}
+
+	private async awaitGamePage(name: string): Promise<void> {
+		await this.gamePage.root.getByRole('heading', { level: 1, name, exact: true }).waitFor();
 	}
 
 	/** Opens the edit sheet of a game added by hand, from its card on the Shelf. */
@@ -206,21 +190,16 @@ export class CollectionPage {
 		await this.gamePage.heading.filter({ hasText: name }).waitFor();
 	}
 
+	/** Opens the Shelf from the tab bar. */
+	async openShelf(): Promise<void> {
+		await this.page.getByTestId('nav-shelf').click();
+		await this.page.locator('#page-shelf').waitFor();
+	}
+
 	/** Leaves the open game page through its back link and waits until the page is gone. */
 	async backToShelf(): Promise<void> {
 		await this.gamePage.backLink.click();
 		await this.gamePage.root.waitFor({ state: 'hidden' });
-	}
-
-	/** Saves the Add dialog and waits until it is closed. */
-	async saveForm(): Promise<void> {
-		await this.saveButton.click();
-		await this.page.locator('#modal-overlay.hidden').waitFor({ state: 'attached' });
-	}
-
-	async closeModal(): Promise<void> {
-		await this.page.locator('#modal-close').click();
-		await this.page.locator('#modal-overlay.hidden').waitFor({ state: 'attached' });
 	}
 
 	/** Adds a known expansion on the open base game page and waits until its row shows that it is owned. */
@@ -254,21 +233,34 @@ export class CollectionPage {
 		await answered;
 	}
 
+	/** Types the query in the Find search box, and opens Find first if another page shows. */
 	async searchBgg(query: string): Promise<void> {
-		await this.fillAndAwaitSearch(this.bggSearchInput, query);
+		if (!(await this.findSearch.isVisible())) {
+			await this.openFind();
+		}
+		await this.fillAndAwaitSearch(this.findSearch, query);
 	}
 
-	/** Picks a search result and waits until the pre-filled form is open. */
-	async selectBggResult(name: string): Promise<void> {
-		await this.bggResults.locator('li', { hasText: name }).click();
-		await this.page.locator('#game-form').waitFor();
+	/** The result row of Find with exactly this name. */
+	resultRow(name: string): Locator {
+		return this.findRoot.getByTestId(/^result-\d+$/).filter({ has: this.page.getByText(name, { exact: true }) });
 	}
 
-	/** Searches BGG, picks the result, and saves the pre-filled form. */
-	async importFromBgg(query: string, resultName: string): Promise<void> {
-		await this.fillAndAwaitSearch(this.bggSearchInput, query);
-		await this.page.locator('#bgg-search-results li', { hasText: resultName }).click();
-		await this.saveButton.click();
+	/** The Add button of the result row with exactly this name. */
+	addResultButton(name: string): Locator {
+		return this.resultRow(name).getByTestId(/^add-result-/);
+	}
+
+	/** Searches BGG and clicks Add on the named result. It waits for no page, because the add may be refused. */
+	async tryImportFromBgg(query: string, name: string): Promise<void> {
+		await this.searchBgg(query);
+		await this.addResultButton(name).click();
+	}
+
+	/** Adds the named result of a BGG search. It ends on the page of the new game. */
+	async importFromBgg(query: string, name: string): Promise<void> {
+		await this.tryImportFromBgg(query, name);
+		await this.awaitGamePage(name);
 	}
 
 	async clickSyncBgg(): Promise<void> {

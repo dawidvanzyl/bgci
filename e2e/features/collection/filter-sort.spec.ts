@@ -5,9 +5,9 @@ test.describe('Filter — user filters the collection by name', { tag: ['@61IT11
 	test('S1 — filter by part of a name', async ({ page }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
-		await collection.addGame({ name: 'Volcano Run', categories: 'Plain' });
-		await collection.addGame({ name: 'Glacier Hop', categories: 'Plain' });
-		await collection.addGame({ name: 'Volcano Rescue', categories: 'Plain' });
+		await collection.addGame({ name: 'Volcano Run' });
+		await collection.addGame({ name: 'Glacier Hop' });
+		await collection.addGame({ name: 'Volcano Rescue' });
 		await collection.reload();
 
 		await collection.filter('volcano');
@@ -26,8 +26,8 @@ test.describe('Filter — a filter that matches nothing', { tag: ['@61IT16'] }, 
 	test('S1 — a filter that matches nothing', async ({ page }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
-		await collection.addGame({ name: 'Red Box', categories: 'Farming' });
-		await collection.addGame({ name: 'Blue Box', categories: 'Space' });
+		await collection.addGame({ name: 'Red Box' });
+		await collection.addGame({ name: 'Blue Box' });
 		await collection.reload();
 
 		await collection.filter('underwater');

@@ -26,8 +26,6 @@ async function expectPageOfHandExpansion(collection: CollectionPage, id: string)
 
 async function addSeafarersToImportedCatan(collection: CollectionPage): Promise<void> {
 	await collection.importFromBgg('catan', 'Catan');
-	await expect(collection.card('Catan')).toBeVisible();
-	await collection.openInfo('Catan');
 	await collection.addKnownBggExpansion('Catan: Seafarers');
 	await collection.backToShelf();
 }
