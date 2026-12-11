@@ -108,7 +108,11 @@ export async function searchBgg(q) {
 	}
 	// Only the 503 body is a sentence for the owner; other failure bodies can hold exception text
 	if (!res.ok) throw new Error(res.status === 503 ? await res.text() : noAnswer);
-	return res.json();
+	try {
+		return await res.json();
+	} catch {
+		throw new Error(noAnswer);
+	}
 }
 
 export async function fetchBggExpansions(bggId) {

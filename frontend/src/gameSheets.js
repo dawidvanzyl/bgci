@@ -13,7 +13,7 @@ const field = (label, name, testId, value, attributes, className = '') =>
 const number = (min, max = null, step = null) =>
 	['type="number"', `min="${min}"`, max && `max="${max}"`, step && `step="${step}"`].filter(Boolean).join(' ');
 
-/** The six fields of a game added by hand. The phone sheet that adds one gives the weight the full width. */
+/** The six fields of a game added by hand. */
 export function gameFields(game, { phone = false } = {}) {
 	const keypad = (mode) => (phone ? ` inputmode="${mode}"` : '');
 	const whole = (min, max) => number(min, max) + keypad('numeric');
