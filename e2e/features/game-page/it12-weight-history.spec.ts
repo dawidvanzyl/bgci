@@ -6,6 +6,7 @@ import {
 	expectSnapshotRow,
 	oneSnapshotLine,
 	openSeafarersWithThreeSnapshots,
+	type ExpectedCell,
 	type ExpectedSnapshot,
 } from '../../fixtures/metricHistory';
 import { addFromBggByApi, phoneViewport } from '../../fixtures/shelfSeeds';
@@ -13,8 +14,12 @@ import { GamePage } from '../../pages/GamePage';
 import { HistoryPanel } from '../../pages/HistoryPanel';
 
 const metricNames = ['All', 'Rating', 'Weight', 'Ratings'];
-/** The weights of the three snapshots, newest first. */
-const weightsNewestFirst = ['2.8', '2.6', '2.5'];
+/** The weight cells of the three snapshots, newest first, each with its neutral change mark. */
+const weightsNewestFirst: ExpectedCell[] = [
+	{ value: '2.8', mark: { text: '+0.2', tone: 'neutral', title: 'Up 0.2 from the snapshot before' } },
+	{ value: '2.6', mark: { text: '+0.1', tone: 'neutral', title: 'Up 0.1 from the snapshot before' } },
+	'2.5',
+];
 
 /** Three rows, newest first. Only the oldest one is marked as added. */
 async function expectThreeRows(history: HistoryPanel): Promise<void> {

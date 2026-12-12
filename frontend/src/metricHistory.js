@@ -45,6 +45,26 @@ export function ratingMark(current, previous) {
 		: { text: `−${amount}`, tone: 'worse', title: titleFor('Down', amount) };
 }
 
+/** A change that is neither better nor worse, such as the weight or the rating count. */
+function neutralMark(difference, amount) {
+	if (difference === 0) return null;
+	return difference > 0
+		? { text: `+${amount}`, tone: 'neutral', title: titleFor('Up', amount) }
+		: { text: `−${amount}`, tone: 'neutral', title: titleFor('Down', amount) };
+}
+
+export function weightMark(current, previous) {
+	if (current == null || previous == null) return null;
+	const difference = inTenths(current) - inTenths(previous);
+	return neutralMark(difference, (Math.abs(difference) / 10).toFixed(1));
+}
+
+export function ratingCountMark(current, previous) {
+	if (current == null || previous == null) return null;
+	const difference = current - previous;
+	return neutralMark(difference, formatRatingCount(Math.abs(difference)));
+}
+
 export function rankMark(current, previous) {
 	if (current == null || previous == null || current === previous) return null;
 	const places = Math.abs(current - previous);
@@ -62,6 +82,8 @@ export function historyView(snapshots, { pageSize = 10 } = {}) {
 			...formatSnapshotRow(snapshot),
 			isAdded: before === undefined,
 			ratingMark: ratingMark(snapshot.bggRating, before?.bggRating),
+			weightMark: weightMark(snapshot.bggWeight, before?.bggWeight),
+			ratingCountMark: ratingCountMark(snapshot.bggRatingCount, before?.bggRatingCount),
 			rankMark: rankMark(snapshot.bggRank, before?.bggRank),
 		};
 	});

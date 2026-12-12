@@ -379,10 +379,11 @@ table.hist { width: 100%; border-collapse: collapse; font-size: 14px; font-varia
 .hist th { color: var(--muted); font-weight: 500; }
 .hist .hist-text { text-align: left; }
 .hist-num { display: inline-flex; justify-content: flex-end; align-items: baseline; }
-.hist-slot { display: inline-block; width: 36px; margin-left: 4px; text-align: left; }
+.hist-slot { display: inline-block; width: 44px; margin-left: 4px; text-align: left; }
 .mk { font-size: 12px; font-weight: 700; }
 .mk[data-tone="better"] { color: var(--ok); }
 .mk[data-tone="worse"] { color: var(--fail); }
+.mk[data-tone="neutral"] { color: var(--muted); }
 .hist-more { display: flex; justify-content: center; margin-top: 12px; }
 .hist-state { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px 0; }
 

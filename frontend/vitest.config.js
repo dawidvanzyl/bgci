@@ -160,6 +160,10 @@ export default defineConfig({
 			{ name: '181UC9', description: 'A failed add of an expansion from Find names the expansion' },
 			{ name: '183UC23', description: 'A value is escaped for HTML' },
 			{ name: '183UC24', description: 'The chart points sit by time, and a single value is centred' },
+			{ name: '186UC1', description: 'A weight change has a neutral mark with its amount and title' },
+			{ name: '186UC2', description: 'A rating count change has a neutral mark in the compact form' },
+			{ name: '186UC3', description: 'No weight or rating count mark when the value is the same or missing' },
+			{ name: '186UC4', description: 'Each history row marks the weight and rating count against the snapshot before' },
 		],
 	},
 });

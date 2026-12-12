@@ -12,7 +12,7 @@ export const oneSnapshotLine = 'No changes from BGG since this game was added. T
 
 export interface ChangeMark {
 	text: string;
-	tone: 'better' | 'worse';
+	tone: 'better' | 'worse' | 'neutral';
 	title: string;
 }
 
@@ -29,8 +29,8 @@ export interface ExpectedSnapshot {
 	date: string;
 	added: boolean;
 	rating: ExpectedCell;
-	weight: string;
-	ratingCount: string;
+	weight: ExpectedCell;
+	ratingCount: ExpectedCell;
 	/** Absent in the table of an expansion, which has no Rank column. */
 	rank?: ExpectedCell;
 }
