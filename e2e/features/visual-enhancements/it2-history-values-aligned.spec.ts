@@ -12,7 +12,6 @@ import {
 	expectLeftInHeadingCell,
 	expectLeftUnderHeading,
 	expectMarkSlots,
-	expectNoMarkSlots,
 	expectSamePadding,
 	expectValuesUnderHeadings,
 } from '../../fixtures/snapshotLayout';
@@ -46,7 +45,8 @@ test.describe('History section — values line up under their headings', { tag: 
 		expectValuesUnderHeadings(layout, [column.rating, column.weight, column.ratingCount, column.rank]);
 		expectMarkSlots(layout, column.rating, ['+0.2', null]);
 		expectMarkSlots(layout, column.rank, ['▲ 3', null]);
-		expectNoMarkSlots(layout, [column.weight, column.ratingCount]);
+		expectMarkSlots(layout, column.weight, [null, null]);
+		expectMarkSlots(layout, column.ratingCount, [null, null]);
 		for (const [row, cells] of layout.rows.entries()) {
 			expectLeftUnderHeading(layout, column.date, cells[column.date].value, `the date of row ${row}`);
 		}

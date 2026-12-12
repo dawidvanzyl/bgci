@@ -7,7 +7,9 @@ import {
 	historyView,
 	metricChart,
 	rankMark,
+	ratingCountMark,
 	ratingMark,
+	weightMark,
 } from '../src/metricHistory.js';
 import { createHistory, createSnapshot } from './factories/snapshotFactory.js';
 
@@ -93,6 +95,61 @@ describe('change marks that do not show', () => {
 			['+0.1', '▲ 3'],
 			[null, '▼ 2'],
 			[null, null],
+			[null, null],
+		]);
+	});
+});
+
+describe('weightMark', () => {
+	it.each([
+		[2.8, 2.6, '+0.2', 'Up 0.2 from the snapshot before'],
+		[2.5, 2.6, '−0.1', 'Down 0.1 from the snapshot before'],
+	])('marks a weight of %s after %s as %s', { tags: ['186UC1'] }, (current, previous, text, title) => {
+		expect(weightMark(current, previous)).toEqual({ text, tone: 'neutral', title });
+	});
+});
+
+describe('ratingCountMark', () => {
+	it.each([
+		[54800, 52900, '+1.9k', 'Up 1.9k from the snapshot before'],
+		[52863, 52900, '−37', 'Down 37 from the snapshot before'],
+	])('marks a rating count of %i after %i as %s', { tags: ['186UC2'] }, (current, previous, text, title) => {
+		expect(ratingCountMark(current, previous)).toEqual({ text, tone: 'neutral', title });
+	});
+});
+
+describe('weight and rating count marks that do not show', () => {
+	it('gives no weight mark when both weights show the same at one decimal', { tags: ['186UC3'] }, () => {
+		expect(weightMark(2.53, 2.47)).toBeNull();
+	});
+
+	it.each([
+		[2.5, null],
+		[null, 2.5],
+	])('gives no weight mark for a weight of %s after %s', { tags: ['186UC3'] }, (current, previous) => {
+		expect(weightMark(current, previous)).toBeNull();
+	});
+
+	it.each([
+		[52900, 52900],
+		[52900, null],
+		[null, 52900],
+	])('gives no rating count mark for a count of %s after %s', { tags: ['186UC3'] }, (current, previous) => {
+		expect(ratingCountMark(current, previous)).toBeNull();
+	});
+});
+
+describe('historyView weight and rating count marks', () => {
+	it('marks the weight and rating count against the snapshot before', { tags: ['186UC4'] }, () => {
+		const marks = historyView(workedExample).rows.map((row) => [
+			row.weightMark?.text ?? null,
+			row.ratingCountMark?.text ?? null,
+		]);
+
+		expect(marks).toEqual([
+			[null, '+1.9k'],
+			['−0.1', '+1.2k'],
+			[null, '+1.8k'],
 			[null, null],
 		]);
 	});

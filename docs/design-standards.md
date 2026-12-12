@@ -718,9 +718,11 @@ History rules, for the `History` section of the game page:
 | No rank | `Not ranked` in `--muted` |
 | Rating mark | `+0.1` or `−0.1` (minus sign U+2212) |
 | Rank mark | `▲ 3` when the rank number went down (better), `▼ 3` when it went up (worse) |
+| Weight mark | `+0.1` or `−0.1`, compared at one decimal |
+| Rating count mark | `+` or `−` and the difference in the compact form of §7.1, such as `+37` or `+1.9k` |
 | Mark `title` | Such as `Up 0.1 from the snapshot before` and `Down 1 place from the snapshot before` |
-| Mark colour | Better is `--ok`, worse is `--fail` |
-| No mark | The same value at the shown precision, the first snapshot, or the first ranked snapshot after `Not ranked`. Weight and rating count have no mark |
+| Mark colour | Better is `--ok`, worse is `--fail`. The weight and rating count marks are neutral, in `--muted`: a change there is not better or worse |
+| No mark | The same value at the shown precision, the first snapshot, a missing value, or the first ranked snapshot after `Not ranked` |
 | BGG unavailable | The section does not change. The snapshots are stored values |
 
 Phone components

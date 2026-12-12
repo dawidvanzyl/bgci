@@ -8,7 +8,12 @@ const NO_SNAPSHOTS =
 	'No history for this game yet. A snapshot is saved the next time a refresh from BGG changes its rating, weight, rating count or rank.';
 const ONE_SNAPSHOT = 'No changes from BGG since this game was added. The charts show after the first change.';
 const NO_VALUES = 'No values for this metric.';
-const MARKED_COLUMNS = { rating: 'ratingMark', rank: 'rankMark' };
+const MARKED_COLUMNS = {
+	rating: 'ratingMark',
+	weight: 'weightMark',
+	ratingCount: 'ratingCountMark',
+	rank: 'rankMark',
+};
 
 function element(tag, className, text) {
 	const node = document.createElement(tag);

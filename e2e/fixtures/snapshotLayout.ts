@@ -49,16 +49,6 @@ export function expectMarkSlots(layout: TableLayout, column: number, marks: (str
 	}
 }
 
-/** The columns have no slot and no mark, in the heading and in every row. */
-export function expectNoMarkSlots(layout: TableLayout, columns: number[]): void {
-	for (const column of columns) {
-		for (const cell of [layout.headings[column], ...layout.rows.map((cells) => cells[column])]) {
-			expect(cell.slotCount, `Slots in column ${column}`).toBe(0);
-			expect(cell.markCount, `Marks in column ${column}`).toBe(0);
-		}
-	}
-}
-
 /** The heading cells and the body cells of every column have the same padding. */
 export function expectSamePadding(layout: TableLayout): void {
 	for (const cells of layout.rows) {
