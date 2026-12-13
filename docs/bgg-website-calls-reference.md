@@ -93,3 +93,64 @@ In the website, this call runs after the user picks Edit, then Delete from Colle
 The session cookies are HttpOnly. Chrome did not show them to the page script, so their names were not captured. The API write client keeps the session cookies from the login response itself, because its HTTP handler has cookie handling turned off. The cookies that the page script can see are only analytics and consent cookies: `_ga`, `__gads`, `__gpi`, `__eoi`, `FCCDCF`, `_ga_*` and `FCNEC`. They are not needed for a write.
 
 If the exact session cookie names are needed, read them in Chrome DevTools under Application, Cookies, and replace each value with a placeholder such as `{SESSION_ID}`.
+
+## Owner data spike (#75)
+
+Captured on 2026-12-13 in Chrome, signed in with the test account. Test game: Action Test, BGG id 3179.
+
+### My rating
+
+| Action | Call | Result |
+|---|---|---|
+| Read | `GET /api/collectionitem/{collid}` | `item.rating` and `item.rating_tstamp` |
+| Change | `PUT /api/collectionitem/{collid}` with body `{"item": {...}}` | HTTP 200 `{"message":"Item updated"}` |
+| Clear | The same `PUT` with `rating` set to 0 | The item stays |
+
+- A rating does not need ownership. Rating a game that was not in the collection made an item with no status. The body of that first call was not captured.
+- `PUT` replaces the item. A partial body erased the comment, the private comment and the price paid. A body without `rating` set the rating to 0. Read the item first, change `rating`, and send the whole item.
+- The same `PUT` twice makes no duplicate. `rating_tstamp` does not change on the second call.
+- BGG does not reject bad values. 0.5 is stored as 1. 11 and -1 are stored as 0, which erases the rating. Box Dragon must validate before it sends. 7.25 is kept, and 6.123456 is stored as 6.12346.
+- `null` and `"N/A"` also clear the rating.
+
+### Poll votes: weight, player count and recommended age
+
+The three votes use the same calls. A vote does not need ownership.
+
+| Action | Call |
+|---|---|
+| Find the poll | `GET /geekitempoll.php?action=view&itempolltype={type}&objectid={id}&objecttype=thing`, which returns `poll.pollid` |
+| Read my vote | `GET /geekpoll.php?action=results&pollid={pollid}`, field `pollquestions[].results.answers` |
+| Vote or change | `POST /poll/answer` with JSON `{"pollid": "{pollid}", "action": "answer", "q{question}r{row}": "c{column}r{row}"}` |
+| Remove | `POST /geekpoll.php` with JSON `{"pollid": "{pollid}", "action": "clear"}` |
+
+Each call answers HTTP 200. A signed-out vote also answers HTTP 200, with an HTML "requires you to login" message and no change, so check that the body has `poll`. A signed-out rating add answers 403. The POST calls send `Content-Type: application/json`, `X-KL-Ajax-Request: Ajax_Request` and an `Origin` header.
+
+The poll id differs per game. The question and column ids were the same on Action Test (3179) and Wingspan (266192).
+
+| Vote | `{type}` | Question | Rows | Columns |
+|---|---|---|---|---|
+| Weight | `boardgameweight` | 90859 | 844150 | 844145 to 844149 are 1 to 5 |
+| Minimum age | `playerage` | 6930 | 68233 | 68221 to 68232 are 2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 21 and up |
+| Maximum age | `playerage` | 6931 | 68246 | 68234 to 68245, the same ages |
+| Player count | `numplayers` | 2688 | From 24625 for 1 player | 24621 Best, 24622 Recommended, 24623 Not Recommended |
+
+- The same vote twice keeps one voter and makes no duplicate.
+- Age: the questions are independent. A vote for one keeps the other. An answer with no keys changes nothing.
+- Player count: one call replaces all rows. A row that is not sent loses its vote.
+- The last player-count row is "more than N". N differs per game, so read the row labels.
+- Clear removes every answer of the poll, so it also removes both age votes.
+- BGG does not reject an unknown column id. It stored 999999 as a weight vote. Box Dragon must validate before it sends.
+
+### Verified from Bruno
+
+Confirmed on BGG on 2026-12-13: the rating change (request 8), the weight, minimum age, maximum age and player-count votes (13, 14, 16), clearing the three polls (15) and removing the collection item (4). Request 1 must set the `bggusername` cookie. Without it the writes ran signed out.
+
+### Not verified
+
+- Request 6, which rates a game that has no collection item. The body of that website call was not captured.
+- Clearing a rating with `rating: 0` from Bruno. It works from the browser.
+- The XML API read of my rating for an item with no status.
+
+### Recording note
+
+The page wraps `XMLHttpRequest`, so a recorder on `XMLHttpRequest.prototype` sees nothing. A HAR file from Chrome DevTools has the calls. It can contain session cookies, so delete it after use and never commit it.

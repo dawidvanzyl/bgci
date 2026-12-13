@@ -1,0 +1,29 @@
+meta {
+  name: 12 poll results
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/geekpoll.php?action=results&pollid={{pollid}}
+  body: none
+  auth: none
+}
+
+params:query {
+  action: results
+  pollid: {{pollid}}
+}
+
+headers {
+  Accept: application/json
+  X-KL-Ajax-Request: Ajax_Request
+}
+
+docs {
+  Returns the results of the poll in `pollid`.
+
+  My own vote is in `pollquestions[].results.answers`. Each answer has `choiceidrow` and `choiceidcolumn`. The list is empty when the account did not vote.
+
+  The row labels are in `pollquestions[].results.question.choicesr`.
+}

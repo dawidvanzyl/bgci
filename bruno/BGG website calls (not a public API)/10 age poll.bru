@@ -1,0 +1,35 @@
+meta {
+  name: 10 age poll
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/geekitempoll.php?action=view&itempolltype=playerage&objectid={{objectId}}&objecttype=thing
+  body: none
+  auth: none
+}
+
+params:query {
+  action: view
+  itempolltype: playerage
+  objectid: {{objectId}}
+  objecttype: thing
+}
+
+headers {
+  Accept: application/json
+  X-KL-Ajax-Request: Ajax_Request
+}
+
+script:post-response {
+  if (res.body && res.body.poll) {
+    bru.setVar("pollid", res.body.poll.pollid);
+  }
+}
+
+docs {
+  Finds the poll of the game and stores its id in the runtime variable `pollid`. Each game has its own poll ids.
+
+  Run this request before the results, vote and clear requests of this poll.
+}

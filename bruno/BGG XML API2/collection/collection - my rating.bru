@@ -1,0 +1,25 @@
+meta {
+  name: collection - my rating
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/collection?username={{username}}&stats=1&rated=1
+  body: none
+  auth: inherit
+}
+
+params:query {
+  username: {{username}}
+  stats: 1
+  rated: 1
+}
+
+docs {
+  Returns every item that the account rated. My rating is the `value` attribute of `stats/rating` on each item.
+
+  Not verified in this spike. Run it to confirm that it returns a rated item with no status.
+
+  BGG answers HTTP 202 when it queued the request. Send the request again after a delay until the status is not 202.
+}

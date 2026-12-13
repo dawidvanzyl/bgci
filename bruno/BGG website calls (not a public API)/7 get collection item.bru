@@ -1,0 +1,28 @@
+meta {
+  name: 7 get collection item
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/collectionitem/{{collid}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  X-KL-Ajax-Request: Ajax_Request
+}
+
+script:post-response {
+  if (res.body && res.body.item) {
+    bru.setVar("item", res.body.item);
+  }
+}
+
+docs {
+  Reads one collection item, with `rating`, `rating_tstamp` and the comment fields.
+
+  Needs `collid` from request 3. Stores the item in the runtime variable `item` for request 8.
+}

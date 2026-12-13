@@ -1,0 +1,37 @@
+meta {
+  name: 8 update rating
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{baseUrl}}/api/collectionitem/{{collid}}
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  X-KL-Ajax-Request: Ajax_Request
+}
+
+body:json {
+  {}
+}
+
+script:pre-request {
+  const item = bru.getVar("item");
+  if (!item) {
+    throw new Error("Run request 7 first.");
+  }
+  req.setBody({ item: { ...item, rating: 6.5 } });
+}
+
+docs {
+  Changes my rating. Success: HTTP 200 with the body `{"message":"Item updated"}`.
+
+  The call REPLACES the item. A partial body erases the comment, the private comment and the price paid. A body without `rating` sets the rating to 0. So send the item from request 7 with only `rating` changed. Run request 7 again before each run.
+
+  `rating: 0` clears the rating. The same call, sent twice, makes no duplicate.
+}

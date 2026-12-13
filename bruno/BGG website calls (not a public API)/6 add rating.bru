@@ -1,0 +1,38 @@
+meta {
+  name: 6 add rating
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/collectionitem
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  X-KL-Ajax-Request: Ajax_Request
+}
+
+body:json {
+  {
+    "item": {
+      "collid": 0,
+      "objecttype": "thing",
+      "objectid": "{{objectId}}",
+      "objectname": "{{objectName}}",
+      "status": {},
+      "rating": 7
+    }
+  }
+}
+
+docs {
+  Rates a game that is not in the collection. This makes a new collection item with no status.
+  
+  Not verified: the website made such an item when the test account rated a game, but the body of that call was not captured. Run this request to confirm the body.
+  
+  Run request 3 first. Use this request only when request 3 returns no item, because `collid: 0` always makes a new item.
+}
