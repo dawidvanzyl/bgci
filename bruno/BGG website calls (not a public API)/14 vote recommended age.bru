@@ -1,0 +1,40 @@
+meta {
+  name: 14 vote recommended age
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/poll/answer
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  X-KL-Ajax-Request: Ajax_Request
+}
+
+body:json {
+  {
+    "pollid": "{{pollid}}",
+    "action": "answer",
+    "q6930r68233": "c68226r68233",
+    "q6931r68246": "c68241r68246"
+  }
+}
+
+docs {
+  Sets my recommended minimum age (8) and maximum age (12). Run request 10 first.
+
+  Minimum columns 68221 to 68232 and maximum columns 68234 to 68245 are the ages 2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 18 and "21 and up".
+
+  The two questions are independent. A vote for one only keeps the other.
+
+  Success: HTTP 200 with the poll results. The vote is public and counts in the community result. Run request 15 to remove it.
+}
+
+assert {
+  res.body.poll: isDefined
+}

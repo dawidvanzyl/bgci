@@ -24,7 +24,16 @@ body:json {
   }
 }
 
+script:post-response {
+  if (res.status === 204) {
+    const jar = bru.cookies.jar();
+    await jar.setCookie(bru.getEnvVar("baseUrl"), "bggusername", bru.getEnvVar("testUsername"));
+  }
+}
+
 docs {
+  After a 204 the script sets the `bggusername` cookie to the test user name. The API writer does the same after its login (`BggWriteHttpClient.LoginAsync`). Without it, BGG treats the later writes as signed out.
+
   Signs in as the BGG test account.
 
   Success: HTTP 204 with no body.

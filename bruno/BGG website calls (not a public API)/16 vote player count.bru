@@ -1,0 +1,43 @@
+meta {
+  name: 16 vote player count
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/poll/answer
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  X-KL-Ajax-Request: Ajax_Request
+}
+
+body:json {
+  {
+    "pollid": "{{pollid}}",
+    "action": "answer",
+    "q2688r24625": "c24623r24625",
+    "q2688r24626": "c24622r24626",
+    "q2688r24627": "c24621r24627"
+  }
+}
+
+docs {
+  Sets my player count vote. Run request 11 first. Each key is one row, `q2688r{row}`, and its value is `c{column}r{row}`.
+
+  Columns: 24621 = Best, 24622 = Recommended, 24623 = Not Recommended. More than one row can be Best.
+
+  The row ids start at 24625 for 1 player. The last row is "more than N" and N differs per game, so read the row labels from request 12.
+
+  The call REPLACES all rows. Send every row that must keep a vote.
+
+  Success: HTTP 200 with the poll results. The vote is public and counts in the community result. Run request 15 to remove it.
+}
+
+assert {
+  res.body.poll: isDefined
+}

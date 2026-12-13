@@ -1,0 +1,39 @@
+meta {
+  name: 13 vote weight
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/poll/answer
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  X-KL-Ajax-Request: Ajax_Request
+}
+
+body:json {
+  {
+    "pollid": "{{pollid}}",
+    "action": "answer",
+    "q90859r844150": "c844146r844150"
+  }
+}
+
+docs {
+  Sets my weight vote. Run request 9 first.
+
+  Columns: 844145 = 1 (Light), 844146 = 2, 844147 = 3, 844148 = 4, 844149 = 5 (Heavy).
+
+  A second vote changes the first one. BGG accepts an unknown column id and stores it, so validate before the send.
+
+  Success: HTTP 200 with the poll results. The vote is public and counts in the community result. Run request 15 to remove it.
+}
+
+assert {
+  res.body.poll: isDefined
+}

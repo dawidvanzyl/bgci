@@ -1,0 +1,32 @@
+meta {
+  name: 15 clear poll vote
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/geekpoll.php
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  X-KL-Ajax-Request: Ajax_Request
+}
+
+body:json {
+  {
+    "pollid": "{{pollid}}",
+    "action": "clear"
+  }
+}
+
+docs {
+  Removes all my answers in the poll in `pollid`. Success: HTTP 200 with the poll results.
+}
+
+assert {
+  res.body.poll: isDefined
+}
