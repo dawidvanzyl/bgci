@@ -25,5 +25,7 @@ public record BggGameDetails(
 	List<string> Subdomains,
 	IReadOnlyList<int> ParentBggIds,  // bggIds of base games this item is an expansion of (inbound links)
 	int? RatingCount,
-	int? Rank
+	int? Rank,
+	List<string> BestPlayerCounts,
+	int? CommunityAge
 );

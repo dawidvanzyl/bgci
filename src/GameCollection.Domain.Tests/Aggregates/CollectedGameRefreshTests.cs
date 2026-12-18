@@ -31,7 +31,9 @@ public sealed class CollectedGameRefreshTests
 			Categories: ["Economic"],
 			Mechanics: ["Network and Route Building"],
 			RatingCount: null,
-			Rank: null));
+			Rank: null,
+			BestCounts: [],
+			CommunityAge: null));
 
 		changed.ShouldBeTrue();
 		game.BggRating.ShouldBe(new BggRating(8.4m));
@@ -63,6 +65,8 @@ public sealed class CollectedGameRefreshTests
 	[InlineData("description")]
 	[InlineData("categories")]
 	[InlineData("mechanicsOrder")]
+	[InlineData("bestCounts")]
+	[InlineData("communityAge")]
 	[Trait("AC", "142UC1")]
 	public void RefreshFromBgg_OneValueDiffers_IsAChange(string value)
 	{
@@ -81,6 +85,8 @@ public sealed class CollectedGameRefreshTests
 			"description" => stored with { Description = "trade and build." },
 			"categories" => stored with { Categories = [] },
 			"mechanicsOrder" => stored with { Mechanics = ["Trading", "Dice Rolling"] },
+			"bestCounts" => stored with { BestCounts = ["4", "5"] },
+			"communityAge" => stored with { CommunityAge = 8 },
 			_ => throw new ArgumentOutOfRangeException(nameof(value), value, null)
 		};
 
@@ -88,6 +94,20 @@ public sealed class CollectedGameRefreshTests
 
 		changed.ShouldBeTrue();
 		Stored(game).ShouldBeEquivalentTo(answer);
+		game.LastChangedAt.ShouldBe(_second);
+	}
+
+	[Fact]
+	[Trait("AC", "190UC6")]
+	public void RefreshFromBgg_NewBestPlayerCountsAndCommunityAge_ChangesTheGameAndStoresBoth()
+	{
+		var game = CollectedGameFactory.CreateStoredBgg();
+
+		var changed = Refresh(game, _second, Stored(game) with { BestCounts = ["4", "8+"], CommunityAge = 8 });
+
+		changed.ShouldBeTrue();
+		game.BggBestPlayerCounts.ShouldBe(["4", "8+"]);
+		game.BggCommunityAge.ShouldBe(8);
 		game.LastChangedAt.ShouldBe(_second);
 	}
 
@@ -175,7 +195,9 @@ public sealed class CollectedGameRefreshTests
 		game.Categories.ToList(),
 		game.Mechanics.ToList(),
 		game.BggRatingCount?.Value,
-		game.BggRank?.Value);
+		game.BggRank?.Value,
+		game.BggBestPlayerCounts.ToList(),
+		game.BggCommunityAge);
 
 	private static bool Refresh(CollectedGame game, DateTime at, Answer answer) =>
 		game.RefreshFromBgg(
@@ -192,6 +214,8 @@ public sealed class CollectedGameRefreshTests
 			answer.Mechanics,
 			answer.RatingCount is { } ratingCount ? new BggRatingCount(ratingCount) : null,
 			answer.Rank is { } rank ? new BggRank(rank) : null,
+			answer.BestCounts,
+			answer.CommunityAge,
 			at);
 
 	private sealed record Answer(
@@ -207,5 +231,7 @@ public sealed class CollectedGameRefreshTests
 		List<string> Categories,
 		List<string> Mechanics,
 		int? RatingCount,
-		int? Rank);
+		int? Rank,
+		List<string> BestCounts,
+		int? CommunityAge);
 }

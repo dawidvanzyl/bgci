@@ -15,6 +15,8 @@ internal class GameRow
 	public decimal? BggWeight { get; set; }
 	public int? BggRatingCount { get; set; }
 	public int? BggRank { get; set; }
+	public string[] BggBestPlayerCounts { get; set; } = [];
+	public int? BggCommunityAge { get; set; }
 	public int? MinAge { get; set; }
 	public int? BestPlayerCountMin { get; set; }
 	public int? BestPlayerCountMax { get; set; }

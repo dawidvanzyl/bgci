@@ -138,49 +138,26 @@ public static class BggXmlParser
 			.Where(v => !string.IsNullOrEmpty(v))
 			.ToList();
 
-		// Derive best player count from the suggested_numplayers community poll
-		var poll = item.Elements("poll")
-			.FirstOrDefault(p => p.Attribute("name")?.Value == "suggested_numplayers");
-
+		var bestRows = ReadBestPlayerRows(item);
 		int? bestPlayerCountMin = null;
 		int? bestPlayerCountMax = null;
-
-		if (poll is not null &&
-			int.TryParse(poll.Attribute("totalvotes")?.Value, out var totalVotes) && totalVotes >= 10)
+		if (bestRows.Count > 0)
 		{
-			var entries = poll.Elements("results")
-				.Select(r =>
-				{
-					var raw = r.Attribute("numplayers")?.Value ?? "";
-					var isPlus = raw.EndsWith("+");
-					var numStr = isPlus ? raw.TrimEnd('+') : raw;
-					if (!int.TryParse(numStr, out var count) || count <= 0)
-						return null;
-					var bestVotes = int.TryParse(
-						r.Elements("result")
-						 .FirstOrDefault(x => x.Attribute("value")?.Value == "Best")
-						 ?.Attribute("numvotes")?.Value,
-						out var b) ? b : 0;
-					return new { Count = count, IsPlus = isPlus, Best = bestVotes };
-				})
-				.Where(x => x != null)
-				.ToList();
-
-			if (entries.Count > 0)
-			{
-				var topBest = entries.Max(x => x!.Best);
-				if (topBest > 0)
-				{
-					var winners = entries.Where(x => x!.Best == topBest).ToList();
-					var minWinner = winners.OrderBy(x => x!.Count).First()!;
-					var maxWinner = winners.OrderByDescending(x => x!.Count).First()!;
-					bestPlayerCountMin = minWinner.Count;
-					bestPlayerCountMax = (winners.Count > 1 || maxWinner.IsPlus)
-						? (maxWinner.IsPlus ? 99 : maxWinner.Count)
-						: (int?)null;
-				}
-			}
+			var minWinner = bestRows.OrderBy(x => x.Count).First();
+			var maxWinner = bestRows.OrderByDescending(x => x.Count).First();
+			bestPlayerCountMin = minWinner.Count;
+			bestPlayerCountMax = (bestRows.Count > 1 || maxWinner.IsPlus)
+				? (maxWinner.IsPlus ? 99 : maxWinner.Count)
+				: (int?)null;
 		}
+
+		var bestPlayerCounts = bestRows
+			.OrderBy(x => x.Count)
+			.ThenBy(x => x.IsPlus)
+			.Select(x => x.IsPlus ? $"{x.Count}+" : x.Count.ToString(CultureInfo.InvariantCulture))
+			.ToList();
+
+		var communityAge = ReadCommunityAge(item);
 
 		// Inbound boardgameexpansion links identify base games this item is an expansion of
 		var parentBggIds = item.Elements("link")
@@ -216,8 +193,76 @@ public static class BggXmlParser
 			Subdomains: subdomains,
 			ParentBggIds: parentBggIds,
 			RatingCount: ratingCount,
-			Rank: rank
+			Rank: rank,
+			BestPlayerCounts: bestPlayerCounts,
+			CommunityAge: communityAge
 		);
+	}
+
+	private sealed record BestPlayerRow(int Count, bool IsPlus);
+
+	private static List<BestPlayerRow> ReadBestPlayerRows(XElement item)
+	{
+		var poll = item.Elements("poll")
+			.FirstOrDefault(p => p.Attribute("name")?.Value == "suggested_numplayers");
+
+		if (poll is null ||
+			!int.TryParse(poll.Attribute("totalvotes")?.Value, out var totalVotes) || totalVotes < 10)
+			return [];
+
+		var entries = poll.Elements("results")
+			.Select(r =>
+			{
+				var raw = r.Attribute("numplayers")?.Value ?? "";
+				var isPlus = raw.EndsWith("+");
+				var numStr = isPlus ? raw.TrimEnd('+') : raw;
+				if (!int.TryParse(numStr, out var count) || count <= 0)
+					return null;
+				var bestVotes = int.TryParse(
+					r.Elements("result")
+					 .FirstOrDefault(x => x.Attribute("value")?.Value == "Best")
+					 ?.Attribute("numvotes")?.Value,
+					out var b) ? b : 0;
+				return new { Row = new BestPlayerRow(count, isPlus), Best = bestVotes };
+			})
+			.Where(x => x != null)
+			.Select(x => x!)
+			.ToList();
+
+		if (entries.Count == 0)
+			return [];
+
+		var topBest = entries.Max(x => x.Best);
+		return topBest > 0
+			? entries.Where(x => x.Best == topBest).Select(x => x.Row).ToList()
+			: [];
+	}
+
+	private static int? ReadCommunityAge(XElement item)
+	{
+		var poll = item.Elements("poll")
+			.FirstOrDefault(p => p.Attribute("name")?.Value == "suggested_playerage");
+
+		if (poll is null ||
+			!int.TryParse(poll.Attribute("totalvotes")?.Value, out var totalVotes) || totalVotes <= 0)
+			return null;
+
+		var answers = poll.Descendants("result")
+			.Select(r =>
+			{
+				var digits = new string((r.Attribute("value")?.Value ?? "").Trim().TakeWhile(char.IsDigit).ToArray());
+				var ok = int.TryParse(digits, out var age);
+				var votes = int.TryParse(r.Attribute("numvotes")?.Value, out var v) ? v : 0;
+				return new { Ok = ok, Age = age, Votes = votes };
+			})
+			.Where(x => x.Ok)
+			.ToList();
+
+		if (answers.Count == 0)
+			return null;
+
+		var top = answers.Max(x => x.Votes);
+		return top > 0 ? answers.Where(x => x.Votes == top).Min(x => x.Age) : null;
 	}
 
 	/// <summary>

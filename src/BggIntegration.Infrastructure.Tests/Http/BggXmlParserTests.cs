@@ -149,4 +149,99 @@ public sealed class BggXmlParserTests
 
 		links.ShouldHaveSingleItem().Name.ShouldBe("Seafarers");
 	}
+
+	[Fact]
+	[Trait("AC", "190UC1")]
+	public void ParseGameDetails_BestVotesTieBetweenFourAndFive_HoldsBoth()
+	{
+		var doc = XDocument.Parse(ThingWithPolls(
+			NumPlayersPoll(20, ("3", 2), ("4", 9), ("5", 9), ("6", 1))));
+
+		var details = BggXmlParser.ParseGameDetails(doc, 13);
+
+		details.ShouldNotBeNull();
+		details.BestPlayerCounts.ShouldBe(["4", "5"]);
+		(details.BestPlayerCountMin, details.BestPlayerCountMax).ShouldBe((4, 5));
+	}
+
+	[Fact]
+	[Trait("AC", "190UC2")]
+	public void ParseGameDetails_FewerThanTenVotes_HoldsNoBestCounts()
+	{
+		var doc = XDocument.Parse(ThingWithPolls(NumPlayersPoll(9, ("4", 6), ("5", 1))));
+
+		var details = BggXmlParser.ParseGameDetails(doc, 13);
+
+		details.ShouldNotBeNull();
+		details.BestPlayerCounts.ShouldBeEmpty();
+	}
+
+	[Fact]
+	[Trait("AC", "190UC2")]
+	public void ParseGameDetails_NoBestVote_HoldsNoBestCounts()
+	{
+		var doc = XDocument.Parse(ThingWithPolls(NumPlayersPoll(20, ("4", 0), ("5", 0))));
+
+		var details = BggXmlParser.ParseGameDetails(doc, 13);
+
+		details.ShouldNotBeNull();
+		details.BestPlayerCounts.ShouldBeEmpty();
+	}
+
+	[Fact]
+	[Trait("AC", "190UC3")]
+	public void ParseGameDetails_LastRowHasTheMostBestVotes_HoldsThatRowAsMoreThan()
+	{
+		var doc = XDocument.Parse(ThingWithPolls(NumPlayersPoll(30, ("6", 3), ("7", 4), ("8+", 15))));
+
+		var details = BggXmlParser.ParseGameDetails(doc, 13);
+
+		details.ShouldNotBeNull();
+		details.BestPlayerCounts.ShouldBe(["8+"]);
+	}
+
+	[Fact]
+	[Trait("AC", "190UC4")]
+	public void ParseGameDetails_AgeEightHasTheMostVotes_HoldsCommunityAgeEight()
+	{
+		var doc = XDocument.Parse(ThingWithPolls(PlayerAgePoll(30, ("6", 2), ("8", 18), ("10", 7), ("21 and up", 3))));
+
+		var details = BggXmlParser.ParseGameDetails(doc, 13);
+
+		details.ShouldNotBeNull();
+		details.CommunityAge.ShouldBe(8);
+	}
+
+	[Fact]
+	[Trait("AC", "190UC5")]
+	public void ParseGameDetails_AgePollWithNoVotes_HoldsNoCommunityAge()
+	{
+		var doc = XDocument.Parse(ThingWithPolls(PlayerAgePoll(0, ("6", 0), ("8", 0))));
+
+		var details = BggXmlParser.ParseGameDetails(doc, 13);
+
+		details.ShouldNotBeNull();
+		details.CommunityAge.ShouldBeNull();
+	}
+
+	[Fact]
+	[Trait("AC", "190UC5")]
+	public void ParseGameDetails_NoAgePoll_HoldsNoCommunityAge()
+	{
+		var details = BggXmlParser.ParseGameDetails(XDocument.Parse(ThingWithPolls("")), 13);
+
+		details.ShouldNotBeNull();
+		details.CommunityAge.ShouldBeNull();
+	}
+
+	private static string ThingWithPolls(string polls) =>
+		$"""<items><item type="boardgame" id="13"><name type="primary" value="Catan"/>{polls}</item></items>""";
+
+	private static string NumPlayersPoll(int totalVotes, params (string Players, int Best)[] rows) =>
+		$"""<poll name="suggested_numplayers" title="User Suggested Number of Players" totalvotes="{totalVotes}">{string.Concat(rows.Select(r =>
+			$"""<results numplayers="{r.Players}"><result value="Best" numvotes="{r.Best}"/><result value="Recommended" numvotes="0"/><result value="Not Recommended" numvotes="0"/></results>"""))}</poll>""";
+
+	private static string PlayerAgePoll(int totalVotes, params (string Age, int Votes)[] answers) =>
+		$"""<poll name="suggested_playerage" title="User Suggested Player Age" totalvotes="{totalVotes}"><results>{string.Concat(answers.Select(a =>
+			$"""<result value="{a.Age}" numvotes="{a.Votes}"/>"""))}</results></poll>""";
 }

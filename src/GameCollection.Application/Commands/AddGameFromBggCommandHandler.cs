@@ -69,7 +69,9 @@ public class AddGameFromBggCommandHandler : IRequestHandler<AddGameFromBggComman
 				: null,
 			bggRank: request.BggRank.HasValue
 				? new BggRank(request.BggRank.Value)
-				: null
+				: null,
+			bggBestPlayerCounts: request.BggBestPlayerCounts,
+			bggCommunityAge: request.BggCommunityAge
 		);
 
 		await _repository.AddAsync(game, cancellationToken);

@@ -373,7 +373,7 @@ public sealed class PostgresCollectedGameRepositoryTests
 
 		game.RefreshFromBgg(
 			new BggRating(8.4m), new BggWeight(3.6m), 3, 4, new PlayTime(75), 45, 100, 13, "New description",
-			["Economic"], ["Network", "Trading"], null, null, refreshedAt);
+			["Economic"], ["Network", "Trading"], null, null, ["4", "8+"], 8, refreshedAt);
 		await repository.UpdateRefreshedAsync(game, TestContext.Current.CancellationToken);
 		var stored = await repository.GetByIdAsync(game.Id, TestContext.Current.CancellationToken);
 
@@ -389,6 +389,8 @@ public sealed class PostgresCollectedGameRepositoryTests
 		stored.Description.ShouldBe("New description");
 		stored.Categories.ShouldBe(["Economic"]);
 		stored.Mechanics.ShouldBe(["Network", "Trading"]);
+		stored.BggBestPlayerCounts.ShouldBe(["4", "8+"]);
+		stored.BggCommunityAge.ShouldBe(8);
 		stored.UpdatedAt.ShouldBe(refreshedAt);
 		stored.LastChangedAt.ShouldBe(refreshedAt);
 		stored.LastRefreshedAt.ShouldBe(refreshedAt);
@@ -435,7 +437,7 @@ public sealed class PostgresCollectedGameRepositoryTests
 		game.RefreshFromBgg(
 			game.BggRating, game.BggWeight, game.BestPlayerCountMin, game.BestPlayerCountMax, game.PlayTime,
 			game.MinPlayTimeMinutes, game.MaxPlayTimeMinutes, game.MinAge, game.Description,
-			game.Categories, game.Mechanics, new BggRatingCount(53100), new BggRank(498), refreshedAt);
+			game.Categories, game.Mechanics, new BggRatingCount(53100), new BggRank(498), game.BggBestPlayerCounts, game.BggCommunityAge, refreshedAt);
 		await repository.UpdateRefreshedAsync(game, TestContext.Current.CancellationToken);
 		var stored = await repository.GetByIdAsync(game.Id, TestContext.Current.CancellationToken);
 

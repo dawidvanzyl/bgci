@@ -80,7 +80,9 @@ public static class CollectedGameFactory
 		DateTime? addedAt = null,
 		int? ratingCount = null,
 		int? rank = null,
-		DateTime? lastChangedAt = null)
+		DateTime? lastChangedAt = null,
+		IEnumerable<string>? bestPlayerCounts = null,
+		int? communityAge = null)
 	{
 		var added = addedAt ?? new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 		return CollectedGame.Reconstitute(
@@ -113,7 +115,9 @@ public static class CollectedGameFactory
 			lastRefreshedAt: lastRefreshedAt,
 			lastChangedAt: lastChangedAt,
 			bggRatingCount: ratingCount is not null ? new BggRatingCount(ratingCount.Value) : null,
-			bggRank: rank is not null ? new BggRank(rank.Value) : null);
+			bggRank: rank is not null ? new BggRank(rank.Value) : null,
+			bggBestPlayerCounts: bestPlayerCounts ?? [],
+			bggCommunityAge: communityAge);
 	}
 
 	public static CollectedGame CreateFromBgg(

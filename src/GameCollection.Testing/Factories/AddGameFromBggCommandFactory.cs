@@ -14,7 +14,9 @@ public static class AddGameFromBggCommandFactory
 		long? bggCollId = null,
 		Guid? parentGameId = null,
 		int? ratingCount = null,
-		int? rank = null)
+		int? rank = null,
+		List<string>? bestPlayerCounts = null,
+		int? communityAge = null)
 	{
 		return new AddGameFromBggCommand(
 			Name: name,
@@ -42,6 +44,8 @@ public static class AddGameFromBggCommandFactory
 			SkipBggWrite: skipBggWrite,
 			ParentGameId: parentGameId,
 			BggRatingCount: ratingCount,
-			BggRank: rank);
+			BggRank: rank,
+			BggBestPlayerCounts: bestPlayerCounts,
+			BggCommunityAge: communityAge);
 	}
 }

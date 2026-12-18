@@ -51,6 +51,8 @@ public sealed class PostgresCollectedGameRepository : ICollectedGameRepository
 		parameters.Add("p_updated_at", game.UpdatedAt);
 		parameters.Add("p_bgg_rating_count", game.BggRatingCount?.Value);
 		parameters.Add("p_bgg_rank", game.BggRank?.Value);
+		parameters.Add("p_bgg_best_player_counts", game.BggBestPlayerCounts.ToArray());
+		parameters.Add("p_bgg_community_age", game.BggCommunityAge);
 		await connection.ExecuteAsync(Call("create_collected_game", parameters, cancellationToken));
 	}
 
@@ -93,6 +95,8 @@ public sealed class PostgresCollectedGameRepository : ICollectedGameRepository
 		parameters.Add("p_last_refreshed_at", game.LastRefreshedAt);
 		parameters.Add("p_bgg_rating_count", game.BggRatingCount?.Value);
 		parameters.Add("p_bgg_rank", game.BggRank?.Value);
+		parameters.Add("p_bgg_best_player_counts", game.BggBestPlayerCounts.ToArray());
+		parameters.Add("p_bgg_community_age", game.BggCommunityAge);
 		await connection.ExecuteAsync(Call("update_collected_game_refresh", parameters, cancellationToken));
 	}
 
@@ -213,7 +217,9 @@ public sealed class PostgresCollectedGameRepository : ICollectedGameRepository
 				: null,
 			bggRank: row.BggRank.HasValue
 				? new BggRank(row.BggRank.Value)
-				: null
+				: null,
+			bggBestPlayerCounts: row.BggBestPlayerCounts,
+			bggCommunityAge: row.BggCommunityAge
 		);
 
 		game.SetExpansionCount(row.ExpansionCount);

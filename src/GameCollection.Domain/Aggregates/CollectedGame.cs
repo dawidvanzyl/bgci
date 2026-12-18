@@ -12,6 +12,7 @@ public class CollectedGame
 	private readonly List<string> _artists = new();
 	private readonly List<string> _publishers = new();
 	private readonly List<string> _subdomains = new();
+	private readonly List<string> _bggBestPlayerCounts = new();
 
 	public GameId Id { get; private set; }
 	public GameName Name { get; private set; }
@@ -35,6 +36,8 @@ public class CollectedGame
 	public IReadOnlyList<string> Artists => _artists.AsReadOnly();
 	public IReadOnlyList<string> Publishers => _publishers.AsReadOnly();
 	public IReadOnlyList<string> Subdomains => _subdomains.AsReadOnly();
+	public IReadOnlyList<string> BggBestPlayerCounts => _bggBestPlayerCounts.AsReadOnly();
+	public int? BggCommunityAge { get; private set; }
 	public BggGameId? BggId { get; private set; }
 	public long? BggCollId { get; private set; }
 	public BggStatus? BggStatus { get; private set; }
@@ -81,7 +84,9 @@ public class CollectedGame
 		GameId? parentGameId = null,
 		BggStatus? bggStatus = null,
 		BggRatingCount? bggRatingCount = null,
-		BggRank? bggRank = null)
+		BggRank? bggRank = null,
+		IEnumerable<string>? bggBestPlayerCounts = null,
+		int? bggCommunityAge = null)
 	{
 		if ((bggId is null) != (bggStatus is null))
 			throw new ArgumentException("A game has a BGG status exactly when it has a BGG id.", nameof(bggStatus));
@@ -107,6 +112,7 @@ public class CollectedGame
 			BggStatus = bggStatus,
 			BggRatingCount = bggRatingCount,
 			BggRank = bggRank,
+			BggCommunityAge = bggCommunityAge,
 			ParentGameId = parentGameId,
 			AddedAt = DateTime.UtcNow,
 			UpdatedAt = DateTime.UtcNow
@@ -124,6 +130,8 @@ public class CollectedGame
 			game._publishers.AddRange(publishers);
 		if (subdomains is not null)
 			game._subdomains.AddRange(subdomains);
+		if (bggBestPlayerCounts is not null)
+			game._bggBestPlayerCounts.AddRange(bggBestPlayerCounts);
 
 		game._domainEvents.Add(new GameAddedToCollection(game.Id, game.Name));
 		return game;
@@ -209,11 +217,14 @@ public class CollectedGame
 		IEnumerable<string> mechanics,
 		BggRatingCount? bggRatingCount,
 		BggRank? bggRank,
+		IEnumerable<string> bggBestPlayerCounts,
+		int? bggCommunityAge,
 		DateTime refreshedAt)
 	{
 		EnsureBggSourced();
 		var newCategories = categories.ToList();
 		var newMechanics = mechanics.ToList();
+		var newBestPlayerCounts = bggBestPlayerCounts.ToList();
 		var changed = BggRating != bggRating
 			|| BggWeight != bggWeight
 			|| BggRatingCount != bggRatingCount
@@ -224,9 +235,11 @@ public class CollectedGame
 			|| MinPlayTimeMinutes != minPlayTimeMinutes
 			|| MaxPlayTimeMinutes != maxPlayTimeMinutes
 			|| MinAge != minAge
+			|| BggCommunityAge != bggCommunityAge
 			|| !string.Equals(Description, description, StringComparison.Ordinal)
 			|| !_categories.SequenceEqual(newCategories, StringComparer.Ordinal)
-			|| !_mechanics.SequenceEqual(newMechanics, StringComparer.Ordinal);
+			|| !_mechanics.SequenceEqual(newMechanics, StringComparer.Ordinal)
+			|| !_bggBestPlayerCounts.SequenceEqual(newBestPlayerCounts, StringComparer.Ordinal);
 
 		if (changed)
 		{
@@ -245,6 +258,9 @@ public class CollectedGame
 			_categories.AddRange(newCategories);
 			_mechanics.Clear();
 			_mechanics.AddRange(newMechanics);
+			BggCommunityAge = bggCommunityAge;
+			_bggBestPlayerCounts.Clear();
+			_bggBestPlayerCounts.AddRange(newBestPlayerCounts);
 			UpdatedAt = refreshedAt;
 			LastChangedAt = refreshedAt;
 			_domainEvents.Add(new GameDetailsUpdated(Id, Name));
@@ -316,7 +332,9 @@ public class CollectedGame
 		DateTime? lastRefreshedAt,
 		DateTime? lastChangedAt,
 		BggRatingCount? bggRatingCount,
-		BggRank? bggRank)
+		BggRank? bggRank,
+		IEnumerable<string> bggBestPlayerCounts,
+		int? bggCommunityAge)
 	{
 		var game = new CollectedGame
 		{
@@ -343,7 +361,8 @@ public class CollectedGame
 			LastRefreshedAt = lastRefreshedAt,
 			LastChangedAt = lastChangedAt,
 			BggRatingCount = bggRatingCount,
-			BggRank = bggRank
+			BggRank = bggRank,
+			BggCommunityAge = bggCommunityAge
 		};
 		game._categories.AddRange(categories);
 		game._mechanics.AddRange(mechanics);
@@ -351,6 +370,7 @@ public class CollectedGame
 		game._artists.AddRange(artists);
 		game._publishers.AddRange(publishers);
 		game._subdomains.AddRange(subdomains);
+		game._bggBestPlayerCounts.AddRange(bggBestPlayerCounts);
 		return game;
 	}
 }

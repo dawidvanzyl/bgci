@@ -233,7 +233,9 @@ public class RunBggSyncCommandHandler : IRequestHandler<RunBggSyncCommand>
 			SkipBggWrite: true,
 			ParentGameId: parentGameId,
 			BggRatingCount: details.RatingCount,
-			BggRank: details.Rank);
+			BggRank: details.Rank,
+			BggBestPlayerCounts: details.BestPlayerCounts.ToList(),
+			BggCommunityAge: details.CommunityAge);
 
 		await _mediator.Send(command, cancellationToken);
 		run.Added++;

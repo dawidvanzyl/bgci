@@ -161,7 +161,9 @@ public class RunBggRefreshCommandHandler : IRequestHandler<RunBggRefreshCommand>
 			Categories: details.Categories,
 			Mechanics: details.Mechanics,
 			BggRatingCount: details.RatingCount,
-			BggRank: details.Rank);
+			BggRank: details.Rank,
+			BggBestPlayerCounts: details.BestPlayerCounts,
+			BggCommunityAge: details.CommunityAge);
 
 	private async Task RecordAsync(RefreshRun run, BggSyncRunResult result, string? error)
 	{

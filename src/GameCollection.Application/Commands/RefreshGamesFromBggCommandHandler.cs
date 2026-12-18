@@ -97,5 +97,7 @@ public class RefreshGamesFromBggCommandHandler : IRequestHandler<RefreshGamesFro
 			mechanics: refresh.Mechanics,
 			bggRatingCount: refresh.BggRatingCount.HasValue ? new BggRatingCount(refresh.BggRatingCount.Value) : null,
 			bggRank: refresh.BggRank.HasValue ? new BggRank(refresh.BggRank.Value) : null,
+			bggBestPlayerCounts: refresh.BggBestPlayerCounts,
+			bggCommunityAge: refresh.BggCommunityAge,
 			refreshedAt: refreshedAt);
 }

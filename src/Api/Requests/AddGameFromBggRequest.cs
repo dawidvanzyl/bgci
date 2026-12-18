@@ -24,5 +24,7 @@ public record AddGameFromBggRequest(
 	int BggId,
 	Guid? ParentGameId = null,
 	int? BggRatingCount = null,
-	int? BggRank = null
+	int? BggRank = null,
+	List<string>? BggBestPlayerCounts = null,
+	int? BggCommunityAge = null
 );
