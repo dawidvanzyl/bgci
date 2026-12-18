@@ -221,6 +221,7 @@ export class GamePage {
 
 	/** Opens the rating sheet from `Change`, or from `+ Add yours` when the game has no rating. */
 	async openRatingSheet(): Promise<void> {
+		await this.ratingChange.or(this.ratingAdd).first().waitFor();
 		if (await this.ratingChange.isVisible()) {
 			await this.ratingChange.click();
 		} else {
