@@ -116,6 +116,100 @@ public sealed class GamesEndpointTests
 		game.RootElement.GetProperty("playTimeMinutes").GetInt32().ShouldBe(90);
 	}
 
+	[Fact]
+	[Trait("AC", "192UC3")]
+	public async Task PutRating_BggGame_AnswersNoContentAndTheGameShowsTheRatingAsPending()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var id = await AddBggGameAsync(client);
+
+		var saved = await client.PutAsJsonAsync($"/api/games/{id}/owner-values/rating", new { rating = 8.5 }, TestContext.Current.CancellationToken);
+
+		saved.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+		using var game = JsonDocument.Parse(await client.GetStringAsync($"/api/games/{id}", TestContext.Current.CancellationToken));
+		game.RootElement.GetProperty("ownerRating").GetDecimal().ShouldBe(8.5m);
+		game.RootElement.GetProperty("ownerRatingStatus").GetString().ShouldBe("pending");
+	}
+
+	[Theory]
+	[Trait("AC", "192UC2")]
+	[InlineData("7.3")]
+	[InlineData("0")]
+	[InlineData("11")]
+	[InlineData("null")]
+	public async Task PutRating_RatingNotAllowed_AnswersConflictWithTheReasonCodeAndKeepsTheGame(string rating)
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var id = await AddBggGameAsync(client);
+		using var content = new StringContent($"{{\"rating\":{rating}}}", System.Text.Encoding.UTF8, "application/json");
+
+		var refused = await client.PutAsync($"/api/games/{id}/owner-values/rating", content, TestContext.Current.CancellationToken);
+
+		refused.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+		(await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("""{"reason":"rating-not-allowed"}""");
+		using var game = JsonDocument.Parse(await client.GetStringAsync($"/api/games/{id}", TestContext.Current.CancellationToken));
+		game.RootElement.GetProperty("ownerRatingStatus").ValueKind.ShouldBe(JsonValueKind.Null);
+	}
+
+	[Fact]
+	[Trait("AC", "192UC4")]
+	public async Task PutAndDeleteRating_GameAddedByHand_AnswerConflictWithTheReasonCode()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var created = await client.PostAsJsonAsync("/api/games", new { name = "Homebrew" }, TestContext.Current.CancellationToken);
+		var id = JsonDocument.Parse(await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).RootElement.GetGuid();
+
+		var saved = await client.PutAsJsonAsync($"/api/games/{id}/owner-values/rating", new { rating = 8 }, TestContext.Current.CancellationToken);
+		var cleared = await client.DeleteAsync($"/api/games/{id}/owner-values/rating", TestContext.Current.CancellationToken);
+
+		saved.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+		(await saved.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("""{"reason":"rating-needs-bgg-game"}""");
+		cleared.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+		(await cleared.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("""{"reason":"rating-needs-bgg-game"}""");
+	}
+
+	[Fact]
+	[Trait("AC", "192UC5")]
+	public async Task DeleteRating_GameWithARating_AnswersNoContentAndTheGameShowsNoRatingAsPending()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var id = await AddBggGameAsync(client);
+		await client.PutAsJsonAsync($"/api/games/{id}/owner-values/rating", new { rating = 8 }, TestContext.Current.CancellationToken);
+
+		var cleared = await client.DeleteAsync($"/api/games/{id}/owner-values/rating", TestContext.Current.CancellationToken);
+
+		cleared.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+		using var game = JsonDocument.Parse(await client.GetStringAsync($"/api/games/{id}", TestContext.Current.CancellationToken));
+		game.RootElement.GetProperty("ownerRating").ValueKind.ShouldBe(JsonValueKind.Null);
+		game.RootElement.GetProperty("ownerRatingStatus").GetString().ShouldBe("pending");
+	}
+
+	[Fact]
+	[Trait("AC", "192UC3")]
+	public async Task PutAndDeleteRating_UnknownGame_AnswerNotFound()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var id = Guid.NewGuid();
+
+		var saved = await client.PutAsJsonAsync($"/api/games/{id}/owner-values/rating", new { rating = 8 }, TestContext.Current.CancellationToken);
+		var cleared = await client.DeleteAsync($"/api/games/{id}/owner-values/rating", TestContext.Current.CancellationToken);
+
+		saved.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+		cleared.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+	}
+
+	private static async Task<Guid> AddBggGameAsync(HttpClient client)
+	{
+		var created = await client.PostAsJsonAsync("/api/games/from-bgg", new { name = "Azul", bggId = 230802 }, TestContext.Current.CancellationToken);
+		using var body = JsonDocument.Parse(await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+		return body.RootElement.GetProperty("id").GetGuid();
+	}
+
 	private async Task<ApiFactory> StartAsync() =>
 		new(await _postgres.CreateDatabaseAsync(), await _postgres.CreateDatabaseAsync());
 }
