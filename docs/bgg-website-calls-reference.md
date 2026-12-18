@@ -161,6 +161,17 @@ The jobs service reads my rating and my three votes with the signed-in session o
 - Ids may come as numbers or as strings.
 - Not verified against the real BGG: that `pollquestions` is at the root of the results body, the field names of a `choicesr` entry, the text of the plain rows, the text of the last row ("more than N"), and the HTTP 404 of a missing collection item. A capture with Bruno (requests 7 and 9 to 12, test account) wins over this text. The live writer suite confirms the shapes. It is not known whether a signed-out read of the results also answers HTML. The collection item read answers 401 or 403 when signed out, so a passing collection read comes first.
 
+### Writing my rating (#192)
+
+The jobs service sends a rating in three steps, all under the step name `rating`:
+
+1. `GET /api/collectionitem/{collid}` reads the whole item. A 401 or 403 gets one new login. Any other status except 200 fails the step.
+2. The client changes only `item.rating`: the new value, or `0` for a clear. Every other field stays as it came.
+3. `PUT /api/collectionitem/{collid}` sends `{"item": ...}`. The answer must be `{"message":"Item updated"}`.
+
+BGG stores bad values without an error, so the client refuses a rating that is not 1 to 10 in steps of 0.5 before any call.
+A rating of a game with no collection item is not sent: the rating waits for the add of the game. The live writer suite adds a rating of 7.5 to the test item, reads it back, clears it with `0` and reads that back, before it removes the item.
+
 ### Verified from Bruno
 
 Confirmed on BGG on 2026-12-13: the rating change (request 8), the weight, minimum age, maximum age and player-count votes (13, 14, 16), clearing the three polls (15) and removing the collection item (4). Request 1 must set the `bggusername` cookie. Without it the writes ran signed out.

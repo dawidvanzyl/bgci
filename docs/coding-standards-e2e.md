@@ -140,6 +140,7 @@ The jobs service logs in with `Bgg__Username` and `Bgg__Password`. Tests never c
   - `report().attempts` lists every write in start order with `action`, `username`, `bggId`, `collId`, `outcome` (`accepted`, `failed` or `rejected`), `startedAt` and `endedAt`.
     `endedAt` is null while the write is held. `report().maxConcurrentWrites` is the most writes in progress at one moment since the last reset.
   - `reset()` answers every held write with 503 first.
+- It also serves the rating write: `PUT api/collectionitem/{collId}` with the whole item as JSON. It needs a live session and answers 404 for an unknown item. It is a write: it has an attempt (action `rating`, with the `rating` the request sent), it can be held and it can fail on request. An accepted write answers `{"message":"Item updated"}` and sets the rating that the item read answers; a rating of `0`, `null` or `"N/A"` clears it. The report lists each accepted rating write with its `rating` and `keptFields`, which is true when the body still held the comment and the status of the item.
 - It also serves the three signed-in reads of the owner values: the collection item (`GET api/collectionitem/{collId}`,
   which answers `item.rating` and 404 for an unknown item), the poll view (`GET geekitempoll.php`, which answers
   `poll.pollid`) and the poll results (`GET geekpoll.php?action=results`, which answers `pollquestions` with the answers
