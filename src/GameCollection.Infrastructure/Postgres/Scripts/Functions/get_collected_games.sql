@@ -42,6 +42,7 @@ RETURNS TABLE (
 	imported_owner_best_player_counts text[],
 	imported_owner_age_vote integer,
 	owner_values_imported_at timestamptz,
+	pending_rating_request_id uuid,
 	expansion_count integer
 )
 LANGUAGE sql
@@ -90,6 +91,7 @@ AS $body$
 		g.imported_owner_best_player_counts,
 		g.imported_owner_age_vote,
 		g.owner_values_imported_at,
+		g.pending_rating_request_id,
 		(SELECT count(*)::integer FROM collected_games e WHERE e.parent_game_id = g.id)
 	FROM collected_games g
 	ORDER BY g.added_at DESC

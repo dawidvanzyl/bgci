@@ -10,7 +10,8 @@ public static class CollectedGameDtoFactory
 		string name = "Catan",
 		int bggId = BggWriteRequestFactory.DefaultBggId,
 		int? ratingCount = null,
-		DateTime? lastChangedAt = null)
+		DateTime? lastChangedAt = null,
+		string? ownerRatingStatus = null)
 	{
 		return new CollectedGameDto(
 			Id: gameId,
@@ -48,6 +49,7 @@ public static class CollectedGameDtoFactory
 			OwnerRating: null,
 			OwnerWeightVote: null,
 			OwnerBestPlayerCounts: [],
-			OwnerAgeVote: null);
+			OwnerAgeVote: null,
+			OwnerRatingStatus: ownerRatingStatus);
 	}
 }

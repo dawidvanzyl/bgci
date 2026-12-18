@@ -8,12 +8,16 @@ namespace GameCollection.Application.Abstractions;
 /// and throws when it cannot.
 /// <see cref="QueueRemoveAsync"/> cancels the unfinished add of the same game, and queues a remove
 /// only when that add may have reached BGG.
+/// <see cref="QueueRatingAsync"/> queues the new request first and then cancels the older unsent rating
+/// requests of the game. When it throws, nothing was queued and nothing was cancelled.
 /// </summary>
 public interface IBggWriteQueue
 {
 	Task QueueAddAsync(Guid gameId, int bggId, string name, CancellationToken cancellationToken = default);
 
 	Task QueueRemoveAsync(Guid gameId, int bggId, long? bggCollId, CancellationToken cancellationToken = default);
+
+	Task QueueRatingAsync(Guid requestId, Guid gameId, int bggId, long? bggCollId, decimal? rating, CancellationToken cancellationToken = default);
 
 	Task<IReadOnlyList<int>> GetPendingRemoveBggIdsAsync(CancellationToken cancellationToken = default);
 

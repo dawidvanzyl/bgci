@@ -40,5 +40,7 @@ public record OwnerValues
 		AgeVote = ageVote;
 	}
 
+	public OwnerValues WithRating(decimal? rating) => new(rating, WeightVote, BestPlayerCounts, AgeVote);
+
 	public bool HasAny => Rating is not null || WeightVote is not null || BestPlayerCounts.Count > 0 || AgeVote is not null;
 }
