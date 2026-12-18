@@ -48,14 +48,14 @@ function bggCellHtml({ key, value, note, phoneNote, title, noVotes }, phone) {
 const headingsHtml = (cells, rowClass = '') =>
 	`<tr${rowClass}>${cells.map(({ label }) => `<th scope="col">${esc(label)}</th>`).join('')}</tr>`;
 
-const valuesHtml = (cells, phone) => `<tr>${cells.map((cell) => bggCellHtml(cell, phone)).join('')}</tr>`;
+const valuesHtml = (cells, phone, renderCell) => `<tr>${cells.map((cell) => renderCell(cell, phone)).join('')}</tr>`;
 
-function bggRowsHtml(cells, phone) {
-	if (!phone) return `<thead>${headingsHtml(cells)}</thead><tbody>${valuesHtml(cells, false)}</tbody>`;
+function tableRowsHtml(cells, phone, renderCell) {
+	if (!phone) return `<thead>${headingsHtml(cells)}</thead><tbody>${valuesHtml(cells, false, renderCell)}</tbody>`;
 	const rows = [];
 	for (let at = 0; at < cells.length; at += 2) {
 		const pair = cells.slice(at, at + 2);
-		rows.push(headingsHtml(pair, at ? ' class="h2"' : ''), valuesHtml(pair, true));
+		rows.push(headingsHtml(pair, at ? ' class="h2"' : ''), valuesHtml(pair, true, renderCell));
 	}
 	return rows.join('');
 }
@@ -63,7 +63,18 @@ function bggRowsHtml(cells, phone) {
 /** The BGG values of a game: one row on a wide page, rows of two on a phone. */
 export function bggTableHtml(table, { phone }) {
 	if (!table) return '';
-	return `<section class="ht" aria-labelledby="bgg-table-title" data-testid="bgg-table"><h2 id="bgg-table-title">BGG</h2><table>${bggRowsHtml(table.cells, phone)}</table></section>`;
+	return `<section class="ht" aria-labelledby="bgg-table-title" data-testid="bgg-table"><h2 id="bgg-table-title">BGG</h2><table>${tableRowsHtml(table.cells, phone, bggCellHtml)}</table></section>`;
+}
+
+const yoursCellHtml = ({ key, value }) => `<td data-testid="yours-${key}">${esc(value)}</td>`;
+
+/** My values of a game: the layout of the BGG table, or one line when I have none. */
+export function yoursSectionHtml(table, { phone }) {
+	if (!table) return '';
+	const body = table.emptyText
+		? `<div class="hz" data-testid="yours-empty"><span>${esc(table.emptyText)}</span></div>`
+		: `<table data-testid="yours-table">${tableRowsHtml(table.cells, phone, yoursCellHtml)}</table>`;
+	return `<section class="ht" aria-labelledby="yours-table-title" data-testid="yours-section"><h2 id="yours-table-title">Yours</h2>${body}</section>`;
 }
 
 export const goneState = () =>

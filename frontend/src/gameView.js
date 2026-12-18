@@ -7,6 +7,7 @@ import {
 	goneState,
 	loadErrorState,
 	viewOnBggLink,
+	yoursSectionHtml,
 } from './gameMarkup.js';
 import { creditRows, gameStatus } from './gameModel.js';
 import { esc } from './helpers.js';
@@ -44,6 +45,7 @@ export function pageHtml({ game, model, dashboardUrl, creditsOpen }) {
 			${creditsHtml(creditRows(game, { limit: 3, open: creditsOpen }))}
 			${calloutHtml(model.callout, dashboardUrl)}
 			${bggTableHtml(model.bggTable, { phone: false })}
+			${yoursSectionHtml(model.yoursTable, { phone: false })}
 			<p class="sub" data-testid="game-freshness">${esc(model.freshness)}</p>
 			${actionsHtml(game, model)}
 		</div>

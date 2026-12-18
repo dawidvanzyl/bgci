@@ -1,5 +1,14 @@
 import { FLAG_WORDS, isProblem } from './coverFlag.js';
-import { bggTableHtml, calloutHtml, chipHtml, creditsHtml, gameHref, goneState, loadErrorState } from './gameMarkup.js';
+import {
+	bggTableHtml,
+	calloutHtml,
+	chipHtml,
+	creditsHtml,
+	gameHref,
+	goneState,
+	loadErrorState,
+	yoursSectionHtml,
+} from './gameMarkup.js';
 import { creditRows } from './gameModel.js';
 import { esc } from './helpers.js';
 import { art, icon, puzzleIcon } from './shelfMarkup.js';
@@ -70,6 +79,7 @@ export function pageHtml({ game, model, dashboardUrl, flagOf, creditsOpen }) {
 	${creditsHtml(creditRows(game, { limit: 2, open: creditsOpen }), 'credits m')}
 	${calloutHtml(model.callout, dashboardUrl)}
 	${bggTableHtml(model.bggTable, { phone: true })}
+	${yoursSectionHtml(model.yoursTable, { phone: true })}
 	<p class="mfr" data-testid="game-freshness">${esc(model.freshness)}</p>
 	${model.isBgg ? '<section class="msec" data-testid="history-section"></section>' : ''}
 	${ownedHtml(game, model, flagOf)}`;
