@@ -24,12 +24,7 @@ test.describe('Rating — a sent rating offers no Retry now and no Cancel send',
 		await expect(gamePage.ratingCancel).toBeVisible();
 	});
 
-	test('S2 — a rating the owner saved and the jobs service sent', async ({
-		page,
-		request,
-		mockBgg,
-		jobsDashboard,
-	}) => {
+	test('S2 — a rating the owner saved and the jobs service sent', async ({ page, request, mockBgg, jobsDashboard }) => {
 		test.setTimeout(60_000);
 		const id = await addCatanAndImport(request, mockBgg, jobsDashboard, { rating: 7 });
 		const gamePage = new GamePage(page);
@@ -44,12 +39,7 @@ test.describe('Rating — a sent rating offers no Retry now and no Cancel send',
 		await expect(gamePage.valuesPending).toBeHidden();
 	});
 
-	test('S3 — contrast: the sheet of a failed rating offers both', async ({
-		page,
-		request,
-		mockBgg,
-		jobsDashboard,
-	}) => {
+	test('S3 — contrast: the sheet of a failed rating offers both', async ({ page, request, mockBgg, jobsDashboard }) => {
 		test.setTimeout(60_000);
 		const id = await addCatanAndImport(request, mockBgg, jobsDashboard, { rating: 7 });
 		const gamePage = new GamePage(page);

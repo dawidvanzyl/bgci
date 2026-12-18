@@ -1,12 +1,7 @@
 import { expect, test } from '../../fixtures/base';
 import { catanBggId } from '../../fixtures/bggSeeds';
 import { addCatanAndImport } from '../../fixtures/ownerValues';
-import {
-	failRatingUntilFailed,
-	failedWord,
-	pendingWord,
-	saveRatingEight,
-} from '../../fixtures/ownerRating';
+import { failRatingUntilFailed, failedWord, pendingWord, saveRatingEight } from '../../fixtures/ownerRating';
 import { phoneViewport } from '../../fixtures/shelfSeeds';
 import { GamePage } from '../../pages/GamePage';
 
