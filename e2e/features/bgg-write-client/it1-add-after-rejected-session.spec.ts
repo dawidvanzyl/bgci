@@ -11,10 +11,10 @@ import {
 import { CollectionPage } from '../../pages/CollectionPage';
 
 test.describe('BGG write client — add after BGG rejects the held session', { tag: ['@99IT1'] }, () => {
-	test('S1 — add succeeds after the held session is rejected', async ({ page, request, mockBgg }) => {
+	test('S1 — add succeeds after the held session is rejected', async ({ page, request, mockBgg, jobsDashboard }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
-		await seedSentGame(collection, request, 'azul', 'Azul');
+		await seedSentGame(collection, request, 'azul', 'Azul', jobsDashboard);
 		const before = await mockBgg.report();
 		await mockBgg.expireSessions();
 
@@ -34,10 +34,10 @@ test.describe('BGG write client — add after BGG rejects the held session', { t
 		await collection.expectNoWriteWarning();
 	});
 
-	test('S2 — the add is kept, and its collection item id works', async ({ page, request, mockBgg }) => {
+	test('S2 — the add is kept, and its collection item id works', async ({ page, request, mockBgg, jobsDashboard }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
-		await seedSentGame(collection, request, 'azul', 'Azul');
+		await seedSentGame(collection, request, 'azul', 'Azul', jobsDashboard);
 		await mockBgg.expireSessions();
 		await addCatanFromBgg(collection);
 		await expect

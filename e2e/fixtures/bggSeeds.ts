@@ -70,15 +70,21 @@ export const addAzulFromBgg = (collection: CollectionPage): Promise<void> => add
 export const addActionTestFromBgg = (collection: CollectionPage): Promise<void> =>
 	addFromBgg(collection, 'action', 'Action Test');
 
-/** Sent game: adds the game from BGG and waits until its add job has finished. */
+/**
+ * Sent game: adds the game from BGG and waits until its add job has finished.
+ * With a dashboard, it also waits until the owner import that the add queues has succeeded. A spec that then changes
+ * the login state of mock BGG or expires its sessions is not met by that import.
+ */
 export async function seedSentGame(
 	collection: CollectionPage,
 	request: APIRequestContext,
 	query: string,
-	name: string
+	name: string,
+	dashboard?: JobsDashboardPage
 ): Promise<void> {
 	await addFromBgg(collection, query, name);
 	await waitForBggStatus(request, name, 'sent');
+	await dashboard?.waitUntilSucceeded('BGG owner import');
 }
 
 /**

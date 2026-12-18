@@ -20,7 +20,7 @@ test.describe('BGG write client — add when the jobs service cannot log in to B
 	}) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
-		await seedSentGame(collection, request, 'azul', 'Azul');
+		await seedSentGame(collection, request, 'azul', 'Azul', jobsDashboard);
 		const before = await mockBgg.report();
 		await mockBgg.setLoginsRejected(true);
 
@@ -39,10 +39,10 @@ test.describe('BGG write client — add when the jobs service cannot log in to B
 		expect(after.rejectedLogins - before.rejectedLogins).toBe(3);
 	});
 
-	test('S2 — the add is kept after a reload', async ({ page, request, mockBgg }) => {
+	test('S2 — the add is kept after a reload', async ({ page, request, mockBgg, jobsDashboard }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
-		await seedSentGame(collection, request, 'azul', 'Azul');
+		await seedSentGame(collection, request, 'azul', 'Azul', jobsDashboard);
 		await mockBgg.setLoginsRejected(true);
 		await addCatanFromBgg(collection);
 
