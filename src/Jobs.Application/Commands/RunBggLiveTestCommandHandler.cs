@@ -119,12 +119,30 @@ public class RunBggLiveTestCommandHandler : IRequestHandler<RunBggLiveTestComman
 		if (!await WaitUntilAsync(listed => listed.Contains(collectionItemId), cancellationToken))
 			throw Fail(BggLiveTestSteps.Lookup, BggLiveTestFailureKind.LookupFailed, $"{game.Name} was not listed after the add.");
 
+		run.Phase = BggLiveTestSteps.Rating;
+		await RateAndReadBackAsync(run, collectionItemId, 7.5m, cancellationToken);
+		await RateAndReadBackAsync(run, collectionItemId, null, cancellationToken);
+
 		run.Phase = BggLiveTestSteps.Remove;
 		await RemoveAsync(run, collectionItemId, cancellationToken);
 		if (!await WaitUntilAsync(listed => listed.Count == 0, cancellationToken))
 			throw Fail(BggLiveTestSteps.Remove, BggLiveTestFailureKind.StillListed, $"{game.Name} is still listed after the remove.");
 
 		run.ConfirmedGone = true;
+	}
+
+	private async Task RateAndReadBackAsync(BggLiveTestRun run, long collectionItemId, decimal? rating, CancellationToken cancellationToken)
+	{
+		var requestId = await QueueAsync(run, _queue.QueueRatingAsync(_bggId, collectionItemId, rating, cancellationToken));
+		await WaitForSentAsync(run, requestId, cancellationToken);
+
+		var readBack = await _reader.ReadRatingAsync(collectionItemId, cancellationToken);
+		if (readBack != rating)
+		{
+			var expected = rating is { } value ? value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "no rating";
+			var actual = readBack is { } found ? found.ToString(System.Globalization.CultureInfo.InvariantCulture) : "no rating";
+			throw Fail(BggLiveTestSteps.Rating, BggLiveTestFailureKind.WriteRefused, $"The rating read back is {actual}, not {expected}.");
+		}
 	}
 
 	private async Task CleanUpAfterAsync(BggLiveTestRun run, LiveTestGame game, CancellationToken cancellationToken)

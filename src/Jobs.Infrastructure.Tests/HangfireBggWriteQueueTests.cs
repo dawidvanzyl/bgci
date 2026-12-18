@@ -5,6 +5,7 @@ using Hangfire.States;
 using Jobs.Application.Models;
 using Jobs.Infrastructure.Jobs;
 using Jobs.Infrastructure.Postgres;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Shouldly;
 using Xunit;
@@ -238,7 +239,7 @@ public sealed class HangfireBggWriteQueueTests
 		var cancellationToken = TestContext.Current.CancellationToken;
 		await Queue(database).QueueRemoveAsync(Guid.NewGuid(), 230802, null, cancellationToken);
 		await database.Repository.CreateAsync(
-			Guid.NewGuid(), BggWriteKind.Remove, 13, null, string.Empty, null, "test", "remove:other", DateTimeOffset.UtcNow, cancellationToken);
+			Guid.NewGuid(), BggWriteKind.Remove, 13, null, string.Empty, null, "test", "remove:other", DateTimeOffset.UtcNow, null, cancellationToken);
 
 		var ids = await Queue(database).GetPendingRemoveBggIdsAsync(cancellationToken);
 
@@ -246,7 +247,7 @@ public sealed class HangfireBggWriteQueueTests
 	}
 
 	private HangfireBggWriteQueue Queue(JobsTestDatabase database) =>
-		new(database.Repository, _jobs.Object, TimeProvider.System);
+		new(database.Repository, _jobs.Object, TimeProvider.System, NullLogger<HangfireBggWriteQueue>.Instance);
 
 	private (Job Job, IState State) CreatedJob()
 	{

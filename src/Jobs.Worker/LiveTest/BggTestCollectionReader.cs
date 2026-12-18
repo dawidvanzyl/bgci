@@ -1,3 +1,4 @@
+using BggIntegration.Infrastructure.Http;
 using Jobs.Application.Abstractions;
 using Jobs.Application.LiveTest;
 using Jobs.Infrastructure.Jobs;
@@ -79,6 +80,22 @@ public sealed partial class BggTestCollectionReader : IBggTestCollectionReader
 		}
 
 		throw new BggTestReadException(BggLiveTestFailureKind.ReadFailed, $"BGG still answered {(int)lastRetryStatus} to the collection read after {_attempts} attempts.");
+	}
+
+	public async Task<decimal?> ReadRatingAsync(long collectionItemId, CancellationToken cancellationToken = default)
+	{
+		var client = _accounts.Get(BggAccounts.Test).Client;
+
+		// Held for one read only, as for the collection listing
+		using var call = await _bggCalls.EnterAsync(cancellationToken);
+		try
+		{
+			return await client.ReadRatingAsync(collectionItemId, cancellationToken);
+		}
+		catch (BggWriteException ex)
+		{
+			throw new BggTestReadException(BggLiveTestFailureKind.ReadFailed, ex.Message, ex);
+		}
 	}
 
 	// BGG answers 202 while it builds the collection and 429 when it limits the rate. A Retry-After header wins over the backoff.

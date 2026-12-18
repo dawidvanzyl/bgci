@@ -8,12 +8,13 @@ RETURNS TABLE (
 	collection_item_id bigint,
 	account text,
 	status text,
-	attempts integer
+	attempts integer,
+	rating numeric
 )
 LANGUAGE sql
 STABLE
 AS $body$
-	SELECT r.id, r.kind, r.bgg_id, r.game_id, r.name, r.collection_item_id, r.account, r.status, r.attempts
+	SELECT r.id, r.kind, r.bgg_id, r.game_id, r.name, r.collection_item_id, r.account, r.status, r.attempts, r.rating
 	FROM bgg_write_requests r
 	WHERE r.id = p_id
 $body$;

@@ -52,6 +52,7 @@ internal static class BggWriteCompletions
 			bggId = request.BggId,
 			gameId = request.GameId,
 			name = request.Name,
+			rating = request.Rating,
 			collectionItemId = itemId,
 			account = request.Account
 		});

@@ -12,5 +12,7 @@ public interface IBggWriteRequestRepository
 
 	Task CompleteAsync(BggWriteCompletion completion, CancellationToken cancellationToken = default);
 
+	Task LogAttemptAsync(BggWriteCompletion attempt, CancellationToken cancellationToken = default);
+
 	Task<string?> GetErrorAsync(Guid requestId, CancellationToken cancellationToken = default);
 }

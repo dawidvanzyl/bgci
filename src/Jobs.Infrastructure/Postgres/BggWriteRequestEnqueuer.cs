@@ -28,6 +28,7 @@ internal sealed class BggWriteRequestEnqueuer
 		long? collectionItemId,
 		string account,
 		string idempotencyKey,
+		decimal? rating,
 		Func<Guid, string> createJob,
 		CancellationToken cancellationToken)
 	{
@@ -41,6 +42,7 @@ internal sealed class BggWriteRequestEnqueuer
 			account,
 			idempotencyKey,
 			_timeProvider.GetUtcNow(),
+			rating,
 			cancellationToken);
 		if (!created)
 			return false;

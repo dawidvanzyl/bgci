@@ -63,6 +63,7 @@ public static class DependencyInjection
 		services.AddScoped<IBggOwnerImportJob, BggOwnerImportJob>();
 		services.AddScoped<IBggAddJob, BggAddJob>();
 		services.AddScoped<IBggRemoveJob, BggRemoveJob>();
+		services.AddScoped<IBggRatingJob, BggRatingJob>();
 		services.AddScoped<IJobsReset, JobsReset>();
 		services.AddScoped<IBggLiveTestJob, BggLiveTestJob>();
 

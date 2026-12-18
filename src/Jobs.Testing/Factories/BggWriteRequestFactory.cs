@@ -23,7 +23,8 @@ public static class BggWriteRequestFactory
 			null,
 			"owner",
 			status,
-			attempts);
+			attempts,
+			null);
 	}
 
 	public static BggWriteRequest CreateTestAdd(
@@ -42,7 +43,8 @@ public static class BggWriteRequestFactory
 			null,
 			"test",
 			status,
-			attempts);
+			attempts,
+			null);
 	}
 
 	public static BggWriteRequest CreateTestRemove(
@@ -70,6 +72,29 @@ public static class BggWriteRequestFactory
 			collectionItemId,
 			"owner",
 			status,
-			attempts);
+			attempts,
+			null);
+	}
+
+	public static BggWriteRequest CreateRating(
+		Guid? id = null,
+		Guid? gameId = null,
+		int bggId = DefaultBggId,
+		long? collectionItemId = null,
+		decimal? rating = 8.5m,
+		BggWriteRequestStatus status = BggWriteRequestStatus.Queued,
+		int attempts = 0)
+	{
+		return new BggWriteRequest(
+			id ?? Guid.NewGuid(),
+			BggWriteKind.Rating,
+			bggId,
+			gameId ?? Guid.NewGuid(),
+			string.Empty,
+			collectionItemId,
+			"owner",
+			status,
+			attempts,
+			rating);
 	}
 }

@@ -236,7 +236,7 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 
 		var request = await database.Repository.GetAsync(id, TestContext.Current.CancellationToken);
 
-		request.ShouldBe(new BggWriteRequest(id, BggWriteKind.Remove, 230802, gameId, "Azul", 777, "owner", BggWriteRequestStatus.Queued, 0));
+		request.ShouldBe(new BggWriteRequest(id, BggWriteKind.Remove, 230802, gameId, "Azul", 777, "owner", BggWriteRequestStatus.Queued, 0, null));
 	}
 
 	[Fact]
@@ -717,6 +717,7 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 			account,
 			$"{kind.ToString().ToLowerInvariant()}:{game}",
 			_createdAt,
+			null,
 			TestContext.Current.CancellationToken);
 	}
 }
