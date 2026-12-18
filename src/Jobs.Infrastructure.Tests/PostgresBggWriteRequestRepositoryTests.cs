@@ -691,6 +691,79 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 		ids.OrderBy(id => id).ShouldBe([1, 2]);
 	}
 
+	[Fact]
+	[Trait("AC", "192UC10")]
+	public async Task LogAttemptAsync_FailedAttempt_WritesOneLogRowAndLeavesTheRequestQueued()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var id = Guid.NewGuid();
+		await CreateAsync(database, id, kind: BggWriteKind.Rating, rating: 8.5m);
+
+		await database.Repository.LogAttemptAsync(
+			new BggWriteCompletion(id, BggWriteRequestStatus.Failed, null, "BGG rating", "owner", "{\"rating\":8.5}", null, "boom", 2, _createdAt, _createdAt.AddSeconds(3)),
+			cancellationToken);
+
+		(await database.RequestsAsync()).ShouldHaveSingleItem().Status.ShouldBe("queued");
+		var log = (await database.LogAsync()).ShouldHaveSingleItem();
+		log.RequestId.ShouldBe(id);
+		log.JobType.ShouldBe("BGG rating");
+		log.Error.ShouldBe("boom");
+		log.Result.ShouldBeNull();
+		log.Attempts.ShouldBe(2);
+	}
+
+	[Fact]
+	[Trait("AC", "192UC10")]
+	public async Task CompleteAsync_SentRating_WritesOneLogRowAndMarksTheRequestSent()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var id = Guid.NewGuid();
+		await CreateAsync(database, id, kind: BggWriteKind.Rating, rating: 8.5m);
+
+		await CompleteAsync(database, id, BggWriteRequestStatus.Sent);
+
+		(await database.RequestsAsync()).ShouldHaveSingleItem().Status.ShouldBe("sent");
+		(await database.LogAsync()).ShouldHaveSingleItem().RequestId.ShouldBe(id);
+	}
+
+	[Fact]
+	[Trait("AC", "192UC7")]
+	public async Task GetAsync_RatingRequest_ReturnsTheRating()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var id = Guid.NewGuid();
+		await CreateAsync(database, id, kind: BggWriteKind.Rating, rating: 8.5m);
+
+		var request = await database.Repository.GetAsync(id, TestContext.Current.CancellationToken);
+
+		request.ShouldNotBeNull();
+		request.Kind.ShouldBe(BggWriteKind.Rating);
+		request.Rating.ShouldBe(8.5m);
+	}
+
+	[Theory]
+	[Trait("AC", "192UC2")]
+	[InlineData("0.5")]
+	[InlineData("7.3")]
+	[InlineData("11")]
+	public async Task CreateAsync_RatingNotInSteps_IsRefusedByTheDatabase(string rating)
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+
+		await Should.ThrowAsync<Npgsql.PostgresException>(
+			() => CreateAsync(database, kind: BggWriteKind.Rating, rating: decimal.Parse(rating, System.Globalization.CultureInfo.InvariantCulture)));
+	}
+
+	[Fact]
+	[Trait("AC", "192UC2")]
+	public async Task CreateAsync_RatingOnAnAddRequest_IsRefusedByTheDatabase()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+
+		await Should.ThrowAsync<Npgsql.PostgresException>(() => CreateAsync(database, kind: BggWriteKind.Add, rating: 8m));
+	}
+
 	private static Task CompleteAsync(JobsTestDatabase database, Guid id, BggWriteRequestStatus status) =>
 		database.Repository.CompleteAsync(
 			new BggWriteCompletion(id, status, null, "BGG remove", "owner", "{}", null, null, 1, _createdAt, _createdAt),
@@ -703,7 +776,8 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 		BggWriteKind kind = BggWriteKind.Add,
 		long? collectionItemId = null,
 		int bggId = 230802,
-		string account = "owner")
+		string account = "owner",
+		decimal? rating = null)
 	{
 		var game = gameId ?? Guid.NewGuid();
 		Guid? rowGame = account == "owner" ? game : null;
@@ -717,7 +791,7 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 			account,
 			$"{kind.ToString().ToLowerInvariant()}:{game}",
 			_createdAt,
-			null,
+			rating,
 			TestContext.Current.CancellationToken);
 	}
 }

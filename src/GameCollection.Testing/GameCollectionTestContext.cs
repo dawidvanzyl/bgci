@@ -77,6 +77,13 @@ public sealed class GameCollectionTestContext
 				.ThrowsAsync(exception);
 		}
 
+		public void QueueRatingThrows(Exception exception)
+		{
+			BggWriteQueueMock
+				.Setup(q => q.QueueRatingAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<long?>(), It.IsAny<decimal?>(), It.IsAny<CancellationToken>()))
+				.ThrowsAsync(exception);
+		}
+
 		public void QueueRemoveThrows(Exception exception)
 		{
 			BggWriteQueueMock

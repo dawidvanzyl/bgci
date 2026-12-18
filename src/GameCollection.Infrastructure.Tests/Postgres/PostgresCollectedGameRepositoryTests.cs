@@ -495,6 +495,46 @@ public sealed class PostgresCollectedGameRepositoryTests
 	}
 
 	[Fact]
+	[Trait("AC", "192UC3")]
+	public async Task UpdateOwnerValuesAsync_PendingRating_KeepsTheRatingAndTheMarkInEveryRead()
+	{
+		var repository = await NewRepositoryAsync();
+		var game = CollectedGameFactory.CreateFromBgg("Rated", bggId: 102);
+		await repository.AddAsync(game, TestContext.Current.CancellationToken);
+		var requestId = Guid.NewGuid();
+		game.SetOwnerRating(new OwnerRating(8.5m), requestId);
+
+		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
+
+		var byId = await repository.GetByIdAsync(game.Id, TestContext.Current.CancellationToken);
+		byId.ShouldNotBeNull();
+		byId.OwnerValues.Rating.ShouldBe(8.5m);
+		byId.PendingRatingRequestId.ShouldBe(requestId);
+		(await repository.GetAllAsync(TestContext.Current.CancellationToken)).Single(g => g.Id == game.Id).PendingRatingRequestId.ShouldBe(requestId);
+		(await repository.GetByIdsAsync([game.Id], TestContext.Current.CancellationToken)).Single().PendingRatingRequestId.ShouldBe(requestId);
+	}
+
+	[Fact]
+	[Trait("AC", "192UC6")]
+	public async Task UpdateOwnerValuesAsync_RatingMarkedSent_StoresNoMarkAndKeepsTheRating()
+	{
+		var repository = await NewRepositoryAsync();
+		var game = CollectedGameFactory.CreateFromBgg("Rated", bggId: 102);
+		await repository.AddAsync(game, TestContext.Current.CancellationToken);
+		var requestId = Guid.NewGuid();
+		game.SetOwnerRating(new OwnerRating(8.5m), requestId);
+		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
+		game.MarkOwnerRatingSent(requestId);
+
+		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
+
+		var stored = await repository.GetByIdAsync(game.Id, TestContext.Current.CancellationToken);
+		stored.ShouldNotBeNull();
+		stored.OwnerValues.Rating.ShouldBe(8.5m);
+		stored.PendingRatingRequestId.ShouldBeNull();
+	}
+
+	[Fact]
 	[Trait("AC", "191UC8")]
 	public async Task GetAllAsync_GameNeverImported_HasNoOwnerValuesAndNoImportTime()
 	{

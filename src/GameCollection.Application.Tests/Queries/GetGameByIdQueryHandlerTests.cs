@@ -19,6 +19,21 @@ public sealed class GetGameByIdQueryHandlerTests : IClassFixture<GameCollectionT
 		_handler = _context.ServiceProvider.GetRequiredService<GetGameByIdQueryHandler>();
 	}
 
+	[Theory]
+	[Trait("AC", "192UC15")]
+	[InlineData(true, "pending")]
+	[InlineData(false, null)]
+	public async Task Handle_GameWithAPendingRating_ReturnsThePendingStatusOnlyWhileItWaits(bool pending, string? expected)
+	{
+		var game = CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(8.5m, null, [], null), pendingRatingRequestId: pending ? Guid.NewGuid() : null);
+		_context.Repositories.HasStored(game);
+
+		var result = await _handler.Handle(new GetGameByIdQuery(game.Id.Value), CancellationToken.None);
+
+		result.ShouldNotBeNull();
+		result.OwnerRatingStatus.ShouldBe(expected);
+	}
+
 	[Fact]
 	[Trait("AC", "191UC12")]
 	public async Task Handle_GameWithOwnerValues_ReturnsTheFourValues()
