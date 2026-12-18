@@ -7,7 +7,6 @@ const VALUE_NAMES = {
 
 const ACTION_LABELS = { retry: 'Retry now', cancel: 'Cancel send', cancelClear: 'Cancel clear' };
 
-/** The unsent values of a game, each with its state. Only the rating can be sent today. */
 export function valueSends(game) {
 	const sends = [];
 	if (game.ownerRatingStatus === 'pending' || game.ownerRatingStatus === 'failed') {
@@ -47,10 +46,6 @@ function waitingCallout(count) {
 	};
 }
 
-/**
- * The one callout for the unsent values. A failed value wins. Pending values show a callout only while BGG is
- * unreachable or a send waits for BGG.
- */
 export function statusCallout(sends, { bggReachable }) {
 	const failed = sends.find((send) => send.status === 'failed');
 	if (failed) return failedCallout(failed);
@@ -59,7 +54,6 @@ export function statusCallout(sends, { bggReachable }) {
 	return !bggReachable || pending.some((send) => send.waitsForBgg) ? waitingCallout(pending.length) : null;
 }
 
-/** The callout at the top of a value sheet: none for a sent value. */
 export function sheetCallout(send, { phone }) {
 	if (!send) return null;
 	if (send.status === 'failed') {
@@ -80,10 +74,6 @@ export function sheetCallout(send, { phone }) {
 
 export const actionLabel = (action, callout) => (action === 'retry' ? ACTION_LABELS.retry : callout.cancelLabel);
 
-/**
- * Where focus goes after a redraw took the focused control away: the value control of the same key, else the
- * add control, else the Yours heading.
- */
 export function focusTargetAfterRedraw(key, present) {
 	return [`yours-${key}-change`, `yours-${key}-add`, 'yours-heading'].find((testId) => present(testId)) ?? null;
 }
