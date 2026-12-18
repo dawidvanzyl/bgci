@@ -274,6 +274,8 @@ A part that is not text, and that carries meaning, gives at least 3:1.
 - Each tab page has a visually hidden `h1` (the `sr` class): `Shelf`, `Find a game`, `Pulse`,
   `Charts`.
 - The game page shows the game's name as a visible `h1`, on both layouts.
+- The line under the name holds the year and the play time, such as `2010 • 30 min`. A part with no value is
+  left out with its separator.
 - The game page starts with a `← Shelf` link on the desktop and with the back bar (§6.25) on a phone.
 
 ### 4.2 Desktop layout
@@ -850,21 +852,27 @@ Phone covers (`mgc`):
   - A tap on a chip removes that filter. Its `aria-label` is `Remove filter {label}`.
   - `Clear all` removes every filter. The search text and the sort stay.
 
-### 6.24 Stat tiles (`mstats`)
+### 6.24 Value table (`ht`)
 
-- Parts: one `--s1` row with `--r-m` corners, divided by `--line`. Each tile has an uppercase label,
-  a value and a sub line.
-- Tiles:
+- Parts: a `--s1` section with `--r-m` corners and the heading `BGG`, with one table under it.
+  Each column has a heading in `--muted` and a value cell with a note under the value.
+- Cells:
 
-| Label | Value | Sub line |
+| Heading | Value | Note |
 |---|---|---|
-| `Rating` | `{rating}` | `{count} ratings` |
+| `Rating` | `{rating}` | `{count} ratings`, and `· updated today` on the desktop when the rating changed today |
 | `Weight` | The weight figure | The level name |
-| `Players` | `{min}–{max}` | None |
-| `Time` | `{n}′` | None |
+| `Player count` | `Best with {counts}`, such as `Best with 4, 5` or `Best with 8+` | `The box says {min}–{max}` |
+| `Age` | `{age} and up` | `The box says {age}+` |
 
-- States: a tile with no value is left out, and the row shares its width among the others.
-- Rules: the `Weight` tile has the `title` of §6.2.
+- Layout: on the desktop one row of columns. On a phone the cells run in rows of two, each row with its
+  own headings.
+- States:
+  - A cell with no BGG votes reads `No BGG votes yet` in `--muted`, and its box note still shows.
+  - A rating or weight cell with no value is left out with its heading, and the table has fewer columns.
+  - A box note with no box value is left out.
+  - A game added by hand has no table.
+- Rules: the `Weight` cell has the `title` of §6.2.
 
 ### 6.25 Back bar with the actions menu (`mhead`, `mact`)
 
@@ -1034,7 +1042,7 @@ States
   - `×` or the close icon for close and remove;
   - ⚠ for a warning. Use the text form (U+26A0 with U+FE0E), not the emoji;
   - `▲` and `▼` for rank marks;
-  - `≤` for a maximum play time, and `′` for minutes in a fact;
+  - `≤` for a maximum play time;
   - `·` between parts of one line, and `•` between different metrics.
 - Icons are line icons in the text colour, and are `aria-hidden`.
 
