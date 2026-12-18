@@ -37,6 +37,35 @@ export function calloutHtml(callout, dashboardUrl) {
 	return `<div class="callout ${tone}" data-testid="${testId}">${esc(callout.text)}</div>`;
 }
 
+function bggCellHtml({ key, value, note, phoneNote, title, noVotes }, phone) {
+	const shown = phone ? phoneNote : note;
+	const hint = title ? ` title="${esc(title)}"` : '';
+	const klass = noVotes ? ' class="no"' : '';
+	const under = shown ? `<small data-testid="bgg-${key}-note">${esc(shown)}</small>` : '';
+	return `<td data-testid="bgg-${key}"${hint}${klass}>${esc(value)}${under}</td>`;
+}
+
+const headingsHtml = (cells, rowClass = '') =>
+	`<tr${rowClass}>${cells.map(({ label }) => `<th scope="col">${esc(label)}</th>`).join('')}</tr>`;
+
+const valuesHtml = (cells, phone) => `<tr>${cells.map((cell) => bggCellHtml(cell, phone)).join('')}</tr>`;
+
+function bggRowsHtml(cells, phone) {
+	if (!phone) return `<thead>${headingsHtml(cells)}</thead><tbody>${valuesHtml(cells, false)}</tbody>`;
+	const rows = [];
+	for (let at = 0; at < cells.length; at += 2) {
+		const pair = cells.slice(at, at + 2);
+		rows.push(headingsHtml(pair, at ? ' class="h2"' : ''), valuesHtml(pair, true));
+	}
+	return rows.join('');
+}
+
+/** The BGG values of a game: one row on a wide page, rows of two on a phone. */
+export function bggTableHtml(table, { phone }) {
+	if (!table) return '';
+	return `<section class="ht" aria-labelledby="bgg-table-title" data-testid="bgg-table"><h2 id="bgg-table-title">BGG</h2><table>${bggRowsHtml(table.cells, phone)}</table></section>`;
+}
+
 export const goneState = () =>
 	stateBox(
 		'state-missing',

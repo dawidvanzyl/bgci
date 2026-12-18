@@ -90,41 +90,63 @@ function calloutOf(status, staleText, bggReachable) {
 	return staleText ? { kind: 'stale', text: staleText } : null;
 }
 
-const fact = (key, label, value, { sub = null, title = null, phoneLabel = label, phoneSub = sub } = {}) => ({
+const NO_VOTES_TEXT = 'No BGG votes yet';
+
+const cell = (key, label, value, { note = null, phoneNote = note, title = null, noVotes = false } = {}) => ({
 	key,
 	label,
-	phoneLabel,
 	value,
-	sub,
-	phoneSub,
+	note,
+	phoneNote,
 	title,
+	noVotes,
 });
 
-function ratingFact(game, now) {
+function ratingCell(game, now) {
 	if (game.bggRating == null) return null;
 	const updatedToday = Boolean(game.lastChangedAt) && relativeDate(game.lastChangedAt, now) === 'today';
 	const count = game.bggRatingCount == null ? null : ratingCountText(game.bggRatingCount);
-	const sub = [count, updatedToday ? 'updated today' : null].filter(Boolean).join(' · ');
-	return fact('rating', 'Rating', Number(game.bggRating).toFixed(1), { sub: sub || null, phoneSub: count });
+	const note = [count, updatedToday ? 'updated today' : null].filter(Boolean).join(' · ');
+	return cell('rating', 'Rating', Number(game.bggRating).toFixed(1), { note: note || null, phoneNote: count });
 }
 
-function weightFact({ bggWeight }) {
+function weightCell({ bggWeight }) {
 	if (bggWeight == null) return null;
-	return fact('weight', 'Weight', weightText(bggWeight), {
-		sub: weightLevel(bggWeight).label,
+	return cell('weight', 'Weight', weightText(bggWeight), {
+		note: weightLevel(bggWeight).label,
 		title: weightTooltipText(bggWeight),
 	});
 }
 
-function playersFact({ minPlayers, maxPlayers }) {
+function boxPlayersNote({ minPlayers, maxPlayers }) {
 	if (!minPlayers) return null;
-	const value = !maxPlayers || maxPlayers === minPlayers ? `${minPlayers}` : `${minPlayers}–${maxPlayers}`;
-	return fact('players', 'Players', value);
+	const range = !maxPlayers || maxPlayers === minPlayers ? `${minPlayers}` : `${minPlayers}–${maxPlayers}`;
+	return `The box says ${range}`;
 }
 
-function timeFact(game) {
+function playersCell(game) {
+	const counts = game.bggBestPlayerCounts ?? [];
+	const note = boxPlayersNote(game);
+	if (!counts.length) return cell('players', 'Player count', NO_VOTES_TEXT, { note, noVotes: true });
+	return cell('players', 'Player count', `Best with ${counts.join(', ')}`, { note });
+}
+
+function ageCell(game) {
+	const note = game.minAge ? `The box says ${game.minAge}+` : null;
+	if (game.bggCommunityAge == null) return cell('age', 'Age', NO_VOTES_TEXT, { note, noVotes: true });
+	return cell('age', 'Age', `${game.bggCommunityAge} and up`, { note });
+}
+
+/** The BGG values of a game page. A game added by hand has none. */
+export function bggTable(game, now) {
+	if (!game.bggId) return null;
+	return { cells: [ratingCell(game, now), weightCell(game), playersCell(game), ageCell(game)].filter(Boolean) };
+}
+
+/** The line under the name: the year and the play time, each left out when it has no value. */
+export function gameLine(game) {
 	const playTime = playTimeOf(game);
-	return playTime ? fact('time', 'Play time', `${playTime}′`, { phoneLabel: 'Time' }) : null;
+	return [game.year, playTime ? `${playTime} min` : null].filter(Boolean).join(' • ');
 }
 
 function freshnessText(game, staleText, refresh, now) {
@@ -166,7 +188,8 @@ export function gamePageModel(game, games, { refresh, now, config }) {
 		expansionCount: ownedExpansions.length,
 		status,
 		callout: calloutOf(status, staleText, config.bggReachable),
-		facts: [ratingFact(game, now), weightFact(game), playersFact(game), timeFact(game)].filter(Boolean),
+		bggTable: bggTable(game, now),
+		line: gameLine(game),
 		freshness: freshnessText(game, staleText, refresh, now),
 		isBgg: Boolean(game.bggId),
 		canEdit: !game.bggId,

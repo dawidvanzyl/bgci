@@ -1,4 +1,5 @@
 import {
+	bggTableHtml,
 	calloutHtml,
 	chipHtml,
 	creditsHtml,
@@ -17,12 +18,6 @@ export const errorHtml = (message) => loadErrorState(message);
 
 export const goneHtml = () => goneState();
 
-function factHtml({ key, label, value, sub, title }) {
-	const hint = title ? ` title="${esc(title)}"` : '';
-	const under = sub ? `<span>${esc(sub)}</span>` : '';
-	return `<div class="fact" data-testid="fact-${key}"${hint}><span>${label}</span><b>${esc(value)}</b>${under}</div>`;
-}
-
 function actionsHtml(game, { canEdit }) {
 	const first = canEdit
 		? '<button type="button" class="pill" data-act="edit" data-testid="edit-game">Edit</button>'
@@ -38,17 +33,17 @@ export function pageHtml({ game, model, dashboardUrl, creditsOpen }) {
 	const parentChip = parent
 		? `<a class="chip hand" href="${gameHref(parent.id)}" data-testid="open-parent">Expansion of ${esc(parent.name)}</a>`
 		: '';
-	const year = game.year ? `<span>${esc(game.year)}</span>` : '';
+	const line = model.line ? `<span data-testid="game-line">${esc(model.line)}</span>` : '';
 	return `<p class="back"><a href="#/shelf" data-testid="back-shelf">← Shelf</a></p>
 	<div class="hero">
 		<div class="cover" aria-hidden="true">${art(game, parent)}</div>
 		<div class="hero-text">
 			${parentChip}
 			<h1>${esc(game.name)}</h1>
-			<p class="by">${year}${chipHtml(model.status, 'game-status')}</p>
+			<p class="by">${line}${chipHtml(model.status, 'game-status')}</p>
 			${creditsHtml(creditRows(game, { limit: 3, open: creditsOpen }))}
 			${calloutHtml(model.callout, dashboardUrl)}
-			<div class="facts">${model.facts.map(factHtml).join('')}</div>
+			${bggTableHtml(model.bggTable, { phone: false })}
 			<p class="sub" data-testid="game-freshness">${esc(model.freshness)}</p>
 			${actionsHtml(game, model)}
 		</div>

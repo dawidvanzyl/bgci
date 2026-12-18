@@ -83,7 +83,8 @@ export default defineConfig({
 			},
 			{
 				name: '165UC4',
-				description: 'The game page facts have their formats and leave out a fact with no value',
+				description:
+					"The BGG table's rating note shows the count and a change today, and its player count note shows the box range",
 			},
 			{
 				name: '165UC5',
@@ -164,6 +165,20 @@ export default defineConfig({
 			{ name: '186UC2', description: 'A rating count change has a neutral mark in the compact form' },
 			{ name: '186UC3', description: 'No weight or rating count mark when the value is the same or missing' },
 			{ name: '186UC4', description: 'Each history row marks the weight and rating count against the snapshot before' },
+			{
+				name: '190UC7',
+				description: 'The BGG table has the rating, weight, best player counts and community age with their notes',
+			},
+			{
+				name: '190UC8',
+				description: 'A game with no best counts or no community age reads No BGG votes yet and keeps the box note',
+			},
+			{ name: '190UC9', description: 'A game with no rating or no weight leaves that cell out, with no placeholder' },
+			{
+				name: '190UC10',
+				description: 'The line under the name has the year and the play time, and leaves out a missing part',
+			},
+			{ name: '190UC11', description: 'A game added by hand has no BGG table' },
 		],
 	},
 });
