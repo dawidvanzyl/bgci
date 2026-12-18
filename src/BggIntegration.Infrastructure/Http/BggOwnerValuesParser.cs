@@ -80,12 +80,9 @@ public static class BggOwnerValuesParser
 			}
 		}
 
-		if (best.Any(row => !poll.Rows.ContainsKey(row)))
-		{
-			throw new BggOwnerValuesReadException("A best player count row is not in the poll rows.");
-		}
-
-		return poll.Rows.Where(row => best.Contains(row.Key)).Select(row => row.Value).ToList();
+		return best.Any(row => !poll.Rows.ContainsKey(row))
+			? throw new BggOwnerValuesReadException("A best player count row is not in the poll rows.")
+			: poll.Rows.Where(row => best.Contains(row.Key)).Select(row => row.Value).ToList();
 	}
 
 	private static int? SingleColumn(IEnumerable<PollAnswer> answers, IReadOnlyDictionary<long, int> columns)

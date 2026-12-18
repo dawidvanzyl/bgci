@@ -141,6 +141,26 @@ The poll id differs per game. The question and column ids were the same on Actio
 - Clear removes every answer of the poll, so it also removes both age votes.
 - BGG does not reject an unknown column id. It stored 999999 as a weight vote. Box Dragon must validate before it sends.
 
+### Reading my values (#191)
+
+The jobs service reads my rating and my three votes with the signed-in session of the writes. Every read sends `Accept: application/json`, `X-KL-Ajax-Request: Ajax_Request` and the session cookie, which carries `bggusername`. Without that cookie the poll calls run signed out.
+
+| Value | Call | Field |
+|---|---|---|
+| Rating | `GET /api/collectionitem/{collid}` | `item.rating`. A number or a numeric string from 1 to 10 is kept as it is. `0`, `null`, `"N/A"` or no field is no rating. |
+| Poll id | `GET /geekitempoll.php?action=view&itempolltype={type}&objectid={id}&objecttype=thing` | `poll.pollid` |
+| Votes | `GET /geekpoll.php?action=results&pollid={pollid}` | `pollquestions[].results.answers[]` with `choiceidrow` and `choiceidcolumn`, and the rows in `pollquestions[].results.question.choicesr[]` with `choiceid` and `choicetext` |
+
+- The collection item is read first. A 401 or 403 gets one new login and one repeat. An HTTP 404 means BGG has no such item. That fails only that game and the run goes on. Any other status fails the whole run.
+- A poll view without `poll`, or a results body without a `pollquestions` array, is a signed-out answer (HTTP 200 with an HTML page). The reader gets one new login and repeats that call once. If the answer is signed out again, the run ends and stores nothing.
+- No answer for a poll is no vote. It is never read as a failure.
+- Weight: the answer on row 844150. Columns 844145 to 844149 are 1 to 5.
+- Age: only the answer on row 68233 is read. An answer on row 68246 (the maximum age) is ignored.
+- Player count: the rows answered in column 24621 (Best). Each count is the `choicetext` of its row, as BGG sends it, in the order of `choicesr`. A Best row that is not in `choicesr` fails that game.
+- An answer in a column that is not in the tables above fails that game. BGG does not reject an unknown column id, so the reader does.
+- Ids may come as numbers or as strings.
+- Not verified against the real BGG: that `pollquestions` is at the root of the results body, the field names of a `choicesr` entry, the text of the plain rows, the text of the last row ("more than N"), and the HTTP 404 of a missing collection item. A capture with Bruno (requests 7 and 9 to 12, test account) wins over this text. The live writer suite confirms the shapes. It is not known whether a signed-out read of the results also answers HTML. The collection item read answers 401 or 403 when signed out, so a passing collection read comes first.
+
 ### Verified from Bruno
 
 Confirmed on BGG on 2026-12-13: the rating change (request 8), the weight, minimum age, maximum age and player-count votes (13, 14, 16), clearing the three polls (15) and removing the collection item (4). Request 1 must set the `bggusername` cookie. Without it the writes ran signed out.

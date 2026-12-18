@@ -140,6 +140,19 @@ The jobs service logs in with `Bgg__Username` and `Bgg__Password`. Tests never c
   - `report().attempts` lists every write in start order with `action`, `username`, `bggId`, `collId`, `outcome` (`accepted`, `failed` or `rejected`), `startedAt` and `endedAt`.
     `endedAt` is null while the write is held. `report().maxConcurrentWrites` is the most writes in progress at one moment since the last reset.
   - `reset()` answers every held write with 503 first.
+- It also serves the three signed-in reads of the owner values: the collection item (`GET api/collectionitem/{collId}`,
+  which answers `item.rating` and 404 for an unknown item), the poll view (`GET geekitempoll.php`, which answers
+  `poll.pollid`) and the poll results (`GET geekpoll.php?action=results`, which answers `pollquestions` with the answers
+  of the owner and the rows). A read is not a write: it has no attempt and no hold, and it never fails on request.
+  A read needs a live session and the `bggusername` cookie. The collection item read answers 401 without a session.
+  A poll call without them answers HTTP 200 with an HTML page, as BGG does when signed out.
+  - `setOwnerValues(bggId, values)` sets what the owner has on BGG for a game. `values` may hold `rating`, `weightVote`
+    (1 to 5), `playerCountVotes` (an object of row label to `best`, `recommended` or `notRecommended`, such as
+    `{ '4': 'best' }`), `minAge` and `maxAge`. A given key replaces the earlier value, and `null` clears `rating`,
+    `weightVote`, `minAge` or `maxAge`. A game with no values has no rating and no votes. The last player-count row has
+    the label `{max}+`. `reset()` clears every owner value.
+  - `setSignedOutVotes(true)` makes the poll view and the poll results answer the HTML page for every session. The
+    collection item read is not affected. `reset()` turns it off.
 - The `cleanState` auto fixture empties the collection, resets the mock, resets the jobs service (`jobs.reset()`, which deletes every BGG job and waits until
   none runs) and resets the mock again, before every test. A spec never depends on data from another spec.
 

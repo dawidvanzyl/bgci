@@ -184,7 +184,10 @@ export default defineConfig({
 				description: 'The Yours table has the rating, weight vote, best player counts and age vote with their labels',
 			},
 			{ name: '191UC15', description: 'A rating that is not a whole number or a half shows as it is' },
-			{ name: '191UC16', description: 'A game with a rating only leaves the other Yours cells out, with no placeholder' },
+			{
+				name: '191UC16',
+				description: 'A game with a rating only leaves the other Yours cells out, with no placeholder',
+			},
 			{ name: '191UC17', description: 'A game with none of the four values has the one line and no Yours cells' },
 			{ name: '191UC18', description: 'A game added by hand has no Yours table' },
 		],

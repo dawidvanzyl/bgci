@@ -1,6 +1,6 @@
 using BggIntegration.Domain.Models;
-using GameCollection.Application.DTOs;
 using BggIntegration.Infrastructure.Http;
+using GameCollection.Application.DTOs;
 using Jobs.Application;
 using Jobs.Application.Abstractions;
 using Jobs.Application.LiveTest;
