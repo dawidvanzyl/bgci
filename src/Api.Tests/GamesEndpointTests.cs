@@ -36,6 +36,22 @@ public sealed class GamesEndpointTests
 		game.GetProperty("bggStatus").GetString().ShouldBe("pending");
 	}
 
+	[Theory]
+	[Trait("AC", "190UC6")]
+	[InlineData(0)]
+	[InlineData(-3)]
+	public async Task PostFromBgg_CommunityAgeBelowOne_AnswersBadRequestAndSavesNothing(int communityAge)
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+
+		var refused = await client.PostAsJsonAsync("/api/games/from-bgg", new { name = "Azul", bggId = 230802, bggCommunityAge = communityAge }, TestContext.Current.CancellationToken);
+
+		refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+		using var list = JsonDocument.Parse(await client.GetStringAsync("/api/games", TestContext.Current.CancellationToken));
+		list.RootElement.GetArrayLength().ShouldBe(0);
+	}
+
 	[Fact]
 	[Trait("AC", "111UC2")]
 	public async Task Delete_BggGame_AnswersNoContentAndAnUnknownGameAnswersNotFound()

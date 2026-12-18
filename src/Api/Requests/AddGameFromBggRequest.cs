@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Api.Requests;
 
 public record AddGameFromBggRequest(
@@ -26,5 +28,5 @@ public record AddGameFromBggRequest(
 	int? BggRatingCount = null,
 	int? BggRank = null,
 	List<string>? BggBestPlayerCounts = null,
-	int? BggCommunityAge = null
+	[Range(1, int.MaxValue)] int? BggCommunityAge = null
 );
