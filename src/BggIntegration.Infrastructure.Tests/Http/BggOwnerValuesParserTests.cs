@@ -39,6 +39,7 @@ public sealed class BggOwnerValuesParserTests
 	[InlineData("""{"item":{"rating":0.5}}""")]
 	[InlineData("""{"item":{"rating":"high"}}""")]
 	[InlineData("""{"item":{"rating":true}}""")]
+	[InlineData("""{"item":{"rating":1e300}}""")]
 	[InlineData("""{"message":"nothing"}""")]
 	[InlineData("<html>login</html>")]
 	[Trait("AC", "191UC2")]

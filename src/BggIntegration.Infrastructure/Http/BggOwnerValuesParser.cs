@@ -26,7 +26,7 @@ public static class BggOwnerValuesParser
 
 		var value = rating.ValueKind switch
 		{
-			JsonValueKind.Number => rating.GetDecimal(),
+			JsonValueKind.Number when rating.TryGetDecimal(out var number) => number,
 			JsonValueKind.String when string.Equals(rating.GetString()?.Trim(), "N/A", StringComparison.OrdinalIgnoreCase) => 0m,
 			JsonValueKind.String when decimal.TryParse(rating.GetString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) => parsed,
 			_ => throw new BggOwnerValuesReadException("The collection item rating is not a number."),
