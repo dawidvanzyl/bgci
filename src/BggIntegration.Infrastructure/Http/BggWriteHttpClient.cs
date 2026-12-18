@@ -366,10 +366,9 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 				(int)response.StatusCode);
 
 			// Runs before any status check, so a challenge page on a 403 is not read as a rejected session
-			if (ChallengePattern().IsMatch(body))
-				throw new BggWriteException(step, $"BGG Cloudflare challenge during {step}.");
-
-			return IsUnavailableStatus(response.StatusCode)
+			return ChallengePattern().IsMatch(body)
+				? throw new BggWriteException(step, $"BGG Cloudflare challenge during {step}.")
+				: IsUnavailableStatus(response.StatusCode)
 				? throw new BggWriteUnavailableException(step, $"BGG {step} failed with status {(int)response.StatusCode}: {Describe(body, CookieOf(request))}")
 				: new StepResult(response.StatusCode, body, setCookies);
 		}
