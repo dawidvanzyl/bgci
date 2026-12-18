@@ -40,6 +40,21 @@ public sealed class GetAllGamesQueryHandlerTests : IClassFixture<GameCollectionT
 	}
 
 	[Fact]
+	[Trait("AC", "191UC12")]
+	public async Task Handle_GameWithOwnerValues_ReturnsTheFourValues()
+	{
+		_context.Repositories.HasCollection(CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(8.5m, 2, ["4"], 10)));
+
+		var result = await _handler.Handle(new GetAllGamesQuery(), CancellationToken.None);
+
+		var game = result.ShouldHaveSingleItem();
+		game.OwnerRating.ShouldBe(8.5m);
+		game.OwnerWeightVote.ShouldBe(2);
+		game.OwnerBestPlayerCounts.ShouldBe(["4"]);
+		game.OwnerAgeVote.ShouldBe(10);
+	}
+
+	[Fact]
 	[Trait("AC", "143UC5")]
 	public async Task Handle_GameThatARefreshChanged_ReturnsItsLastChangeTimeAndRatingCount()
 	{

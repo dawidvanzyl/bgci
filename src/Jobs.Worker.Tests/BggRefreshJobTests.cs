@@ -1,6 +1,7 @@
 using BggIntegration.Application.Commands;
 using BggIntegration.Application.Exceptions;
 using Jobs.Application;
+using Jobs.Application.Commands;
 using Jobs.Worker.Jobs;
 using MediatR;
 using Microsoft.Extensions.Time.Testing;
@@ -54,6 +55,38 @@ public sealed class BggRefreshJobTests : IDisposable
 		_mediator.Invocations.ShouldBeEmpty();
 		other.Dispose();
 		await run;
+		_mediator.Verify(m => m.Send(It.IsAny<RunBggRefreshCommand>(), It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	[Trait("AC", "191UC11")]
+	public async Task RunAsync_Normally_ImportsTheOwnerValuesThenRefreshes()
+	{
+		var order = new List<string>();
+		_mediator
+			.Setup(m => m.Send(It.IsAny<RunBggOwnerImportCommand>(), It.IsAny<CancellationToken>()))
+			.Callback(() => order.Add("import"))
+			.ReturnsAsync(new BggOwnerImportResult(0, 0));
+		_mediator
+			.Setup(m => m.Send(It.IsAny<RunBggRefreshCommand>(), It.IsAny<CancellationToken>()))
+			.Callback(() => order.Add("refresh"))
+			.Returns(Task.CompletedTask);
+
+		await RunAsync();
+
+		order.ShouldBe(["import", "refresh"]);
+	}
+
+	[Fact]
+	[Trait("AC", "191UC11")]
+	public async Task RunAsync_ImportEndedWithFailures_StillRunsTheRefresh()
+	{
+		_mediator
+			.Setup(m => m.Send(It.IsAny<RunBggOwnerImportCommand>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(new BggOwnerImportResult(0, 3));
+
+		await RunAsync();
+
 		_mediator.Verify(m => m.Send(It.IsAny<RunBggRefreshCommand>(), It.IsAny<CancellationToken>()), Times.Once);
 	}
 

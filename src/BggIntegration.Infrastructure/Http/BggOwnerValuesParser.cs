@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace BggIntegration.Infrastructure.Http;
 
-internal static class BggOwnerValuesParser
+public static class BggOwnerValuesParser
 {
 	private const decimal MinimumRating = 1m;
 	private const decimal MaximumRating = 10m;

@@ -1,5 +1,6 @@
 using BggIntegration.Domain.Models;
 using BggIntegration.Infrastructure.Http;
+using Jobs.Application;
 using Jobs.Worker.Bgg;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
@@ -163,6 +164,69 @@ public sealed class BggCollectionWriterAdapterTests
 	{
 		await Should.ThrowAsync<BggWriteException>(
 			() => CreateAdapter(username, "secret", bearerToken).FindCollectionItemIdAsync("owner", 13, CancellationToken.None));
+
+		_client.VerifyNoOtherCalls();
+	}
+
+	[Fact]
+	[Trait("AC", "191UC11")]
+	public async Task ReadAsync_ClientReturnsValues_MapsThemToTheDto()
+	{
+		_client.Setup(c => c.ReadOwnerValuesAsync(13, 555, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(new BggOwnerValues(8.5m, 2, ["4"], 10));
+
+		var values = await CreateAdapter().ReadAsync(13, 555, CancellationToken.None);
+
+		values.Rating.ShouldBe(8.5m);
+		values.WeightVote.ShouldBe(2);
+		values.BestPlayerCounts.ShouldBe(["4"]);
+		values.AgeVote.ShouldBe(10);
+	}
+
+	[Fact]
+	[Trait("AC", "191UC11")]
+	public async Task ReadAsync_ClientThrowsAReadException_ThrowsTheUnreadableExceptionForThatGame()
+	{
+		var inner = new BggOwnerValuesReadException("The collection item rating is not a number.");
+		_client.Setup(c => c.ReadOwnerValuesAsync(It.IsAny<int>(), It.IsAny<long>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(inner);
+
+		var exception = await Should.ThrowAsync<BggOwnerValuesUnreadableException>(() => CreateAdapter().ReadAsync(13, 555, CancellationToken.None));
+
+		exception.InnerException.ShouldBeSameAs(inner);
+	}
+
+	[Fact]
+	[Trait("AC", "191UC11")]
+	public async Task ReadAsync_ClientThrowsSignedOut_PassesItThroughUnchanged()
+	{
+		var signedOut = new BggOwnerValuesSignedOutException("The poll answer has no poll.");
+		_client.Setup(c => c.ReadOwnerValuesAsync(It.IsAny<int>(), It.IsAny<long>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(signedOut);
+
+		var exception = await Should.ThrowAsync<BggOwnerValuesSignedOutException>(() => CreateAdapter().ReadAsync(13, 555, CancellationToken.None));
+
+		exception.ShouldBeSameAs(signedOut);
+	}
+
+	[Fact]
+	[Trait("AC", "191UC11")]
+	public async Task ReadAsync_ClientThrowsAPlainWriteException_PassesItThroughUnchanged()
+	{
+		var failure = new BggWriteException("owner values read", "BGG owner values read failed with status 500.");
+		_client.Setup(c => c.ReadOwnerValuesAsync(It.IsAny<int>(), It.IsAny<long>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(failure);
+
+		var exception = await Should.ThrowAsync<BggWriteException>(() => CreateAdapter().ReadAsync(13, 555, CancellationToken.None));
+
+		exception.ShouldBeSameAs(failure);
+	}
+
+	[Fact]
+	[Trait("AC", "191UC11")]
+	public async Task ReadAsync_NoPasswordConfigured_ThrowsWithoutCallingBgg()
+	{
+		await Should.ThrowAsync<BggWriteException>(() => CreateAdapter(password: "").ReadAsync(13, 555, CancellationToken.None));
 
 		_client.VerifyNoOtherCalls();
 	}

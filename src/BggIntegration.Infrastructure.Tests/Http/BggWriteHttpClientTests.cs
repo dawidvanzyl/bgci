@@ -431,6 +431,145 @@ public sealed class BggWriteHttpClientTests
 		exception.Message.ShouldEndWith(": ***");
 	}
 
+	[Fact]
+	[Trait("AC", "191UC7")]
+	public async Task ReadOwnerValuesAsync_WeightPollUnanswered_KeepsTheOtherValues()
+	{
+		ScriptOwnerReads(weightAnswers: "");
+
+		var values = await CreateClient().ReadOwnerValuesAsync(13, 555, Token);
+
+		values.Rating.ShouldBe(8.5m);
+		values.WeightVote.ShouldBeNull();
+		values.AgeVote.ShouldBe(10);
+		values.BestPlayerCounts.ShouldBe(["4"]);
+		_handler.Requests.Select(r => r.Route).ShouldBe(["login", "item", "pollview", "pollresults", "pollview", "pollresults", "pollview", "pollresults"]);
+	}
+
+	[Fact]
+	[Trait("AC", "191UC7")]
+	public async Task ReadOwnerValuesAsync_SignedInSession_SendsTheSessionCookieAndTheReadUrls()
+	{
+		ScriptOwnerReads();
+
+		await CreateClient().ReadOwnerValuesAsync(13, 555, Token);
+
+		var item = _handler.Of("item").Single();
+		item.Path.ShouldBe("/api/collectionitem/555");
+		item.Headers["Accept"].ShouldBe("application/json");
+		item.Headers["X-KL-Ajax-Request"].ShouldBe("Ajax_Request");
+		item.Cookie.ShouldBe("SessionID=session-1; bggusername=qa-user");
+		_handler.Of("pollview").Select(r => r.Query).ShouldBe(
+		[
+			"?action=view&itempolltype=boardgameweight&objectid=13&objecttype=thing",
+			"?action=view&itempolltype=playerage&objectid=13&objecttype=thing",
+			"?action=view&itempolltype=numplayers&objectid=13&objecttype=thing",
+		]);
+		_handler.Of("pollresults").Select(r => r.Query).ShouldBe(["?action=results&pollid=w1", "?action=results&pollid=a1", "?action=results&pollid=n1"]);
+		_handler.Requests.Where(r => r.Route != "login").ShouldAllBe(r => r.Cookie == item.Cookie);
+	}
+
+	[Theory]
+	[Trait("AC", "191UC6")]
+	[InlineData(HttpStatusCode.Unauthorized)]
+	[InlineData(HttpStatusCode.Forbidden)]
+	public async Task ReadOwnerValuesAsync_SessionRejected_LogsInAgainAndRepeatsTheRead(HttpStatusCode rejection)
+	{
+		ScriptOwnerReads();
+		_handler.Script("item", Json(rejection, "Unauthorized"), OwnerItem());
+
+		var values = await CreateClient().ReadOwnerValuesAsync(13, 555, Token);
+
+		values.Rating.ShouldBe(8.5m);
+		_handler.Count("login").ShouldBe(2);
+		_handler.Of("item").Select(r => r.Cookie).ShouldBe(["SessionID=session-1; bggusername=qa-user", "SessionID=session-2; bggusername=qa-user"]);
+	}
+
+	[Fact]
+	[Trait("AC", "191UC6")]
+	public async Task ReadOwnerValuesAsync_PollAnswersSignedOutOnce_LogsInAgainAndRepeatsThatCall()
+	{
+		ScriptOwnerReads();
+		_handler.Script("pollview", Answer(HttpStatusCode.OK, "<html>requires you to login</html>"), PollView("w1"), PollView("a1"), PollView("n1"));
+
+		var values = await CreateClient().ReadOwnerValuesAsync(13, 555, Token);
+
+		values.WeightVote.ShouldBe(2);
+		_handler.Count("login").ShouldBe(2);
+		_handler.Of("pollview").Count.ShouldBe(4);
+	}
+
+	[Fact]
+	[Trait("AC", "191UC6")]
+	public async Task ReadOwnerValuesAsync_PollAnswersSignedOutTwice_FailsAfterOneNewLoginAndOneRepeat()
+	{
+		ScriptOwnerReads();
+		var signedOut = Answer(HttpStatusCode.OK, "<html>requires you to login</html>");
+		_handler.Script("pollview", signedOut, signedOut, signedOut);
+
+		await Should.ThrowAsync<BggOwnerValuesSignedOutException>(() => CreateClient().ReadOwnerValuesAsync(13, 555, Token));
+
+		_handler.Count("login").ShouldBe(2);
+		_handler.Count("pollview").ShouldBe(2);
+		_handler.Count("pollresults").ShouldBe(0);
+	}
+
+	[Fact]
+	[Trait("AC", "191UC6")]
+	public async Task ReadOwnerValuesAsync_ResultsWithoutPollQuestions_FailsAndReturnsNothing()
+	{
+		ScriptOwnerReads();
+		var withoutQuestions = Answer(HttpStatusCode.OK, """{"poll":{"pollid":"w1"}}""");
+		_handler.Script("pollresults", withoutQuestions, withoutQuestions);
+
+		await Should.ThrowAsync<BggOwnerValuesSignedOutException>(() => CreateClient().ReadOwnerValuesAsync(13, 555, Token));
+	}
+
+	[Fact]
+	[Trait("AC", "191UC11")]
+	public async Task ReadOwnerValuesAsync_CollectionItemNotFound_ThrowsAReadExceptionForThatGame()
+	{
+		ScriptOwnerReads();
+		_handler.Script("item", Json(HttpStatusCode.NotFound, "Not found"));
+
+		await Should.ThrowAsync<BggOwnerValuesReadException>(() => CreateClient().ReadOwnerValuesAsync(13, 555, Token));
+
+		_handler.Count("pollview").ShouldBe(0);
+	}
+
+	[Fact]
+	[Trait("AC", "191UC11")]
+	public async Task ReadOwnerValuesAsync_BggAnswers500_ThrowsAPlainWriteException()
+	{
+		ScriptOwnerReads();
+		_handler.Script("item", Json(HttpStatusCode.InternalServerError, "Broken"));
+
+		var exception = await Should.ThrowAsync<BggWriteException>(() => CreateClient().ReadOwnerValuesAsync(13, 555, Token));
+
+		exception.ShouldNotBeOfType<BggOwnerValuesReadException>();
+		exception.Step.ShouldBe("owner values read");
+	}
+
+	private void ScriptOwnerReads(string weightAnswers = """{"choiceidrow":844150,"choiceidcolumn":844146}""")
+	{
+		_handler.Script("item", OwnerItem());
+		_handler.Script("pollview", PollView("w1"), PollView("a1"), PollView("n1"));
+		_handler.Script(
+			"pollresults",
+			PollResults($$$$"""{"results":{"answers":[{{{{weightAnswers}}}}],"question":{"choicesr":[]}}}"""),
+			PollResults("""{"results":{"answers":[{"choiceidrow":68233,"choiceidcolumn":68227}],"question":{"choicesr":[]}}}"""),
+			PollResults("""
+				{"results":{"answers":[{"choiceidrow":24628,"choiceidcolumn":24621},{"choiceidrow":24629,"choiceidcolumn":24622}],
+				"question":{"choicesr":[{"choiceid":24628,"choicetext":"4"},{"choiceid":24629,"choicetext":"5"}]}}}
+				"""));
+	}
+
+	private static Func<HttpResponseMessage> OwnerItem() => Answer(HttpStatusCode.OK, """{"item":{"collid":555,"objectid":13,"rating":8.5}}""");
+
+	private static Func<HttpResponseMessage> PollView(string pollId) => Answer(HttpStatusCode.OK, $$$"""{"poll":{"pollid":"{{{pollId}}}"}}""");
+
+	private static Func<HttpResponseMessage> PollResults(string question) => Answer(HttpStatusCode.OK, $$"""{"pollquestions":[{{question}}]}""");
+
 	private static void AssertHoldsNoSecret(string text, string[] secrets)
 	{
 		foreach (var secret in secrets)

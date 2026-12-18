@@ -56,6 +56,8 @@ public sealed class GameCollectionTestFixture
 		services.AddTransient<RefreshGamesFromBggCommandHandler>();
 		services.AddTransient<GetGamesDueForBggRefreshQueryHandler>();
 		services.AddTransient<GetAllGamesQueryHandler>();
+		services.AddTransient<ImportOwnerValuesCommandHandler>();
+		services.AddTransient<GetOwnerImportCandidatesQueryHandler>();
 		services.AddTransient<GetPendingBggRemovesQueryHandler>();
 		services.AddTransient<GetGameByIdQueryHandler>();
 		services.AddTransient<GetGameHistoryQueryHandler>();

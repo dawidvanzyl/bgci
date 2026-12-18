@@ -42,6 +42,78 @@ public sealed class RunBggAddCommandHandlerTests : IClassFixture<JobsTestFixture
 	}
 
 	[Fact]
+	[Trait("AC", "191UC13")]
+	public async Task Handle_BggAccepts_QueuesOneOwnerImportAfterTheRequestIsCompleted()
+	{
+		var request = StoredRequest();
+		_context.Services.GameIs(CollectedGameDtoFactory.CreateFromBgg(request.GameId!.Value));
+		_context.Services.BggAddReturns(555);
+		_context.Services.MarkSentReturns(true);
+		var order = new List<string>();
+		_context.Repositories.BggWriteRequestRepositoryMock
+			.Setup(r => r.CompleteAsync(It.IsAny<BggWriteCompletion>(), It.IsAny<CancellationToken>()))
+			.Callback(() => order.Add("completed"))
+			.Returns(Task.CompletedTask);
+		_context.Services.BggOwnerImportQueueMock
+			.Setup(q => q.QueueImportAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+			.Callback(() => order.Add("queued"))
+			.Returns(Task.CompletedTask);
+
+		await _handler.Handle(new RunBggAddCommand(request.Id, 0), CancellationToken.None);
+
+		_context.Services.BggOwnerImportQueueMock.Verify(q => q.QueueImportAsync(request.GameId!.Value, It.IsAny<CancellationToken>()), Times.Once);
+		order.ShouldBe(["completed", "queued"]);
+	}
+
+	[Fact]
+	[Trait("AC", "191UC13")]
+	public async Task Handle_ItemAlreadyOnBgg_QueuesOneOwnerImport()
+	{
+		var request = StoredRequest();
+		_context.Services.GameIs(CollectedGameDtoFactory.CreateFromBgg(request.GameId!.Value));
+		_context.Services.BggFindReturns(4242);
+		_context.Services.MarkSentReturns(true);
+
+		await _handler.Handle(new RunBggAddCommand(request.Id, 0), CancellationToken.None);
+
+		_context.Services.BggOwnerImportQueueMock.Verify(q => q.QueueImportAsync(request.GameId!.Value, It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	[Trait("AC", "191UC13")]
+	public async Task Handle_QueueingTheImportFails_StillCompletesTheRequestSentAndMarksNothingFailed()
+	{
+		var request = StoredRequest();
+		_context.Services.GameIs(CollectedGameDtoFactory.CreateFromBgg(request.GameId!.Value));
+		_context.Services.BggAddReturns(555);
+		_context.Services.MarkSentReturns(true);
+		_context.Services.BggOwnerImportQueueMock
+			.Setup(q => q.QueueImportAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new InvalidOperationException("queue down"));
+
+		await _handler.Handle(new RunBggAddCommand(request.Id, 2), CancellationToken.None);
+
+		_context.Repositories.Completions().ShouldHaveSingleItem().Status.ShouldBe(BggWriteRequestStatus.Sent);
+		_context.Services.MediatorMock.Verify(m => m.Send(It.IsAny<MarkGameBggFailedCommand>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[Fact]
+	[Trait("AC", "191UC13")]
+	public async Task Handle_GameAlreadySentOrAddFails_QueuesNoOwnerImport()
+	{
+		var sent = StoredRequest();
+		_context.Services.GameIs(CollectedGameDtoFactory.CreateFromBgg(sent.GameId!.Value, bggStatus: "sent"));
+		await _handler.Handle(new RunBggAddCommand(sent.Id, 0), CancellationToken.None);
+
+		var failing = StoredRequest();
+		_context.Services.GameIs(CollectedGameDtoFactory.CreateFromBgg(failing.GameId!.Value));
+		_context.Services.BggAddThrows(new InvalidOperationException("BGG down"));
+		await Should.ThrowAsync<BggWriteAttemptException>(() => _handler.Handle(new RunBggAddCommand(failing.Id, 0), CancellationToken.None));
+
+		_context.Services.BggOwnerImportQueueMock.VerifyNoOtherCalls();
+	}
+
+	[Fact]
 	[Trait("AC", "112UC3")]
 	public async Task Handle_GameRemovedMeanwhile_CompletesCancelledWithoutCallingBgg()
 	{
