@@ -82,6 +82,26 @@ public sealed class HangfireBggWriteQueue : IBggWriteQueue
 		await CancelOlderRatingsAsync(requestId, gameId);
 	}
 
+	public async Task<bool> RetryRatingAsync(Guid requestId, CancellationToken cancellationToken = default)
+	{
+		var jobId = await _requests.ReopenAsync(requestId, BggAccounts.Owner, RunBggRatingCommandHandler.JobType, _timeProvider.GetUtcNow(), cancellationToken);
+		if (jobId is null)
+			return false;
+
+		_jobs.ChangeState(jobId, new EnqueuedState(BggQueue.Name), null);
+		return true;
+	}
+
+	public async Task<bool> CancelRatingAsync(Guid requestId, CancellationToken cancellationToken = default)
+	{
+		var jobId = await _requests.CancelUnsentAsync(requestId, BggAccounts.Owner, RunBggRatingCommandHandler.JobType, _timeProvider.GetUtcNow(), cancellationToken);
+		if (jobId is null)
+			return false;
+
+		_jobs.Delete(jobId);
+		return true;
+	}
+
 	public Task<bool> HasUnresolvedRemoveAsync(int bggId, CancellationToken cancellationToken = default) =>
 		_requests.HasUnresolvedRemoveAsync(BggAccounts.Owner, bggId, cancellationToken);
 

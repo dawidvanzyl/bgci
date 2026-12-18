@@ -11,7 +11,8 @@ public static class CollectedGameDtoFactory
 		int bggId = BggWriteRequestFactory.DefaultBggId,
 		int? ratingCount = null,
 		DateTime? lastChangedAt = null,
-		string? ownerRatingStatus = null)
+		string? ownerRatingStatus = null,
+		bool ownerRatingWaitsForBgg = false)
 	{
 		return new CollectedGameDto(
 			Id: gameId,
@@ -50,6 +51,7 @@ public static class CollectedGameDtoFactory
 			OwnerWeightVote: null,
 			OwnerBestPlayerCounts: [],
 			OwnerAgeVote: null,
-			OwnerRatingStatus: ownerRatingStatus);
+			OwnerRatingStatus: ownerRatingStatus,
+			OwnerRatingWaitsForBgg: ownerRatingWaitsForBgg);
 	}
 }

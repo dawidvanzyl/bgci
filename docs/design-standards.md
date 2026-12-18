@@ -578,8 +578,8 @@ Desktop components
 
 ### 6.11 Callout (`callout`)
 
-- Parts: a box with `--r-m` corners and one message, with an optional link. It sits with the content
-  that it is about.
+- Parts: a box with `--r-m` corners and one message, with an optional link or an optional row of `pill sm`
+  action buttons (`acts`). It sits with the content that it is about.
 - States:
   - `callout fail`: `--fail` on the `--fail` tint;
   - `callout pend`: `--pend` on the `--pend` tint;
@@ -588,7 +588,22 @@ Desktop components
 - Rules:
   - A callout that answers a user action, such as a refused add, has `role="alert"`. It shows the
     message of the server.
-  - The game page shows one status callout. Failed wins over pending, then old values.
+  - The game page shows one status callout. Failed wins over pending, then old values. The order is: a failed
+    add, a failed value, a pending add, the values that wait for BGG, then old values.
+  - A callout of an owner value has `role="status"` and the `acts` row:
+    - failed send: `Your {value} was not sent to BGG. Box Dragon tries again by itself.`, with `Retry now`
+      and `Cancel send`. On a phone: `{Value} not sent. Box Dragon retries.`;
+    - failed clear: `Your {value} was not cleared on BGG. Box Dragon tries again by itself.`, with `Retry now`
+      and `Cancel clear`. On a phone: `{Value} not cleared. Box Dragon retries.`;
+    - values that wait while BGG is unreachable: `{n} changes wait to be sent to BGG. BGG is unreachable, so
+      they wait and retry. Nothing is lost.` (for one: `1 change waits to be sent to BGG. BGG is unreachable, so
+      it waits and retries. Nothing is lost.`). On a phone: `{n} changes wait for BGG. Nothing is lost.`
+      This callout has no buttons.
+    - When a Retry now or Cancel is refused, a `role="alert"` `callout fail` under it says
+      `The change was not retried.` or `The change was not cancelled.`, then
+      `Check that the app is running, then try again.`
+  - A button of `acts` that finishes its action leaves the page. Focus moves to the value control of the same
+    value, else to its add control, else to the `Yours` heading.
   - With BGG search off, the known expansions show a `stale` callout:
     `BGG search is off, so known expansions cannot be read.`
   - A search with no result shows an `info` callout: `No BGG game matches “{query}”.`
@@ -599,6 +614,8 @@ Desktop components
   `--line` border and `--r-l` corners.
 - On the desktop the sheet is centred, at most 620px wide and 90vh high, and it scrolls.
 - On a phone the sheet rises from the bottom, at full width and at most 88vh high.
+- A sheet of a pending or failed value opens with the callout of §6.21 above its value. Its texts differ from
+  those of the page callout: see §6.21.
 - Edit sheet:
   - `role="dialog"`, `aria-modal="true"`, labelled by its heading `Edit {name}`;
   - the form of §4.6;
@@ -818,6 +835,9 @@ Phone covers (`mgc`):
 - States: open and closed. A long body scrolls. A sheet with no action has no footer.
 - Rules:
   - `role="dialog"`, `aria-modal="true"`, labelled by its title.
+  - A sheet of a pending or failed value opens with a callout above the value: `Not sent yet. It waits and
+    retries.` with `Cancel send`, or `Not sent. Box Dragon tries again by itself.` with `Retry now` and
+    `Cancel send`. On a phone the texts are `Not sent yet. It retries.` and `Not sent. Box Dragon retries.`
   - The close button has `aria-label="Close"`.
   - The primary action fills the footer row.
   - The phone rating sheet has the footer `Clear rating`, then `Save`. Its close button is Cancel.
@@ -888,7 +908,9 @@ Phone covers (`mgc`):
   - a rating shows its value with a `Change` control (`hc`, label `Change your rating: {value}`);
   - no rating, beside another value, shows `+ Add yours` (`hc add`, label `Add your rating`);
   - a rating that was cleared shows `Cleared` in `--muted` with no control;
-  - a rating whose change waits to be sent shows the `Pending` chip under the value.
+  - a rating whose change waits to be sent shows the `Pending` chip under the value;
+  - a rating whose send failed shows the `Failed` chip under the value, and a cleared one shows `Cleared` with the
+    `Failed` chip.
   A value in a `Change` control starts at the top of its cell, as a plain value does.
 - Cells:
 

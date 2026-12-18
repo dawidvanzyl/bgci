@@ -11,6 +11,8 @@ public class RunBggRatingCommandHandler : IRequestHandler<RunBggRatingCommand, B
 {
 	public const string JobType = "BGG rating";
 
+	private const string _ownerAccount = "owner";
+
 	private readonly IBggWriteRequestRepository _requests;
 	private readonly IBggCollectionWriter _writer;
 	private readonly IMediator _mediator;
@@ -55,16 +57,40 @@ public class RunBggRatingCommandHandler : IRequestHandler<RunBggRatingCommand, B
 				? await SendAsync(request, attempts, startedAt, cancellationToken)
 				: BggWriteResults.Of(request, "request no longer pending"));
 		}
+		catch (BggWriteUnavailableJobException) when (IsOwnerRequest(request) && !cancellationToken.IsCancellationRequested)
+		{
+			var unavailable = BggWriteCompletions.Failed(request, JobType, "BGG unavailable", started ?? request.Attempts, startedAt, _timeProvider.GetUtcNow());
+			await _requests.LogAttemptAsync(unavailable, CancellationToken.None);
+			await TellGameAsync(request, id => new MarkOwnerRatingWaitingCommand(id, request.Id));
+			return BggJobRun.WaitingForBgg();
+		}
 		catch (Exception ex) when (!IsCancelled(ex, cancellationToken))
 		{
 			var failure = BggWriteCompletions.Failed(request, JobType, ex.Message, started ?? request.Attempts, startedAt, _timeProvider.GetUtcNow());
-			if (BggJobPolicy.IsFinalAttempt(command.RetryCount) || ex is BggFinalAttemptException)
+			var finalAttempt = BggJobPolicy.IsFinalAttempt(command.RetryCount) || ex is BggFinalAttemptException;
+			if (finalAttempt)
 				await _requests.CompleteAsync(failure, cancellationToken);
 			else
 				await _requests.LogAttemptAsync(failure, cancellationToken);
 
-			throw BggWriteFailures.Wrap(request, started ?? (request.Attempts + 1), ex, _redactor);
+			var attempt = started ?? (request.Attempts + 1);
+			if (!IsOwnerRequest(request) || ex is BggFinalAttemptException)
+				throw BggWriteFailures.Wrap(request, attempt, ex, _redactor);
+
+			if (finalAttempt)
+				await TellGameAsync(request, id => new MarkOwnerRatingFailedCommand(id, request.Id));
+			else
+				await TellGameAsync(request, id => new MarkOwnerRatingPendingCommand(id, request.Id));
+
+			throw BggWriteFailures.WrapOwnerValue(request, attempt, ex, _redactor);
 		}
+	}
+
+	private static bool IsOwnerRequest(BggWriteRequest request) => request.Account == _ownerAccount && request.GameId is not null;
+
+	private async Task TellGameAsync(BggWriteRequest request, Func<Guid, IRequest<bool>> command)
+	{
+		await _mediator.Send(command(request.GameId!.Value), CancellationToken.None);
 	}
 
 	private async Task<BggWriteJobResult> SendAsync(BggWriteRequest request, int attempts, DateTimeOffset startedAt, CancellationToken cancellationToken)

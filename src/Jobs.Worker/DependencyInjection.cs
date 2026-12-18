@@ -52,6 +52,7 @@ public static class DependencyInjection
 
 		ReplaceRetryPolicy(configuration);
 		AddWaitFilter(ReadSeconds(configuration, "Jobs:WaitForEarlierRequestSeconds") ?? TimeSpan.FromSeconds(15));
+		AddOwnerValueFilters(configuration);
 
 		services.AddAntiforgery();
 
@@ -206,6 +207,23 @@ public static class DependencyInjection
 		}
 
 		GlobalJobFilters.Filters.Add(new WaitForEarlierRequestFilter(delay));
+	}
+
+	private static void AddOwnerValueFilters(IConfiguration configuration)
+	{
+		var delays = configuration.GetSection("Jobs:OwnerValueRetryDelaysSeconds").Get<int[]>();
+		var policy = new OwnerValueRetryPolicy(
+			delays is { Length: > 0 } ? delays.Select(seconds => TimeSpan.FromSeconds(seconds)).ToList() : OwnerValueRetryPolicy.DefaultDelays,
+			ReadSeconds(configuration, "Jobs:OwnerValueSlowRetrySeconds") ?? OwnerValueRetryPolicy.DefaultSlowInterval);
+		var waitForBgg = ReadSeconds(configuration, "Jobs:WaitForBggSeconds") ?? TimeSpan.FromSeconds(120);
+
+		foreach (var filter in GlobalJobFilters.Filters.Where(f => f.Instance is OwnerValueRetryFilter or WaitForBggFilter).ToList())
+		{
+			GlobalJobFilters.Filters.Remove(filter.Instance);
+		}
+
+		GlobalJobFilters.Filters.Add(new OwnerValueRetryFilter(policy));
+		GlobalJobFilters.Filters.Add(new WaitForBggFilter(waitForBgg));
 	}
 
 	private static TimeSpan? ReadSeconds(IConfiguration configuration, string key)

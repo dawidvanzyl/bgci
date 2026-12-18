@@ -401,6 +401,109 @@ public sealed class HangfireBggWriteQueueTests
 		rows[newest].Status.ShouldBe("queued");
 	}
 
+	[Fact]
+	[Trait("AC", "193UC5")]
+	public async Task RetryRatingAsync_FailedRequest_ReopensItWritesOneLogRecordAndRequeuesItsJobOnTheBggQueue()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var requestId = Guid.NewGuid();
+		var queue = Queue(database);
+		await queue.QueueRatingAsync(requestId, Guid.NewGuid(), 230802, 777, 8m, cancellationToken);
+		await FailAsync(database, requestId);
+
+		var requeued = await queue.RetryRatingAsync(requestId, cancellationToken);
+
+		requeued.ShouldBeTrue();
+		(await database.RequestsAsync()).ShouldHaveSingleItem().Status.ShouldBe("queued");
+		_jobs.Verify(c => c.ChangeState("101", It.Is<IState>(s => s is EnqueuedState && ((EnqueuedState)s).Queue == "bgg"), null), Times.Once);
+		(await database.LogAsync()).Where(l => l.Result == "retried by the owner").ShouldHaveSingleItem().RequestId.ShouldBe(requestId);
+	}
+
+	[Theory]
+	[InlineData("sent")]
+	[InlineData("cancelled")]
+	[Trait("AC", "193UC5")]
+	public async Task RetryRatingAsync_RequestAlreadySentOrCancelled_ReturnsFalseAndChangesNothing(string status)
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var requestId = Guid.NewGuid();
+		var queue = Queue(database);
+		await queue.QueueRatingAsync(requestId, Guid.NewGuid(), 230802, 777, 8m, cancellationToken);
+		await database.ExecuteAsync($"update bgg_write_requests set status = '{status}'");
+
+		var requeued = await queue.RetryRatingAsync(requestId, cancellationToken);
+
+		requeued.ShouldBeFalse();
+		(await database.RequestsAsync()).ShouldHaveSingleItem().Status.ShouldBe(status);
+		_jobs.Verify(c => c.ChangeState(It.IsAny<string>(), It.IsAny<IState>(), It.IsAny<string>()), Times.Never);
+		(await database.LogAsync()).ShouldBeEmpty();
+	}
+
+	[Theory]
+	[InlineData("queued")]
+	[InlineData("failed")]
+	[Trait("AC", "193UC6")]
+	public async Task CancelRatingAsync_UnsentRequest_CancelsItWritesOneLogRecordAndDeletesItsJob(string status)
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var requestId = Guid.NewGuid();
+		var queue = Queue(database);
+		await queue.QueueRatingAsync(requestId, Guid.NewGuid(), 230802, 777, 8m, cancellationToken);
+		if (status == "failed")
+			await FailAsync(database, requestId);
+
+		var cancelled = await queue.CancelRatingAsync(requestId, cancellationToken);
+
+		cancelled.ShouldBeTrue();
+		(await database.RequestsAsync()).ShouldHaveSingleItem().Status.ShouldBe("cancelled");
+		_jobs.Verify(c => c.ChangeState("101", It.IsAny<IState>(), It.IsAny<string>()), Times.Once);
+		var log = (await database.LogAsync()).Where(l => l.Result == "cancelled by the owner").ShouldHaveSingleItem();
+		log.RequestId.ShouldBe(requestId);
+		log.JobType.ShouldBe("BGG rating");
+	}
+
+	[Fact]
+	[Trait("AC", "193UC8")]
+	public async Task CancelRatingAsync_RequestAlreadySent_ReturnsFalseAndChangesNothing()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var requestId = Guid.NewGuid();
+		var queue = Queue(database);
+		await queue.QueueRatingAsync(requestId, Guid.NewGuid(), 230802, 777, 8m, cancellationToken);
+		await database.ExecuteAsync("update bgg_write_requests set status = 'sent'");
+
+		var cancelled = await queue.CancelRatingAsync(requestId, cancellationToken);
+
+		cancelled.ShouldBeFalse();
+		(await database.RequestsAsync()).ShouldHaveSingleItem().Status.ShouldBe("sent");
+		_jobs.Verify(c => c.ChangeState(It.IsAny<string>(), It.IsAny<IState>(), It.IsAny<string>()), Times.Never);
+		(await database.LogAsync()).ShouldBeEmpty();
+	}
+
+	[Fact]
+	[Trait("AC", "193UC3")]
+	public async Task StartAttemptAsync_FailedRequest_StillCountsTheAttemptForTheSlowRetry()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var requestId = Guid.NewGuid();
+		await Queue(database).QueueRatingAsync(requestId, Guid.NewGuid(), 230802, 777, 8m, cancellationToken);
+		await FailAsync(database, requestId);
+
+		var attempts = await database.Repository.StartAttemptAsync(requestId, DateTimeOffset.UtcNow, cancellationToken);
+
+		attempts.ShouldBe(1);
+	}
+
+	private static Task FailAsync(JobsTestDatabase database, Guid requestId) =>
+		database.Repository.CompleteAsync(
+			new BggWriteCompletion(requestId, BggWriteRequestStatus.Failed, null, "BGG rating", "owner", "{}", null, "boom", 3, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow),
+			TestContext.Current.CancellationToken);
+
 	private HangfireBggWriteQueue Queue(JobsTestDatabase database) =>
 		new(database.Repository, _jobs.Object, TimeProvider.System, NullLogger<HangfireBggWriteQueue>.Instance);
 

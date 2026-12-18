@@ -344,7 +344,11 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 		}
 		catch (HttpRequestException ex)
 		{
-			throw new BggWriteException(step, $"BGG {step} request failed.", ex);
+			throw new BggWriteUnavailableException(step, $"BGG {step} request failed.", ex);
+		}
+		catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+		{
+			throw new BggWriteUnavailableException(step, $"BGG {step} request failed. {ex.Message}", ex);
 		}
 
 		using (response)
@@ -364,9 +368,17 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 			// Runs before any status check, so a challenge page on a 403 is not read as a rejected session
 			return ChallengePattern().IsMatch(body)
 				? throw new BggWriteException(step, $"BGG Cloudflare challenge during {step}.")
+				: IsUnavailableStatus(response.StatusCode)
+				? throw new BggWriteUnavailableException(step, $"BGG {step} failed with status {(int)response.StatusCode}: {Describe(body, CookieOf(request))}")
 				: new StepResult(response.StatusCode, body, setCookies);
 		}
 	}
+
+	private static string? CookieOf(HttpRequestMessage request) =>
+		request.Headers.TryGetValues("Cookie", out var values) ? string.Join("; ", values) : null;
+
+	private static bool IsUnavailableStatus(HttpStatusCode status) =>
+		status is HttpStatusCode.TooManyRequests or HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout;
 
 	private static HttpRequestMessage BuildAddRequest(int bggId, string name, string cookie)
 	{

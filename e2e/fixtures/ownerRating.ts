@@ -6,6 +6,9 @@ import type { JobsDashboardPage } from '../pages/JobsDashboardPage';
 /** The chip text of a rating that waits for its send. */
 export const pendingWord = 'Pending';
 
+/** The chip text of a rating whose send failed. */
+export const failedWord = 'Failed';
+
 /** The Rating cell value of a rating that the owner cleared and whose send waits. */
 export const clearedText = 'Cleared';
 
@@ -47,4 +50,41 @@ export async function ownerRatingAfterWrites(mockBgg: MockBgg, bggId: number): P
 	}
 	const sent = writes[writes.length - 1].rating;
 	return sent === undefined || sent === null || sent === 0 || sent === 'N/A' ? null : Number(sent);
+}
+
+/** Reloads the game page until the rating chip shows the word, or until there is no chip when `word` is `null`. */
+export async function waitUntilRatingChip(gamePage: GamePage, word: string | null, timeout: number): Promise<void> {
+	await expect
+		.poll(
+			async () => {
+				await gamePage.reload();
+				if ((await gamePage.ratingChip.count()) === 0) {
+					return null;
+				}
+				return ((await gamePage.ratingChip.textContent()) ?? '').trim();
+			},
+			{ message: `The rating chip is ${word ?? 'gone'}`, timeout }
+		)
+		.toBe(word);
+}
+
+/** Makes mock BGG reject every rating write, saves a rating of 8 and waits until the chip reads `Failed`. */
+export async function failRatingUntilFailed(gamePage: GamePage, mockBgg: MockBgg): Promise<void> {
+	await mockBgg.failNextWrites(100);
+	await gamePage.openRatingSheet();
+	await gamePage.pickWhole(8);
+	await gamePage.saveRating();
+	await waitUntilRatingChip(gamePage, failedWord, 20_000);
+}
+
+/** Opens the rating sheet, picks 8 and saves. */
+export async function saveRatingEight(gamePage: GamePage): Promise<void> {
+	await gamePage.openRatingSheet();
+	await gamePage.pickWhole(8);
+	await gamePage.saveRating();
+}
+
+/** The rating attempts that reached mock BGG, with their outcome. */
+export async function ratingOutcomes(mockBgg: MockBgg): Promise<(string | null)[]> {
+	return (await mockBgg.attempts('rating')).map((attempt) => attempt.outcome);
 }

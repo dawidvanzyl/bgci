@@ -502,3 +502,52 @@ describe('the Yours table', () => {
 		expect(model.yoursTable.cells).toHaveLength(1);
 	});
 });
+
+describe('value send callouts and chips', () => {
+	const ownerGame = (overrides) =>
+		bggGame({ ownerRating: null, ownerWeightVote: null, ownerBestPlayerCounts: [], ownerAgeVote: null, ...overrides });
+	const yoursOf = (game) => modelOf(game).yoursTable;
+
+	it('shows a failed rating with its value, a Change control and a Failed chip', { tags: ['193UC13'] }, () => {
+		const cell = yoursOf(ownerGame({ ownerRating: 8, ownerRatingStatus: 'failed' })).cells[0];
+
+		expect(cell).toEqual({
+			key: 'rating',
+			label: 'Rating',
+			value: '8.0',
+			control: 'change',
+			chip: { key: 'failed', word: 'Failed' },
+		});
+	});
+
+	it('shows a failed clear as Cleared with a Failed chip', { tags: ['193UC13'] }, () => {
+		const cell = yoursOf(ownerGame({ ownerRating: null, ownerRatingStatus: 'failed' })).cells[0];
+
+		expect(cell).toMatchObject({ value: 'Cleared', control: null, chip: { key: 'failed', word: 'Failed' } });
+	});
+
+	it(
+		'puts the failed value callout first and the add callouts before the waiting callout',
+		{ tags: ['193UC11'] },
+		() => {
+			const failedValue = modelOf(ownerGame({ ownerRating: 8, ownerRatingStatus: 'failed' }), { bggReachable: false });
+			const pendingAdd = modelOf(ownerGame({ bggStatus: 'pending', ownerRating: 8, ownerRatingStatus: 'pending' }), {
+				bggReachable: false,
+			});
+			const failedAdd = modelOf(ownerGame({ bggStatus: 'failed', ownerRating: 8, ownerRatingStatus: 'failed' }));
+			const waiting = modelOf(ownerGame({ ownerRating: 8, ownerRatingStatus: 'pending' }), { bggReachable: false });
+
+			expect(failedValue.callout.kind).toBe('failed');
+			expect(failedValue.callout.actions).toEqual(['retry', 'cancel']);
+			expect(pendingAdd.callout.text).toContain('Waiting to be sent to BGG.');
+			expect(failedAdd.callout).toEqual({ kind: 'failed' });
+			expect(waiting.callout.text).toContain('1 change waits');
+		}
+	);
+
+	it('shows the waiting callout when the jobs service saw BGG unavailable', { tags: ['193UC12'] }, () => {
+		const model = modelOf(ownerGame({ ownerRating: 8, ownerRatingStatus: 'pending', ownerRatingWaitsForBgg: true }));
+
+		expect(model.callout.kind).toBe('pending');
+	});
+});

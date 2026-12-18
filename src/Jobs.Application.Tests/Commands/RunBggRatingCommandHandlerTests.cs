@@ -167,7 +167,7 @@ public sealed class RunBggRatingCommandHandlerTests : IClassFixture<JobsTestFixt
 		var request = StoredRequest(collectionItemId: 777);
 		_context.Services.BggRatingThrows(new InvalidOperationException("BGG rating failed with status 500: ***"));
 
-		await Should.ThrowAsync<BggWriteAttemptException>(
+		await Should.ThrowAsync<OwnerValueSendException>(
 			() => _handler.Handle(new RunBggRatingCommand(request.Id, retryCount), CancellationToken.None));
 
 		var attempt = _context.Repositories.LoggedAttempts().ShouldHaveSingleItem();
@@ -184,7 +184,7 @@ public sealed class RunBggRatingCommandHandlerTests : IClassFixture<JobsTestFixt
 		var request = StoredRequest(collectionItemId: 777);
 		_context.Services.BggRatingThrows(new InvalidOperationException("BGG rating failed with status 500: ***"));
 
-		await Should.ThrowAsync<BggWriteAttemptException>(
+		await Should.ThrowAsync<OwnerValueSendException>(
 			() => _handler.Handle(new RunBggRatingCommand(request.Id, 2), CancellationToken.None));
 
 		var completion = _context.Repositories.Completions().ShouldHaveSingleItem();
@@ -200,7 +200,7 @@ public sealed class RunBggRatingCommandHandlerTests : IClassFixture<JobsTestFixt
 		var request = StoredRequest(bggId: 230802);
 		_context.Services.BggFindReturns(null);
 
-		var exception = await Should.ThrowAsync<BggWriteAttemptException>(
+		var exception = await Should.ThrowAsync<OwnerValueSendException>(
 			() => _handler.Handle(new RunBggRatingCommand(request.Id, 0), CancellationToken.None));
 
 		exception.Message.ShouldContain("BGG has no collection item for bggId 230802");
@@ -208,6 +208,103 @@ public sealed class RunBggRatingCommandHandlerTests : IClassFixture<JobsTestFixt
 		_context.Services.BggCollectionWriterMock.Verify(
 			w => w.SetRatingAsync(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<decimal?>(), It.IsAny<CancellationToken>()),
 			Times.Never);
+	}
+
+	[Fact]
+	[Trait("AC", "193UC2")]
+	public async Task Handle_FinalAttemptOfAnOwnerRequest_CompletesFailedMarksTheGameFailedAndKeepsTheRating()
+	{
+		var request = StoredRequest(collectionItemId: 777);
+		_context.Services.BggRatingThrows(new InvalidOperationException("BGG rating failed with status 500: ***"));
+
+		var exception = await Should.ThrowAsync<OwnerValueSendException>(
+			() => _handler.Handle(new RunBggRatingCommand(request.Id, 2), CancellationToken.None));
+
+		exception.InnerException.ShouldBeOfType<InvalidOperationException>();
+		_context.Repositories.Completions().ShouldHaveSingleItem().Status.ShouldBe(BggWriteRequestStatus.Failed);
+		_context.Services.MediatorMock.Verify(
+			m => m.Send(It.Is<MarkOwnerRatingFailedCommand>(c => c.GameId == request.GameId && c.RequestId == request.Id), CancellationToken.None),
+			Times.Once);
+		_context.Services.MediatorMock.Verify(m => m.Send(It.IsAny<MarkOwnerRatingSentCommand>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[Fact]
+	[Trait("AC", "193UC2")]
+	public async Task Handle_FinalAttemptOfATestAccountRequest_KeepsTheEarlierExceptionAndTellsNoGame()
+	{
+		var request = BggWriteRequestFactory.CreateRating(collectionItemId: 777) with { Account = "test" };
+		_context.Repositories.HasStored(request);
+		_context.Services.BggRatingThrows(new InvalidOperationException("BGG rating failed with status 500: ***"));
+
+		await Should.ThrowAsync<BggWriteAttemptException>(
+			() => _handler.Handle(new RunBggRatingCommand(request.Id, 2), CancellationToken.None));
+
+		_context.Services.MediatorMock.Verify(m => m.Send(It.IsAny<MarkOwnerRatingFailedCommand>(), It.IsAny<CancellationToken>()), Times.Never);
+		_context.Services.MediatorMock.Verify(m => m.Send(It.IsAny<MarkOwnerRatingPendingCommand>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[Fact]
+	[Trait("AC", "193UC3")]
+	public async Task Handle_SlowAttemptOnAFailedRequestThatSucceeds_CompletesSentAndMarksTheGameSent()
+	{
+		var request = StoredRequest(collectionItemId: 777, status: BggWriteRequestStatus.Failed, attempts: 3);
+
+		var run = await _handler.Handle(new RunBggRatingCommand(request.Id, 5), CancellationToken.None);
+
+		run.Outcome.ShouldBe(BggJobOutcome.Finished);
+		_context.Repositories.Completions().ShouldHaveSingleItem().Status.ShouldBe(BggWriteRequestStatus.Sent);
+		_context.Services.MediatorMock.Verify(
+			m => m.Send(It.Is<MarkOwnerRatingSentCommand>(c => c.RequestId == request.Id), It.IsAny<CancellationToken>()),
+			Times.Once);
+	}
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(2)]
+	[Trait("AC", "193UC4")]
+	public async Task Handle_BggUnavailableForAnOwnerRequest_KeepsItQueuedMarksTheGameWaitingAndWaits(int retryCount)
+	{
+		var request = StoredRequest(collectionItemId: 777);
+		_context.Services.BggRatingThrows(new BggWriteUnavailableJobException("BGG rating was unavailable.", new HttpRequestException()));
+
+		var run = await _handler.Handle(new RunBggRatingCommand(request.Id, retryCount), CancellationToken.None);
+
+		run.Outcome.ShouldBe(BggJobOutcome.WaitingForBgg);
+		_context.Repositories.Completions().ShouldBeEmpty();
+		_context.Repositories.LoggedAttempts().ShouldHaveSingleItem().Error.ShouldBe("BGG unavailable");
+		_context.Services.MediatorMock.Verify(
+			m => m.Send(It.Is<MarkOwnerRatingWaitingCommand>(c => c.GameId == request.GameId && c.RequestId == request.Id), CancellationToken.None),
+			Times.Once);
+		_context.Services.MediatorMock.Verify(m => m.Send(It.IsAny<MarkOwnerRatingFailedCommand>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[Fact]
+	[Trait("AC", "193UC4")]
+	public async Task Handle_BggUnavailableForATestAccountRequest_FailsTheAttemptLikeAnyOtherError()
+	{
+		var request = BggWriteRequestFactory.CreateRating(collectionItemId: 777) with { Account = "test" };
+		_context.Repositories.HasStored(request);
+		_context.Services.BggRatingThrows(new BggWriteUnavailableJobException("BGG rating was unavailable.", new HttpRequestException()));
+
+		await Should.ThrowAsync<BggWriteAttemptException>(
+			() => _handler.Handle(new RunBggRatingCommand(request.Id, 0), CancellationToken.None));
+
+		_context.Services.MediatorMock.Verify(m => m.Send(It.IsAny<MarkOwnerRatingWaitingCommand>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[Fact]
+	[Trait("AC", "193UC4")]
+	public async Task Handle_RejectedAttemptOfAnOwnerRequest_MarksTheGamePendingAgain()
+	{
+		var request = StoredRequest(collectionItemId: 777);
+		_context.Services.BggRatingThrows(new InvalidOperationException("BGG rating failed with status 500: ***"));
+
+		await Should.ThrowAsync<OwnerValueSendException>(
+			() => _handler.Handle(new RunBggRatingCommand(request.Id, 0), CancellationToken.None));
+
+		_context.Services.MediatorMock.Verify(
+			m => m.Send(It.Is<MarkOwnerRatingPendingCommand>(c => c.RequestId == request.Id), CancellationToken.None),
+			Times.Once);
 	}
 
 	private BggWriteRequest StoredRequest(

@@ -203,6 +203,55 @@ public sealed class GamesEndpointTests
 		cleared.StatusCode.ShouldBe(HttpStatusCode.NotFound);
 	}
 
+	[Fact]
+	[Trait("AC", "193UC5")]
+	public async Task PostRetry_UnknownGameAnswersNotFoundAndAGameWithNoUnsentRatingAnswersConflict()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var id = await AddBggGameAsync(client);
+
+		var unknown = await client.PostAsync($"/api/games/{Guid.NewGuid()}/owner-values/rating/retry", null, TestContext.Current.CancellationToken);
+		var nothing = await client.PostAsync($"/api/games/{id}/owner-values/rating/retry", null, TestContext.Current.CancellationToken);
+
+		unknown.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+		nothing.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+		(await nothing.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("""{"reason":"nothing-to-send"}""");
+	}
+
+	[Fact]
+	[Trait("AC", "193UC8")]
+	public async Task PostCancel_UnknownGameAnswersNotFoundAndAGameWithNoUnsentRatingAnswersConflict()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var id = await AddBggGameAsync(client);
+
+		var unknown = await client.PostAsync($"/api/games/{Guid.NewGuid()}/owner-values/rating/cancel", null, TestContext.Current.CancellationToken);
+		var nothing = await client.PostAsync($"/api/games/{id}/owner-values/rating/cancel", null, TestContext.Current.CancellationToken);
+
+		unknown.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+		nothing.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+		(await nothing.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("""{"reason":"nothing-to-send"}""");
+	}
+
+	[Fact]
+	[Trait("AC", "193UC6")]
+	public async Task PostCancel_GameWithAnUnsentRating_AnswersNoContentAndTheGameShowsNoSendStatus()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var id = await AddBggGameAsync(client);
+		await client.PutAsJsonAsync($"/api/games/{id}/owner-values/rating", new { rating = 8 }, TestContext.Current.CancellationToken);
+
+		var cancelled = await client.PostAsync($"/api/games/{id}/owner-values/rating/cancel", null, TestContext.Current.CancellationToken);
+
+		cancelled.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+		using var game = JsonDocument.Parse(await client.GetStringAsync($"/api/games/{id}", TestContext.Current.CancellationToken));
+		game.RootElement.GetProperty("ownerRating").ValueKind.ShouldBe(JsonValueKind.Null);
+		game.RootElement.GetProperty("ownerRatingStatus").ValueKind.ShouldBe(JsonValueKind.Null);
+	}
+
 	private static async Task<Guid> AddBggGameAsync(HttpClient client)
 	{
 		var created = await client.PostAsJsonAsync("/api/games/from-bgg", new { name = "Azul", bggId = 230802 }, TestContext.Current.CancellationToken);

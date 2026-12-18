@@ -3,6 +3,7 @@ import { decimalOrNull, wholeOrNull } from './helpers.js';
 import { ratingCountText } from './ratingCount.js';
 import { relativeDate } from './relativeDate.js';
 import { timeToNextRun } from './relativeTime.js';
+import { statusCallout, valueSends } from './sendStatusModel.js';
 import { playTimeOf } from './shelfFilters.js';
 import { WEIGHT_LEVELS, weightLevel, weightText, weightTooltipText } from './weightLevels.js';
 
@@ -82,11 +83,14 @@ export const ownedExpansionsOf = (game, games) =>
 export const pendingWaitText = (bggReachable) =>
 	bggReachable ? 'This takes a few seconds.' : 'BGG is unreachable, so it waits and retries.';
 
-function calloutOf(status, staleText, bggReachable) {
+function calloutOf(game, status, staleText, bggReachable) {
 	if (status.key === 'failed') return { kind: 'failed' };
+	const valueCallout = statusCallout(valueSends(game), { bggReachable });
+	if (valueCallout?.kind === 'failed') return valueCallout;
 	if (status.key === 'pending') {
 		return { kind: 'pending', text: `${PENDING_TEXT} ${pendingWaitText(bggReachable)}` };
 	}
+	if (valueCallout) return valueCallout;
 	return staleText ? { kind: 'stale', text: staleText } : null;
 }
 
@@ -155,12 +159,12 @@ const yoursCell = (key, label, value, control = null, chip = null) => ({ key, la
 
 const PENDING_CHIP = { key: 'pending', word: 'Pending' };
 
+const FAILED_CHIP = { key: 'failed', word: 'Failed' };
+
 function ratingYoursCell(game, other, open) {
-	const pending = game.ownerRatingStatus === 'pending';
-	if (game.ownerRating != null) {
-		return yoursCell('rating', 'Rating', ratingText(game.ownerRating), 'change', pending ? PENDING_CHIP : null);
-	}
-	if (pending) return yoursCell('rating', 'Rating', 'Cleared', null, PENDING_CHIP);
+	const chip = { pending: PENDING_CHIP, failed: FAILED_CHIP }[game.ownerRatingStatus] ?? null;
+	if (game.ownerRating != null) return yoursCell('rating', 'Rating', ratingText(game.ownerRating), 'change', chip);
+	if (chip) return yoursCell('rating', 'Rating', 'Cleared', null, chip);
 	return other || open ? yoursCell('rating', 'Rating', '+ Add yours', 'add') : null;
 }
 
@@ -226,7 +230,7 @@ export function gamePageModel(game, games, { refresh, now, config, yoursOpen = f
 		ownedExpansions,
 		expansionCount: ownedExpansions.length,
 		status,
-		callout: calloutOf(status, staleText, config.bggReachable),
+		callout: calloutOf(game, status, staleText, config.bggReachable),
 		bggTable: bggTable(game, now),
 		yoursTable: yoursTable(game, { open: yoursOpen }),
 		line: gameLine(game),
@@ -266,6 +270,9 @@ function reasonOf(error) {
 const CHECK_AND_RETRY = 'Check that the app is running, then try again.';
 
 export const ratingErrorText = (clearing) => `The rating was not ${clearing ? 'cleared' : 'saved'}. ${CHECK_AND_RETRY}`;
+
+export const sendErrorText = (kind) =>
+	`The change was not ${kind === 'retry' ? 'retried' : 'cancelled'}. ${CHECK_AND_RETRY}`;
 
 export const saveErrorText = (error) =>
 	reasonOf(error) === READ_ONLY_CODE ? READ_ONLY_REASON : `The game was not saved. ${CHECK_AND_RETRY}`;

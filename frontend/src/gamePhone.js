@@ -77,7 +77,7 @@ export function pageHtml({ game, model, dashboardUrl, flagOf, creditsOpen }) {
 		</div>
 	</div>
 	${creditsHtml(creditRows(game, { limit: 2, open: creditsOpen }), 'credits m')}
-	${calloutHtml(model.callout, dashboardUrl)}
+	${calloutHtml(model.callout, dashboardUrl, { phone: true })}
 	${bggTableHtml(model.bggTable, { phone: true })}
 	${yoursSectionHtml(model.yoursTable, { phone: true })}
 	<p class="mfr" data-testid="game-freshness">${esc(model.freshness)}</p>

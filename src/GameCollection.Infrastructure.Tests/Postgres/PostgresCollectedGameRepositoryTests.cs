@@ -468,6 +468,62 @@ public sealed class PostgresCollectedGameRepositoryTests
 		all.Single(g => g.Id == other.Id).LastRefreshedAt.ShouldBeNull();
 	}
 
+	[Theory]
+	[Trait("AC", "193UC9")]
+	[InlineData(OwnerValueSendState.Pending)]
+	[InlineData(OwnerValueSendState.WaitingForBgg)]
+	[InlineData(OwnerValueSendState.Failed)]
+	public async Task UpdateOwnerValuesAsync_UnsentRating_RoundTripsTheSendStateAndTheRatingKnownFromBggInEveryRead(OwnerValueSendState state)
+	{
+		var repository = await NewRepositoryAsync();
+		var game = CollectedGameFactory.CreateFromBgg("Rated", bggId: 102);
+		await repository.AddAsync(game, TestContext.Current.CancellationToken);
+		var requestId = Guid.NewGuid();
+		game.ImportOwnerValues(new OwnerValues(6m, null, [], null), DateTime.UtcNow);
+		game.SetOwnerRating(new OwnerRating(8.5m), requestId);
+		if (state == OwnerValueSendState.WaitingForBgg)
+			game.MarkOwnerRatingWaiting(requestId);
+		if (state == OwnerValueSendState.Failed)
+			game.MarkOwnerRatingFailed(requestId);
+
+		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
+
+		var byId = await repository.GetByIdAsync(game.Id, TestContext.Current.CancellationToken);
+		byId.ShouldNotBeNull();
+		byId.RatingSendState.ShouldBe(state);
+		byId.RatingKnownOnBgg.ShouldBe(6m);
+		byId.OwnerValues.Rating.ShouldBe(8.5m);
+		var all = (await repository.GetAllAsync(TestContext.Current.CancellationToken)).Single(g => g.Id == game.Id);
+		all.RatingSendState.ShouldBe(state);
+		all.RatingKnownOnBgg.ShouldBe(6m);
+		var byIds = (await repository.GetByIdsAsync([game.Id], TestContext.Current.CancellationToken)).Single();
+		byIds.RatingSendState.ShouldBe(state);
+		byIds.RatingKnownOnBgg.ShouldBe(6m);
+	}
+
+	[Fact]
+	[Trait("AC", "193UC9")]
+	public async Task UpdateOwnerValuesAsync_CancelledSend_StoresNoSendStateAndTheRatingKnownFromBgg()
+	{
+		var repository = await NewRepositoryAsync();
+		var game = CollectedGameFactory.CreateFromBgg("Rated", bggId: 102);
+		await repository.AddAsync(game, TestContext.Current.CancellationToken);
+		game.ImportOwnerValues(new OwnerValues(6m, null, [], null), DateTime.UtcNow);
+		var requestId = Guid.NewGuid();
+		game.SetOwnerRating(new OwnerRating(8.5m), requestId);
+		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
+		game.CancelOwnerRatingSend(requestId);
+
+		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
+
+		var stored = await repository.GetByIdAsync(game.Id, TestContext.Current.CancellationToken);
+		stored.ShouldNotBeNull();
+		stored.OwnerValues.Rating.ShouldBe(6m);
+		stored.RatingSendState.ShouldBeNull();
+		stored.RatingKnownOnBgg.ShouldBeNull();
+		stored.PendingRatingRequestId.ShouldBeNull();
+	}
+
 	[Fact]
 	[Trait("AC", "191UC8")]
 	public async Task UpdateOwnerValuesAsync_ImportedGame_KeepsTheNineColumnsAndNothingElse()

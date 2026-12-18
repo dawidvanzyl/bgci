@@ -22,9 +22,12 @@ public sealed class BggRatingJob : IBggRatingJob
 		using (_runningJobs.Enter())
 		{
 			var run = await _mediator.Send(new RunBggRatingCommand(requestId, RetryCount.Of(context)), cancellationToken);
-			return run.Outcome == BggJobOutcome.WaitingForEarlierRequest
-				? throw new WaitForEarlierRequestException(requestId)
-				: run.Result!;
+			return run.Outcome switch
+			{
+				BggJobOutcome.WaitingForEarlierRequest => throw new WaitForEarlierRequestException(requestId),
+				BggJobOutcome.WaitingForBgg => throw new WaitForBggException(requestId),
+				_ => run.Result!
+			};
 		}
 	}
 }

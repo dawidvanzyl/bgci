@@ -9,7 +9,9 @@ CREATE OR REPLACE FUNCTION update_collected_game_owner_values(
 	p_imported_owner_best_player_counts text[],
 	p_imported_owner_age_vote integer,
 	p_owner_values_imported_at timestamptz,
-	p_pending_rating_request_id uuid
+	p_pending_rating_request_id uuid,
+	p_rating_send_state text,
+	p_rating_known_on_bgg numeric
 )
 RETURNS void
 LANGUAGE sql
@@ -24,6 +26,8 @@ AS $body$
 		imported_owner_best_player_counts = p_imported_owner_best_player_counts,
 		imported_owner_age_vote = p_imported_owner_age_vote,
 		owner_values_imported_at = p_owner_values_imported_at,
-		pending_rating_request_id = p_pending_rating_request_id
+		pending_rating_request_id = p_pending_rating_request_id,
+		rating_send_state = p_rating_send_state,
+		rating_known_on_bgg = p_rating_known_on_bgg
 	WHERE id = p_id;
 $body$;

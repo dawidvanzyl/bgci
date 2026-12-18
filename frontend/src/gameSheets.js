@@ -1,5 +1,5 @@
 import { READ_ONLY_REASON, expansionSentence } from './gameModel.js';
-import { viewOnBggLink } from './gameMarkup.js';
+import { sheetCalloutHtml, viewOnBggLink } from './gameMarkup.js';
 import { esc } from './helpers.js';
 import { RATING_WHOLES } from './ratingModel.js';
 import { bottomSheet } from './shelfMarkup.js';
@@ -58,7 +58,7 @@ export function removeSheetHtml(game, note) {
 const pill = (label, testId, act, className = 'pill', attributes = '') =>
 	`<button type="button" class="${className}" data-act="${act}" data-testid="${testId}"${attributes}>${label}</button>`;
 
-function ratingBodyHtml(state, view) {
+function ratingBodyHtml(state, view, callout) {
 	const wholes = RATING_WHOLES.map(
 		(whole) =>
 			`<button type="button" aria-pressed="${state.whole === whole}" data-act="rating-whole" data-value="${whole}" data-testid="rating-whole-${whole}">${whole}</button>`
@@ -66,7 +66,7 @@ function ratingBodyHtml(state, view) {
 	const half = view.halfOffered
 		? `<div class="rs"><button type="button" class="pill" aria-pressed="${view.halfOn}" data-act="rating-half" data-testid="rating-half">+ ½</button></div>`
 		: '';
-	return `<div class="rv" aria-live="polite"><b data-testid="rating-value">${esc(view.valueText)}</b><span>out of 10</span></div><div class="rg opt num" role="group" aria-label="Whole number">${wholes}</div>${half}${errorLine('rating-error')}`;
+	return `${sheetCalloutHtml(callout, 'rating')}<div class="rv" aria-live="polite"><b data-testid="rating-value">${esc(view.valueText)}</b><span>out of 10</span></div><div class="rg opt num" role="group" aria-label="Whole number">${wholes}</div>${half}${errorLine('rating-error')}`;
 }
 
 const clearButton = (view, className) =>
@@ -76,8 +76,8 @@ const saveButton = (view) =>
 	pill('Save', 'rating-save', 'save-rating', 'pill primary', view.canSave ? '' : ' disabled');
 
 /** The rating sheet: a modal on a wide page and a bottom sheet on a phone, where the close button is Cancel. */
-export function ratingSheetHtml(state, view, { phone }) {
-	const body = ratingBodyHtml(state, view);
+export function ratingSheetHtml(state, view, { phone, callout = null }) {
+	const body = ratingBodyHtml(state, view, callout);
 	if (phone) return bottomSheet('rating-sheet', 'Your rating', body, `${clearButton(view, 'pill')}${saveButton(view)}`);
 	const actions = `<div class="sheet-actions">${saveButton(view)}${pill('Cancel', 'rating-cancel', 'close-sheet')}${clearButton(view, 'pill end')}</div>`;
 	return sheetBox('rating-sheet', 'dialog', 'Your rating', `${body}${actions}`);

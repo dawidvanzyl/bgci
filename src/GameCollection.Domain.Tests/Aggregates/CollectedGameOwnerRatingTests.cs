@@ -59,16 +59,18 @@ public sealed class CollectedGameOwnerRatingTests
 
 	[Fact]
 	[Trait("AC", "192UC6")]
-	public void RestoreOwnerRating_AfterASave_PutsBackTheRatingAndTheMark()
+	public void RestoreOwnerRating_AfterASave_PutsBackTheRatingTheMarkAndTheSendState()
 	{
 		var older = Guid.NewGuid();
-		var game = CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(6m, null, [], null), pendingRatingRequestId: older);
+		var game = CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(6m, null, [], null), pendingRatingRequestId: older, ratingSendState: OwnerValueSendState.Failed, ratingKnownOnBgg: 5m);
 		game.SetOwnerRating(new OwnerRating(9m), Guid.NewGuid());
 
-		game.RestoreOwnerRating(6m, older);
+		game.RestoreOwnerRating(6m, older, OwnerValueSendState.Failed, 5m);
 
 		game.OwnerValues.Rating.ShouldBe(6m);
 		game.PendingRatingRequestId.ShouldBe(older);
+		game.RatingSendState.ShouldBe(OwnerValueSendState.Failed);
+		game.RatingKnownOnBgg.ShouldBe(5m);
 	}
 
 	[Fact]

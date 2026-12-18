@@ -124,6 +124,23 @@ public sealed class BggTestCollectionReaderTests
 		_calls.ShouldBe(1);
 	}
 
+	[Fact]
+	[Trait("AC", "123UC4")]
+	public async Task ReadRatingAsync_BggUnavailable_StillFailsAsReadFailed()
+	{
+		var client = new Mock<IBggWriteClient>();
+		client.Setup(c => c.ReadRatingAsync(555, It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new BggWriteUnavailableException("rating read", "BGG rating read request failed."));
+		var accounts = new Mock<IBggAccountClients>();
+		accounts.Setup(a => a.Get(BggAccounts.Test))
+			.Returns(new BggAccountClient(client.Object, new BggSettings { Username = "tester", BearerToken = "token" }));
+		var reader = new BggTestCollectionReader(Mock.Of<IHttpClientFactory>(), accounts.Object, _time, new BggCallLock());
+
+		var exception = await Should.ThrowAsync<BggTestReadException>(() => reader.ReadRatingAsync(555, TestContext.Current.CancellationToken));
+
+		exception.Kind.ShouldBe(BggLiveTestFailureKind.ReadFailed);
+	}
+
 	private void Enqueue(HttpStatusCode status, string body, TimeSpan? retryAfter = null) =>
 		_responses.Enqueue(() =>
 		{

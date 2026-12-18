@@ -44,7 +44,13 @@ public static class CollectedGameMappings
 			OwnerWeightVote: game.OwnerValues.WeightVote,
 			OwnerBestPlayerCounts: game.OwnerValues.BestPlayerCounts.ToList(),
 			OwnerAgeVote: game.OwnerValues.AgeVote,
-			OwnerRatingStatus: game.PendingRatingRequestId is null ? null : BggStatusNames.Pending
+			OwnerRatingStatus: game.RatingSendState switch
+			{
+				null => null,
+				OwnerValueSendState.Failed => BggStatusNames.Failed,
+				_ => BggStatusNames.Pending
+			},
+			OwnerRatingWaitsForBgg: game.RatingSendState == OwnerValueSendState.WaitingForBgg
 		);
 
 	public static string ToText(this BggStatus status) => status switch

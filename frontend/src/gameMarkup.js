@@ -1,4 +1,5 @@
 import { esc } from './helpers.js';
+import { actionLabel } from './sendStatusModel.js';
 import { stateBox } from './shelfMarkup.js';
 
 export const gameHref = (id) => `#/game/${esc(id)}`;
@@ -28,13 +29,42 @@ export function creditsHtml(rows, className = 'credits') {
 	return `<dl class="${className}" data-testid="credits">${items}</dl>`;
 }
 
-export function calloutHtml(callout, dashboardUrl) {
+const ACTION_TEST_IDS = { retry: 'values-retry', cancel: 'values-cancel' };
+
+const actionsHtml = (callout, testIds, acts) =>
+	`<div class="acts">${callout.actions
+		.map(
+			(action) =>
+				`<button type="button" class="pill sm" data-act="${acts[action]}" data-testid="${testIds[action]}">${esc(actionLabel(action, callout))}</button>`
+		)
+		.join('')}</div>`;
+
+const VALUE_ACTS = { retry: 'retry-send', cancel: 'cancel-send' };
+
+function valueCalloutHtml(callout, phone) {
+	const text = esc(phone ? callout.phoneText : callout.text);
+	if (callout.kind === 'failed') {
+		return `<div class="callout fail" role="status" data-testid="values-failed">${text}${actionsHtml(callout, ACTION_TEST_IDS, VALUE_ACTS)}</div>`;
+	}
+	return `<div class="callout pend" role="status" data-testid="values-pending">${text}</div>`;
+}
+
+export function calloutHtml(callout, dashboardUrl, { phone = false } = {}) {
 	if (!callout) return '';
+	if (callout.actions || callout.phoneText) return valueCalloutHtml(callout, phone);
 	if (callout.kind === 'failed') {
 		return `<div class="callout fail" data-testid="game-failed">Not added on BGG. The game stays on your shelf and the sync keeps it. <a href="${esc(dashboardUrl)}" data-testid="game-retry">Retry in the jobs dashboard</a>.</div>`;
 	}
 	const [tone, testId] = callout.kind === 'pending' ? ['pend', 'game-pending'] : ['stale', 'game-stale'];
 	return `<div class="callout ${tone}" data-testid="${testId}">${esc(callout.text)}</div>`;
+}
+
+/** The callout at the top of a value sheet, with its own hooks so that it never clashes with the sheet's Cancel. */
+export function sheetCalloutHtml(callout, testPrefix) {
+	if (!callout) return '';
+	const tone = callout.kind === 'failed' ? 'fail' : 'pend';
+	const ids = { retry: `${testPrefix}-retry`, cancel: `${testPrefix}-cancel-send` };
+	return `<div class="callout ${tone}" data-testid="${testPrefix}-send-${callout.kind === 'failed' ? 'failed' : 'pending'}">${esc(callout.text)}${actionsHtml(callout, ids, { retry: 'retry-send', cancel: 'cancel-send' })}</div>`;
 }
 
 function bggCellHtml({ key, value, note, phoneNote, title, noVotes }, phone) {
@@ -92,7 +122,7 @@ export function yoursSectionHtml(table, { phone }) {
 	const body = table.emptyText
 		? yoursLineHtml(table.emptyText)
 		: `<table data-testid="yours-table">${tableRowsHtml(table.cells, phone, yoursCellHtml)}</table>`;
-	return `<section class="ht" aria-labelledby="yours-table-title" data-testid="yours-section"><h2 id="yours-table-title">Yours</h2>${body}</section>`;
+	return `<section class="ht" aria-labelledby="yours-table-title" data-testid="yours-section"><h2 id="yours-table-title" tabindex="-1" data-testid="yours-heading">Yours</h2>${body}</section>`;
 }
 
 export const goneState = () =>

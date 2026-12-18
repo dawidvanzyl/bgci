@@ -113,6 +113,21 @@ public sealed class RunBggRemoveCommandHandlerTests : IClassFixture<JobsTestFixt
 
 	[Fact]
 	[Trait("AC", "111UC8")]
+	public async Task Handle_LookupSaysBggIsUnavailable_FailsTheAttemptLikeAnyOtherError()
+	{
+		var request = StoredRequest();
+		_context.Services.BggCollectionWriterMock
+			.Setup(w => w.FindCollectionItemIdAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new BggWriteUnavailableJobException("BGG lookup was unavailable.", new HttpRequestException()));
+
+		await Should.ThrowAsync<BggWriteAttemptException>(
+			() => _handler.Handle(new RunBggRemoveCommand(request.Id, 0), CancellationToken.None));
+
+		_context.Repositories.Completions().ShouldBeEmpty();
+	}
+
+	[Fact]
+	[Trait("AC", "111UC8")]
 	public async Task Handle_BggFailsOnTheFinalAttempt_CompletesFailedAndRethrows()
 	{
 		var request = StoredRequest(collectionItemId: 777);

@@ -19,6 +19,10 @@ public interface IBggWriteQueue
 
 	Task QueueRatingAsync(Guid requestId, Guid gameId, int bggId, long? bggCollId, decimal? rating, CancellationToken cancellationToken = default);
 
+	Task<bool> RetryRatingAsync(Guid requestId, CancellationToken cancellationToken = default);
+
+	Task<bool> CancelRatingAsync(Guid requestId, CancellationToken cancellationToken = default);
+
 	Task<IReadOnlyList<int>> GetPendingRemoveBggIdsAsync(CancellationToken cancellationToken = default);
 
 	Task<bool> HasUnresolvedRemoveAsync(int bggId, CancellationToken cancellationToken = default);

@@ -191,6 +191,42 @@ public class GamesController : ControllerBase
 		}
 	}
 
+	[HttpPost("{id:guid}/owner-values/rating/retry")]
+	public async Task<IActionResult> RetryRating(Guid id, CancellationToken cancellationToken)
+	{
+		try
+		{
+			await _mediator.Send(new RetryOwnerRatingSendCommand(id), cancellationToken);
+			return Accepted();
+		}
+		catch (KeyNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (NothingToSendException)
+		{
+			return Conflict(new RatingRefusal(RatingRefusal.NothingToSend));
+		}
+	}
+
+	[HttpPost("{id:guid}/owner-values/rating/cancel")]
+	public async Task<IActionResult> CancelRating(Guid id, CancellationToken cancellationToken)
+	{
+		try
+		{
+			await _mediator.Send(new CancelOwnerRatingSendCommand(id), cancellationToken);
+			return NoContent();
+		}
+		catch (KeyNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (NothingToSendException)
+		{
+			return Conflict(new RatingRefusal(RatingRefusal.NothingToSend));
+		}
+	}
+
 	[HttpDelete("{id:guid}")]
 	public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
 	{

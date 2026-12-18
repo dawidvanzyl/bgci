@@ -60,6 +60,18 @@ export async function saveRating(id, payload) {
 	if (!res.ok) throw new Error(await res.text());
 }
 
+const sendUrl = (id, value, action) => `${API}/games/${id}/owner-values/${value}/${action}`;
+
+export async function retrySend(id, value) {
+	const res = await fetch(sendUrl(id, value, 'retry'), { method: 'POST' });
+	if (!res.ok) throw new Error(await res.text());
+}
+
+export async function cancelSend(id, value) {
+	const res = await fetch(sendUrl(id, value, 'cancel'), { method: 'POST' });
+	if (!res.ok) throw new Error(await res.text());
+}
+
 async function addFailure(res, gameName) {
 	const text = await res.text();
 	try {

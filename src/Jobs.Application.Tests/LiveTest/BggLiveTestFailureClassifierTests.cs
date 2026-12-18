@@ -16,6 +16,18 @@ public sealed class BggLiveTestFailureClassifierTests
 		failure.Kind.ShouldBe(BggLiveTestFailureKind.Challenge);
 	}
 
+	[Theory]
+	[Trait("AC", "193UC4")]
+	[InlineData("BGG rating failed with status 503: try later")]
+	[InlineData("BGG login failed with status 502: try later")]
+	[InlineData("BGG rating request failed. The request was canceled due to the configured HttpClient.Timeout of 30 seconds elapsing.")]
+	public void ClassifyJobError_MessageOfTheUnavailableException_IsAnOutage(string error)
+	{
+		var failure = BggLiveTestFailureClassifier.ClassifyJobError(error, BggLiveTestSteps.Rating);
+
+		failure.Kind.ShouldBe(BggLiveTestFailureKind.Outage);
+	}
+
 	[Fact]
 	[Trait("AC", "92UC6")]
 	public void ClassifyJobError_Status503_IsOutage()

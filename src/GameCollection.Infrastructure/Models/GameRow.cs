@@ -46,4 +46,6 @@ internal class GameRow
 	public int? ImportedOwnerAgeVote { get; set; }
 	public DateTime? OwnerValuesImportedAt { get; set; }
 	public Guid? PendingRatingRequestId { get; set; }
+	public string? RatingSendState { get; set; }
+	public decimal? RatingKnownOnBgg { get; set; }
 }

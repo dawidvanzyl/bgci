@@ -82,6 +82,22 @@ export class GamePage {
 	readonly ratingAdd: Locator;
 	/** The chip of the Rating cell while its send waits. */
 	readonly ratingChip: Locator;
+	/** The page callout of a failed owner value send. */
+	readonly valuesFailed: Locator;
+	/** The page callout of owner value sends that wait for BGG. */
+	readonly valuesPending: Locator;
+	/** `Retry now` in the page callout. */
+	readonly valuesRetry: Locator;
+	/** `Cancel send` or `Cancel clear` in the page callout. */
+	readonly valuesCancel: Locator;
+	/** The pend callout of the rating sheet. */
+	readonly ratingSendPending: Locator;
+	/** The fail callout of the rating sheet. */
+	readonly ratingSendFailed: Locator;
+	/** `Retry now` in the rating sheet. */
+	readonly ratingRetry: Locator;
+	/** `Cancel send` in the rating sheet. It is not the Cancel of the sheet. */
+	readonly ratingCancelSend: Locator;
 	/** The `Add yours` button of the line with no values. */
 	readonly yoursAdd: Locator;
 	/** The rating sheet: the desktop modal or the phone bottom sheet. */
@@ -137,6 +153,10 @@ export class GamePage {
 		this.ratingAdd = this.root.getByTestId('yours-rating-add');
 		this.ratingChip = this.root.getByTestId('yours-rating-chip');
 		this.yoursAdd = this.root.getByTestId('yours-add');
+		this.valuesFailed = this.root.getByTestId('values-failed');
+		this.valuesPending = this.root.getByTestId('values-pending');
+		this.valuesRetry = this.root.getByTestId('values-retry');
+		this.valuesCancel = this.root.getByTestId('values-cancel');
 		this.ratingSheet = sheets.getByTestId('rating-sheet');
 		this.ratingValue = this.ratingSheet.getByTestId('rating-value');
 		this.ratingHalf = this.ratingSheet.getByTestId('rating-half');
@@ -144,6 +164,10 @@ export class GamePage {
 		this.ratingCancel = this.ratingSheet.getByTestId('rating-cancel');
 		this.ratingClear = this.ratingSheet.getByTestId('rating-clear');
 		this.ratingClose = this.ratingSheet.getByTestId('sheet-close');
+		this.ratingSendPending = this.ratingSheet.getByTestId('rating-send-pending');
+		this.ratingSendFailed = this.ratingSheet.getByTestId('rating-send-failed');
+		this.ratingRetry = this.ratingSheet.getByTestId('rating-retry');
+		this.ratingCancelSend = this.ratingSheet.getByTestId('rating-cancel-send');
 	}
 
 	/** Loads the address of the game as a new page load. */
@@ -255,6 +279,23 @@ export class GamePage {
 		} else {
 			await this.ratingClose.click();
 		}
+		await this.ratingSheet.waitFor({ state: 'hidden' });
+	}
+
+	/** Picks `Retry now` in the page callout. */
+	async retryNow(): Promise<void> {
+		await this.valuesRetry.click();
+	}
+
+	/** Picks `Cancel send` (or `Cancel clear`) in the page callout and waits until the callout is gone. */
+	async cancelSend(): Promise<void> {
+		await this.valuesCancel.click();
+		await this.valuesFailed.waitFor({ state: 'hidden' });
+	}
+
+	/** Picks `Cancel send` in the open rating sheet and waits until the sheet is closed. */
+	async cancelSendInSheet(): Promise<void> {
+		await this.ratingCancelSend.click();
 		await this.ratingSheet.waitFor({ state: 'hidden' });
 	}
 

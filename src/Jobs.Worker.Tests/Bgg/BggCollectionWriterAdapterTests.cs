@@ -193,6 +193,51 @@ public sealed class BggCollectionWriterAdapterTests
 			() => new BggCollectionWriterAdapter(accounts.Object, _time).SetRatingAsync("test", 99, 7.5m, CancellationToken.None));
 	}
 
+	[Theory]
+	[InlineData("owner", "rating")]
+	[InlineData("test", "login")]
+	[Trait("AC", "193UC4")]
+	public async Task SetRatingAsync_BggUnavailable_ThrowsTheJobExceptionWithTheOriginalAsCause(string account, string step)
+	{
+		var original = new BggWriteUnavailableException(step, $"BGG {step} failed with status 503: try later");
+		_client.Setup(c => c.SetRatingAsync(It.IsAny<long>(), It.IsAny<decimal?>(), It.IsAny<CancellationToken>())).ThrowsAsync(original);
+		var accounts = new Mock<IBggAccountClients>();
+		accounts
+			.Setup(a => a.Get(account))
+			.Returns(new BggAccountClient(_client.Object, new BggSettings { Username = "tester", Password = "secret", BearerToken = "token" }));
+
+		var exception = await Should.ThrowAsync<BggWriteUnavailableJobException>(
+			() => new BggCollectionWriterAdapter(accounts.Object, _time).SetRatingAsync(account, 99, 7.5m, CancellationToken.None));
+
+		exception.InnerException.ShouldBeSameAs(original);
+		exception.Message.ShouldBe(original.Message);
+	}
+
+	[Fact]
+	[Trait("AC", "193UC4")]
+	public async Task FindCollectionItemIdAsync_BggUnavailable_ThrowsTheJobExceptionWithTheOriginalAsCause()
+	{
+		var original = new BggWriteUnavailableException("collection item id lookup", "BGG collection item id lookup failed with status 503: try later");
+		_client.Setup(c => c.FindCollectionItemIdAsync(13, It.IsAny<CancellationToken>())).ThrowsAsync(original);
+
+		var exception = await Should.ThrowAsync<BggWriteUnavailableJobException>(
+			() => CreateAdapter().FindCollectionItemIdAsync("owner", 13, CancellationToken.None));
+
+		exception.InnerException.ShouldBeSameAs(original);
+	}
+
+	[Fact]
+	[Trait("AC", "193UC4")]
+	public async Task AddAsync_BggUnavailable_KeepsTheWriteExceptionTypeForTheAddPath()
+	{
+		_client.Setup(c => c.AddToCollectionAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new BggWriteUnavailableException("add", "BGG add failed with status 503: try later"));
+
+		var exception = await Should.ThrowAsync<BggWriteException>(() => CreateAdapter().AddAsync("owner", 13, "Wingspan", CancellationToken.None));
+
+		exception.ShouldBeOfType<BggWriteUnavailableException>();
+	}
+
 	[Fact]
 	[Trait("AC", "111UC7")]
 	public async Task FindCollectionItemIdAsync_ClientFindsTheItem_ReturnsItsId()
