@@ -51,6 +51,8 @@ const initialState = () => ({
 	gameMetrics: new Map(),
 	omittedFromThing: new Set(),
 	collectionReadError: false,
+	ownerValues: new Map(),
+	signedOutVotes: false,
 });
 
 let state = initialState();
@@ -176,6 +178,104 @@ const cookieValue = (req, name) => {
 const validSession = (req) => {
 	const session = sessions.get(cookieValue(req, 'SessionID'));
 	return !state.loginsRejected && session && session.valid ? session : undefined;
+};
+
+// The ids of the poll answers, as the reference table "Poll votes" records them.
+const weightRow = 844150;
+const weightColumnBase = 844144;
+const minAgeRow = 68233;
+const maxAgeRow = 68246;
+const minAgeColumns = [68221, 68222, 68223, 68224, 68225, 68226, 68227, 68228, 68229, 68230, 68231, 68232];
+const maxAgeColumns = [68234, 68235, 68236, 68237, 68238, 68239, 68240, 68241, 68242, 68243, 68244, 68245];
+const ages = [2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 21];
+const playerRowBase = 24624;
+const playerColumns = { best: 24621, recommended: 24622, notRecommended: 24623 };
+
+const ownerKeys = ['rating', 'weightVote', 'playerCountVotes', 'minAge', 'maxAge'];
+
+const signedOutPage = '<html><body><p>This page requires you to login.</p></body></html>';
+
+/** A poll read has a valid session that carries the bggusername cookie, and signed-out votes are off. */
+const signedInForPolls = (req) =>
+	Boolean(validSession(req)) && cookieValue(req, 'bggusername') !== undefined && !state.signedOutVotes;
+
+const playerCountRows = (game, votes) => {
+	const labelled = Object.keys(votes).map(Number).filter(Number.isFinite);
+	const max = Math.max(game.maxPlayers ?? 0, ...labelled);
+	const rows = Array.from({ length: max }, (_, i) => ({ choiceid: playerRowBase + i + 1, choicetext: String(i + 1) }));
+	rows.push({ choiceid: playerRowBase + max + 1, choicetext: `${max}+` });
+	return rows;
+};
+
+const pollQuestion = (rows, answers) => ({ results: { question: { choicesr: rows }, answers } });
+
+const pollResults = (type, game, owner) => {
+	if (type === 'boardgameweight') {
+		const answers = owner.weightVote
+			? [{ choiceidrow: weightRow, choiceidcolumn: weightColumnBase + owner.weightVote }]
+			: [];
+		return { pollquestions: [pollQuestion([{ choiceid: weightRow, choicetext: 'weight' }], answers)] };
+	}
+	if (type === 'playerage') {
+		const answers = [];
+		if (owner.minAge) {
+			answers.push({ choiceidrow: minAgeRow, choiceidcolumn: minAgeColumns[ages.indexOf(owner.minAge)] });
+		}
+		if (owner.maxAge) {
+			answers.push({ choiceidrow: maxAgeRow, choiceidcolumn: maxAgeColumns[ages.indexOf(owner.maxAge)] });
+		}
+		const rows = [
+			{ choiceid: minAgeRow, choicetext: 'minimum' },
+			{ choiceid: maxAgeRow, choicetext: 'maximum' },
+		];
+		return { pollquestions: [pollQuestion(rows, answers)] };
+	}
+	const votes = owner.playerCountVotes ?? {};
+	const rows = playerCountRows(game, votes);
+	const answers = Object.entries(votes).map(([label, vote]) => ({
+		choiceidrow: rows.find((row) => row.choicetext === label).choiceid,
+		choiceidcolumn: playerColumns[vote],
+	}));
+	return { pollquestions: [pollQuestion(rows, answers)] };
+};
+
+/** The three signed-in reads of the owner values. They are reads: no attempt, no write, no hold, no failure. */
+const handleOwnerRead = (req, url, res) => {
+	if (!state.available) {
+		return send(res, 503, 'BGG unavailable', 'text/plain');
+	}
+
+	if (url.pathname.startsWith('/api/collectionitem/')) {
+		if (!validSession(req)) {
+			return send(res, 401, { error: 'Not logged in' });
+		}
+		const collId = Number(url.pathname.replace('/api/collectionitem/', ''));
+		const item = [...state.addedItems, ...state.collection].find((i) => i.collId === collId);
+		if (!item) {
+			return send(res, 404, { error: 'No such collection item' });
+		}
+		const rating = state.ownerValues.get(item.bggId)?.rating ?? 0;
+		return send(res, 200, { item: { collid: collId, objectid: item.bggId, rating } });
+	}
+
+	if (!signedInForPolls(req)) {
+		return send(res, 200, signedOutPage, 'text/html');
+	}
+
+	if (url.pathname === '/geekitempoll.php') {
+		const type = url.searchParams.get('itempolltype');
+		const objectId = url.searchParams.get('objectid');
+		return send(res, 200, { poll: { pollid: `${type}-${objectId}` } });
+	}
+
+	const pollId = url.searchParams.get('pollid') ?? '';
+	const split = pollId.lastIndexOf('-');
+	const bggId = Number(pollId.slice(split + 1));
+	const game = games.find((g) => g.id === bggId);
+	if (!game) {
+		return send(res, 404, { error: 'No such poll' });
+	}
+	return send(res, 200, pollResults(pollId.slice(0, split), game, state.ownerValues.get(bggId) ?? {}));
 };
 
 const handleLogin = async (req, res) => {
@@ -402,6 +502,21 @@ const handleControl = async (req, url, res) => {
 		return send(res, 200, {});
 	}
 
+	if (url.pathname === '/__control/owner-values') {
+		const { bggId, values } = await readJson(req);
+		const unknown = Object.keys(values ?? {}).filter((key) => !ownerKeys.includes(key));
+		if (!games.some((g) => g.id === bggId) || !values || unknown.length > 0) {
+			return send(res, 400, { error: `Unknown game ${bggId} or owner value: ${unknown.join(', ')}` });
+		}
+		state.ownerValues.set(bggId, { ...state.ownerValues.get(bggId), ...values });
+		return send(res, 200, {});
+	}
+
+	if (url.pathname === '/__control/signed-out-votes') {
+		state.signedOutVotes = Boolean((await readJson(req)).enabled);
+		return send(res, 200, {});
+	}
+
 	if (url.pathname === '/__control/omit-from-thing') {
 		const { bggId } = await readJson(req);
 		if (!games.some((g) => g.id === bggId)) {
@@ -449,6 +564,15 @@ createServer(async (req, res) => {
 
 		if (url.pathname === '/api/collectionitem' && req.method === 'POST') {
 			return await handleAdd(req, res);
+		}
+
+		if (
+			req.method === 'GET' &&
+			(url.pathname.startsWith('/api/collectionitem/') ||
+				url.pathname === '/geekitempoll.php' ||
+				url.pathname === '/geekpoll.php')
+		) {
+			return handleOwnerRead(req, url, res);
 		}
 
 		if (url.pathname.startsWith('/api/collectionitem/') && req.method === 'DELETE') {

@@ -84,6 +84,23 @@ export interface BggGameMetrics {
 	mechanics?: string[];
 }
 
+/** The answer of the owner on the player count poll. Only `best` counts as a Best player count. */
+export type PlayerCountVote = 'best' | 'recommended' | 'notRecommended';
+
+/** The owner values that mock BGG serves to a signed-in read. A given key replaces the earlier value. */
+export interface BggOwnerValues {
+	/** The owner rating. `null` clears it. */
+	rating?: number | null;
+	/** The weight vote, 1 to 5. `null` clears it. */
+	weightVote?: number | null;
+	/** The player count answers by row label, such as `'4'`. They replace the earlier answers. */
+	playerCountVotes?: Record<string, PlayerCountVote>;
+	/** The minimum age answer. `null` clears it. It is one of the twelve BGG ages. */
+	minAge?: number | null;
+	/** The maximum age answer. `null` clears it. It is never the age of the owner. */
+	maxAge?: number | null;
+}
+
 export interface BggSearchItem {
 	id: number;
 	name: string;
@@ -203,6 +220,22 @@ export class MockBgg {
 	/** Every later `thing` answer serves these values for the game. `reset()` restores the data-set values. */
 	async setGameMetrics(bggId: number, metrics: BggGameMetrics): Promise<void> {
 		await this.post('/__control/game-metrics', { bggId, metrics });
+	}
+
+	/**
+	 * Every later signed-in read of the owner values serves these values for the game. The reads are the collection
+	 * item, the poll view and the poll results. `reset()` clears them.
+	 */
+	async setOwnerValues(bggId: number, values: BggOwnerValues): Promise<void> {
+		await this.post('/__control/owner-values', { bggId, values });
+	}
+
+	/**
+	 * While enabled, the poll view and the poll results answer HTTP 200 with an HTML page, as BGG does without a
+	 * login. The collection item read is not affected. `reset()` disables it.
+	 */
+	async setSignedOutVotes(enabled: boolean): Promise<void> {
+		await this.post('/__control/signed-out-votes', { enabled });
 	}
 
 	/** Every later `thing` answer leaves the game out. `reset()` clears it. */
