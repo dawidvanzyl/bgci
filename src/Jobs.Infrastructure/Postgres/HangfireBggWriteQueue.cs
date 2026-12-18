@@ -79,7 +79,7 @@ public sealed class HangfireBggWriteQueue : IBggWriteQueue
 		if (!created)
 			throw new InvalidOperationException($"The rating request {requestId} was not created.");
 
-		await CancelOlderRatingsAsync(requestId, gameId, cancellationToken);
+		await CancelOlderRatingsAsync(requestId, gameId);
 	}
 
 	public Task<bool> HasUnresolvedRemoveAsync(int bggId, CancellationToken cancellationToken = default) =>
@@ -88,15 +88,15 @@ public sealed class HangfireBggWriteQueue : IBggWriteQueue
 	public Task<IReadOnlyList<int>> GetPendingRemoveBggIdsAsync(CancellationToken cancellationToken = default) =>
 		_requests.GetPendingRemoveBggIdsAsync(BggAccounts.Owner, cancellationToken);
 
-	private async Task CancelOlderRatingsAsync(Guid requestId, Guid gameId, CancellationToken cancellationToken)
+	private async Task CancelOlderRatingsAsync(Guid requestId, Guid gameId)
 	{
 		try
 		{
-			await _requests.CancelUnsentRatingAsync(requestId, RunBggRatingCommandHandler.JobType, _timeProvider.GetUtcNow(), cancellationToken);
+			await _requests.CancelUnsentRatingAsync(requestId, RunBggRatingCommandHandler.JobType, _timeProvider.GetUtcNow(), CancellationToken.None);
 		}
-		catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+		catch (Exception ex)
 		{
-			// The new request is queued and runs after the older ones, so the newest rating is still the last one written to BGG.
+			// The new request is already queued, so a caller that cancelled must not see a failure that restores the old rating. It runs after the older ones, so the newest rating is still the last one written to BGG.
 			_logger.LogWarning(ex, "The older rating requests of game {GameId} were not cancelled after request {RequestId} was queued.", gameId, requestId);
 		}
 	}

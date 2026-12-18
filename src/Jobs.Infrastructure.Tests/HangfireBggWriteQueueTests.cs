@@ -368,6 +368,39 @@ public sealed class HangfireBggWriteQueueTests
 		(await database.RequestsAsync()).ShouldHaveSingleItem().Status.ShouldBe("queued");
 	}
 
+	[Fact]
+	[Trait("AC", "192UC6")]
+	public async Task QueueRatingAsync_TokenCancelledAfterTheEnqueue_StillCancelsTheOlderRequestAndDoesNotThrow()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var gameId = Guid.NewGuid();
+		var older = Guid.NewGuid();
+		var newest = Guid.NewGuid();
+		await Queue(database).QueueRatingAsync(older, gameId, 230802, 777, 6m, TestContext.Current.CancellationToken);
+		await database.ExecuteAsync(
+			"""
+			create or replace function cancel_unsent_bgg_rating(p_request_id uuid, p_job_type text, p_at timestamptz)
+			returns integer language plpgsql as $$
+			begin
+				perform pg_sleep(1.5);
+				update bgg_write_requests set status = 'cancelled' where kind = 'rating' and id <> p_request_id and status in ('queued', 'failed');
+				return 1;
+			end $$
+			""");
+		using var source = new CancellationTokenSource();
+		_jobs.Setup(c => c.Create(It.IsAny<Job>(), It.IsAny<IState>())).Returns(() =>
+		{
+			_ = Task.Delay(500).ContinueWith(_ => source.Cancel(), TaskScheduler.Default);
+			return "102";
+		});
+
+		await Queue(database).QueueRatingAsync(newest, gameId, 230802, 777, 9m, source.Token);
+
+		var rows = (await database.RequestsAsync()).ToDictionary(r => r.Id);
+		rows[older].Status.ShouldBe("cancelled");
+		rows[newest].Status.ShouldBe("queued");
+	}
+
 	private HangfireBggWriteQueue Queue(JobsTestDatabase database) =>
 		new(database.Repository, _jobs.Object, TimeProvider.System, NullLogger<HangfireBggWriteQueue>.Instance);
 
