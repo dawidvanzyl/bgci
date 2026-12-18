@@ -60,6 +60,7 @@ public static class DependencyInjection
 		services.AddSingleton<IBggCallLock, BggCallLock>();
 		services.AddScoped<IBggSyncJob, BggSyncJob>();
 		services.AddScoped<IBggRefreshJob, BggRefreshJob>();
+		services.AddScoped<IBggOwnerImportJob, BggOwnerImportJob>();
 		services.AddScoped<IBggAddJob, BggAddJob>();
 		services.AddScoped<IBggRemoveJob, BggRemoveJob>();
 		services.AddScoped<IJobsReset, JobsReset>();
@@ -95,6 +96,7 @@ public static class DependencyInjection
 			ownerSettings,
 			testSettings));
 		services.AddScoped<IBggCollectionWriter, BggCollectionWriterAdapter>();
+		services.AddScoped<IBggOwnerValuesReader, BggCollectionWriterAdapter>();
 		services.AddScoped<IBggTestCollectionReader, BggTestCollectionReader>();
 
 		return services;

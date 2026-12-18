@@ -109,6 +109,23 @@ public sealed class PostgresCollectedGameRepository : ICollectedGameRepository
 		await connection.ExecuteAsync(Call("mark_collected_games_refreshed", parameters, cancellationToken));
 	}
 
+	public async Task UpdateOwnerValuesAsync(CollectedGame game, CancellationToken cancellationToken = default)
+	{
+		await using var connection = new NpgsqlConnection(_connectionString);
+		var parameters = new DynamicParameters();
+		parameters.Add("p_id", game.Id.Value);
+		parameters.Add("p_owner_rating", game.OwnerValues.Rating);
+		parameters.Add("p_owner_weight_vote", game.OwnerValues.WeightVote);
+		parameters.Add("p_owner_best_player_counts", game.OwnerValues.BestPlayerCounts.ToArray());
+		parameters.Add("p_owner_age_vote", game.OwnerValues.AgeVote);
+		parameters.Add("p_imported_owner_rating", game.ImportedOwnerValues.Rating);
+		parameters.Add("p_imported_owner_weight_vote", game.ImportedOwnerValues.WeightVote);
+		parameters.Add("p_imported_owner_best_player_counts", game.ImportedOwnerValues.BestPlayerCounts.ToArray());
+		parameters.Add("p_imported_owner_age_vote", game.ImportedOwnerValues.AgeVote);
+		parameters.Add("p_owner_values_imported_at", game.OwnerValuesImportedAt);
+		await connection.ExecuteAsync(Call("update_collected_game_owner_values", parameters, cancellationToken));
+	}
+
 	public async Task DeleteAsync(GameId id, CancellationToken cancellationToken = default)
 	{
 		await using var connection = new NpgsqlConnection(_connectionString);
@@ -219,7 +236,10 @@ public sealed class PostgresCollectedGameRepository : ICollectedGameRepository
 				? new BggRank(row.BggRank.Value)
 				: null,
 			bggBestPlayerCounts: row.BggBestPlayerCounts,
-			bggCommunityAge: row.BggCommunityAge
+			bggCommunityAge: row.BggCommunityAge,
+			ownerValues: new OwnerValues(row.OwnerRating, row.OwnerWeightVote, row.OwnerBestPlayerCounts, row.OwnerAgeVote),
+			importedOwnerValues: new OwnerValues(row.ImportedOwnerRating, row.ImportedOwnerWeightVote, row.ImportedOwnerBestPlayerCounts, row.ImportedOwnerAgeVote),
+			ownerValuesImportedAt: row.OwnerValuesImportedAt
 		);
 
 		game.SetExpansionCount(row.ExpansionCount);

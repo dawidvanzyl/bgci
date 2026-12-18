@@ -33,6 +33,15 @@ RETURNS TABLE (
 	bgg_rank integer,
 	bgg_best_player_counts text[],
 	bgg_community_age integer,
+	owner_rating numeric,
+	owner_weight_vote integer,
+	owner_best_player_counts text[],
+	owner_age_vote integer,
+	imported_owner_rating numeric,
+	imported_owner_weight_vote integer,
+	imported_owner_best_player_counts text[],
+	imported_owner_age_vote integer,
+	owner_values_imported_at timestamptz,
 	expansion_count integer
 )
 LANGUAGE sql
@@ -72,6 +81,15 @@ AS $body$
 		g.bgg_rank,
 		g.bgg_best_player_counts,
 		g.bgg_community_age,
+		g.owner_rating,
+		g.owner_weight_vote,
+		g.owner_best_player_counts,
+		g.owner_age_vote,
+		g.imported_owner_rating,
+		g.imported_owner_weight_vote,
+		g.imported_owner_best_player_counts,
+		g.imported_owner_age_vote,
+		g.owner_values_imported_at,
 		(SELECT count(*)::integer FROM collected_games e WHERE e.parent_game_id = g.id)
 	FROM collected_games g
 	WHERE g.id = p_id

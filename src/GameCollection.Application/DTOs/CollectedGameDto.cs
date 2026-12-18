@@ -32,5 +32,9 @@ public record CollectedGameDto(
 	int? BggRatingCount,
 	DateTime? LastChangedAt,
 	List<string> BggBestPlayerCounts,
-	int? BggCommunityAge
+	int? BggCommunityAge,
+	decimal? OwnerRating,
+	int? OwnerWeightVote,
+	List<string> OwnerBestPlayerCounts,
+	int? OwnerAgeVote
 );

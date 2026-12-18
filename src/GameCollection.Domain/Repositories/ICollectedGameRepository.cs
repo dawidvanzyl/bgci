@@ -22,5 +22,7 @@ public interface ICollectedGameRepository
 	/// <summary>Moves only the last-refresh time of the given games.</summary>
 	Task MarkRefreshedAsync(IReadOnlyCollection<GameId> ids, DateTime refreshedAt, CancellationToken cancellationToken = default);
 
+	Task UpdateOwnerValuesAsync(CollectedGame game, CancellationToken cancellationToken = default);
+
 	Task DeleteAsync(GameId id, CancellationToken cancellationToken = default);
 }

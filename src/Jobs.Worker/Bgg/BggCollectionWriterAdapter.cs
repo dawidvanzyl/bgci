@@ -1,4 +1,5 @@
 using BggIntegration.Domain.Models;
+using GameCollection.Application.DTOs;
 using BggIntegration.Infrastructure.Http;
 using Jobs.Application;
 using Jobs.Application.Abstractions;
@@ -7,7 +8,7 @@ using Jobs.Infrastructure.Jobs;
 
 namespace Jobs.Worker.Bgg;
 
-public sealed class BggCollectionWriterAdapter : IBggCollectionWriter
+public sealed class BggCollectionWriterAdapter : IBggCollectionWriter, IBggOwnerValuesReader
 {
 	private static readonly TimeSpan _writeTimeLimit = TimeSpan.FromSeconds(60);
 
@@ -61,6 +62,24 @@ public sealed class BggCollectionWriterAdapter : IBggCollectionWriter
 			"collection item id lookup",
 			token => client.FindCollectionItemIdAsync(bggId, token),
 			cancellationToken);
+	}
+
+	public async Task<OwnerValuesDto> ReadAsync(int bggId, long collectionItemId, CancellationToken cancellationToken = default)
+	{
+		var (client, settings) = _accounts.Get(BggAccounts.Owner);
+		RequireLogin(settings);
+		try
+		{
+			var values = await WithinTimeLimitAsync(
+				"owner values read",
+				token => client.ReadOwnerValuesAsync(bggId, collectionItemId, token),
+				cancellationToken);
+			return new OwnerValuesDto(values.Rating, values.WeightVote, values.BestPlayerCounts, values.AgeVote);
+		}
+		catch (BggOwnerValuesReadException ex)
+		{
+			throw new BggOwnerValuesUnreadableException(ex.Message, ex);
+		}
 	}
 
 	// Repeated rejected logins risk locking the BGG test account, so a rejected login ends the job at once.

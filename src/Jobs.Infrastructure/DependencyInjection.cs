@@ -41,6 +41,7 @@ public static class DependencyInjection
 		services.AddScoped<IBggRunErrorLog>(provider => provider.GetRequiredService<PostgresBggWriteRequestRepository>());
 		services.AddScoped<IBggJobSchedule, HangfireBggJobSchedule>();
 		services.AddScoped<IBggSyncQueue, HangfireBggSyncQueue>();
+		services.AddScoped<IBggOwnerImportQueue, HangfireBggOwnerImportQueue>();
 		services.AddScoped<IBggSyncJobStates, HangfireBggSyncJobStates>();
 		services.AddScoped<IBggTestWriteQueue, HangfireBggTestWriteQueue>();
 		services.AddScoped<IBggWriteRequestReset>(provider => provider.GetRequiredService<PostgresBggWriteRequestRepository>());

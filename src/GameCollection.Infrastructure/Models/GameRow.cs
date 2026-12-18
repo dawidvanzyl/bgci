@@ -36,4 +36,13 @@ internal class GameRow
 	public DateTime UpdatedAt { get; set; }
 	public DateTime? LastRefreshedAt { get; set; }
 	public DateTime? LastChangedAt { get; set; }
+	public decimal? OwnerRating { get; set; }
+	public int? OwnerWeightVote { get; set; }
+	public string[] OwnerBestPlayerCounts { get; set; } = [];
+	public int? OwnerAgeVote { get; set; }
+	public decimal? ImportedOwnerRating { get; set; }
+	public int? ImportedOwnerWeightVote { get; set; }
+	public string[] ImportedOwnerBestPlayerCounts { get; set; } = [];
+	public int? ImportedOwnerAgeVote { get; set; }
+	public DateTime? OwnerValuesImportedAt { get; set; }
 }
