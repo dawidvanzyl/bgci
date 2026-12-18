@@ -88,7 +88,7 @@ public sealed class HangfireBggWriteQueue : IBggWriteQueue
 		if (jobId is null)
 			return false;
 
-		_jobs.Requeue(jobId);
+		_jobs.ChangeState(jobId, new EnqueuedState(BggQueue.Name), null);
 		return true;
 	}
 

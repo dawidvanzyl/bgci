@@ -56,6 +56,11 @@ public sealed class GameCollectionTestFixture
 		services.AddTransient<SetOwnerRatingCommandHandler>();
 		services.AddTransient<ClearOwnerRatingCommandHandler>();
 		services.AddTransient<MarkOwnerRatingSentCommandHandler>();
+		services.AddTransient<MarkOwnerRatingFailedCommandHandler>();
+		services.AddTransient<MarkOwnerRatingWaitingCommandHandler>();
+		services.AddTransient<MarkOwnerRatingPendingCommandHandler>();
+		services.AddTransient<RetryOwnerRatingSendCommandHandler>();
+		services.AddTransient<CancelOwnerRatingSendCommandHandler>();
 		services.AddTransient<RefreshGamesFromBggCommandHandler>();
 		services.AddTransient<GetGamesDueForBggRefreshQueryHandler>();
 		services.AddTransient<GetAllGamesQueryHandler>();

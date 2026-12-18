@@ -238,6 +238,37 @@ public sealed class RunBggAddCommandHandlerTests : IClassFixture<JobsTestFixture
 
 	[Fact]
 	[Trait("AC", "111UC8")]
+	public async Task Handle_LookupSaysBggIsUnavailable_FailsTheAttemptLikeAnyOtherError()
+	{
+		var request = StoredRequest();
+		_context.Services.GameIs(CollectedGameDtoFactory.CreateFromBgg(request.GameId!.Value));
+		_context.Services.BggCollectionWriterMock
+			.Setup(w => w.FindCollectionItemIdAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new BggWriteUnavailableJobException("BGG lookup was unavailable.", new HttpRequestException()));
+
+		await Should.ThrowAsync<BggWriteAttemptException>(
+			() => _handler.Handle(new RunBggAddCommand(request.Id, 0), CancellationToken.None));
+
+		_context.Services.MediatorMock.Verify(m => m.Send(It.IsAny<MarkGameBggFailedCommand>(), It.IsAny<CancellationToken>()), Times.Never);
+		_context.Repositories.Completions().ShouldBeEmpty();
+	}
+
+	[Fact]
+	[Trait("AC", "111UC8")]
+	public async Task Handle_BggTimesOutWithAnUncancelledToken_FailsTheAttemptLikeAnyOtherError()
+	{
+		var request = StoredRequest();
+		_context.Services.GameIs(CollectedGameDtoFactory.CreateFromBgg(request.GameId!.Value));
+		_context.Services.BggAddThrows(new BggWriteUnavailableJobException("BGG add timed out.", new TaskCanceledException()));
+
+		await Should.ThrowAsync<BggWriteAttemptException>(
+			() => _handler.Handle(new RunBggAddCommand(request.Id, 0), CancellationToken.None));
+
+		_context.Repositories.Completions().ShouldBeEmpty();
+	}
+
+	[Fact]
+	[Trait("AC", "111UC8")]
 	public async Task Handle_RecordingTheAttemptFailsOnTheFinalAttempt_StillMarksTheGameFailedAndCompletesFailed()
 	{
 		var request = StoredRequest();

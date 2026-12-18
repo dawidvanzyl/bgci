@@ -684,6 +684,103 @@ public sealed class BggWriteHttpClientTests
 		exception.Step.ShouldBe("owner values read");
 	}
 
+	[Theory]
+	[Trait("AC", "193UC4")]
+	[InlineData(HttpStatusCode.ServiceUnavailable)]
+	[InlineData(HttpStatusCode.BadGateway)]
+	[InlineData(HttpStatusCode.GatewayTimeout)]
+	[InlineData(HttpStatusCode.TooManyRequests)]
+	public async Task SetRatingAsync_ItemReadAnswersAnUnavailableStatus_ThrowsTheUnavailableExceptionAndWritesNothing(HttpStatusCode status)
+	{
+		_handler.Script("item", Answer(status, "try later"));
+
+		var exception = await Should.ThrowAsync<BggWriteUnavailableException>(() => CreateClient().SetRatingAsync(555, 8m, Token));
+
+		exception.ShouldBeAssignableTo<BggWriteException>();
+		exception.Message.ShouldContain($"failed with status {(int)status}");
+		exception.Step.ShouldBe("rating");
+		_handler.Count("rating").ShouldBe(0);
+	}
+
+	[Fact]
+	[Trait("AC", "193UC4")]
+	public async Task SetRatingAsync_ItemReadAnswers500_ThrowsAPlainWriteExceptionOfTheRatingStep()
+	{
+		_handler.Script("item", Json(HttpStatusCode.InternalServerError, "Broken"));
+
+		var exception = await Should.ThrowAsync<BggWriteException>(() => CreateClient().SetRatingAsync(555, 8m, Token));
+
+		exception.ShouldNotBeOfType<BggWriteUnavailableException>();
+	}
+
+	[Fact]
+	[Trait("AC", "193UC4")]
+	public async Task SetRatingAsync_RatingWriteAnswers503_ThrowsTheUnavailableException()
+	{
+		_handler.Script("item", Answer(HttpStatusCode.OK, ItemBody(6)));
+		_handler.Script("rating", Answer(HttpStatusCode.ServiceUnavailable, "try later"));
+
+		await Should.ThrowAsync<BggWriteUnavailableException>(() => CreateClient().SetRatingAsync(555, 8m, Token));
+	}
+
+	[Fact]
+	[Trait("AC", "193UC4")]
+	public async Task SetRatingAsync_TransportFails_ThrowsTheUnavailableExceptionWithTheCause()
+	{
+		_handler.Script("item", () => throw new HttpRequestException("connection refused"));
+
+		var exception = await Should.ThrowAsync<BggWriteUnavailableException>(() => CreateClient().SetRatingAsync(555, 8m, Token));
+
+		exception.InnerException.ShouldBeOfType<HttpRequestException>();
+	}
+
+	[Fact]
+	[Trait("AC", "193UC4")]
+	public async Task SetRatingAsync_HttpClientTimesOut_ThrowsTheUnavailableException()
+	{
+		_handler.Script("item", () => throw new TaskCanceledException("The request timed out."));
+
+		await Should.ThrowAsync<BggWriteUnavailableException>(() => CreateClient().SetRatingAsync(555, 8m, Token));
+	}
+
+	[Fact]
+	[Trait("AC", "193UC4")]
+	public async Task SetRatingAsync_CallerCancels_ThrowsTheCancellationAndNotTheUnavailableException()
+	{
+		using var source = new CancellationTokenSource();
+		_handler.Script("item", () =>
+		{
+			source.Cancel();
+			throw new TaskCanceledException("cancelled");
+		});
+
+		await Should.ThrowAsync<OperationCanceledException>(() => CreateClient().SetRatingAsync(555, 8m, source.Token));
+	}
+
+	[Fact]
+	[Trait("AC", "193UC4")]
+	public async Task SetRatingAsync_ChallengePageWith503_ThrowsAPlainWriteException()
+	{
+		_handler.Script("item", Answer(HttpStatusCode.ServiceUnavailable, "<script src=\"/cdn-cgi/challenge-platform/cf-chl-bypass\"></script>"));
+
+		var exception = await Should.ThrowAsync<BggWriteException>(() => CreateClient().SetRatingAsync(555, 8m, Token));
+
+		exception.GetType().ShouldBe(typeof(BggWriteException));
+		exception.Message.ShouldContain("challenge");
+	}
+
+	[Fact]
+	[Trait("AC", "193UC4")]
+	public async Task ReadOwnerValuesAsync_BggAnswers503_ThrowsTheUnavailableExceptionAndNotAReadException()
+	{
+		ScriptOwnerReads();
+		_handler.Script("item", Answer(HttpStatusCode.ServiceUnavailable, "try later"));
+
+		var exception = await Should.ThrowAsync<BggWriteUnavailableException>(() => CreateClient().ReadOwnerValuesAsync(13, 555, Token));
+
+		exception.ShouldNotBeOfType<BggOwnerValuesReadException>();
+	}
+
 	private void ScriptOwnerReads(string weightAnswers = """{"choiceidrow":844150,"choiceidcolumn":844146}""")
 	{
 		_handler.Script("item", OwnerItem());

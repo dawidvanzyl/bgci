@@ -348,7 +348,7 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 		}
 		catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
 		{
-			throw new BggWriteUnavailableException(step, $"BGG {step} request timed out.", ex);
+			throw new BggWriteUnavailableException(step, $"BGG {step} request failed. {ex.Message}", ex);
 		}
 
 		using (response)
@@ -370,10 +370,13 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 				throw new BggWriteException(step, $"BGG Cloudflare challenge during {step}.");
 
 			return IsUnavailableStatus(response.StatusCode)
-				? throw new BggWriteUnavailableException(step, $"BGG {step} was unavailable (HTTP {(int)response.StatusCode}).")
+				? throw new BggWriteUnavailableException(step, $"BGG {step} failed with status {(int)response.StatusCode}: {Describe(body, CookieOf(request))}")
 				: new StepResult(response.StatusCode, body, setCookies);
 		}
 	}
+
+	private static string? CookieOf(HttpRequestMessage request) =>
+		request.Headers.TryGetValues("Cookie", out var values) ? string.Join("; ", values) : null;
 
 	private static bool IsUnavailableStatus(HttpStatusCode status) =>
 		status is HttpStatusCode.TooManyRequests or HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout;
