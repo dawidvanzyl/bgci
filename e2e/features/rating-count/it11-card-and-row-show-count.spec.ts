@@ -45,7 +45,7 @@ test.describe('Rating count — the rating badge shows the count of a BGG game',
 		await openCatanExpansions(collection);
 		await collection.gamePage.openOwnedExpansion(catanSeafarersName);
 
-		const rating = collection.gamePage.fact('rating');
+		const rating = collection.gamePage.bggCell('rating');
 		await expect(rating).toContainText('7.4');
 		await expect(rating).toContainText('18.4k ratings');
 	});

@@ -31,6 +31,8 @@ RETURNS TABLE (
 	last_changed_at timestamptz,
 	bgg_rating_count integer,
 	bgg_rank integer,
+	bgg_best_player_counts text[],
+	bgg_community_age integer,
 	expansion_count integer
 )
 LANGUAGE sql
@@ -68,6 +70,8 @@ AS $body$
 		g.last_changed_at,
 		g.bgg_rating_count,
 		g.bgg_rank,
+		g.bgg_best_player_counts,
+		g.bgg_community_age,
 		(SELECT count(*)::integer FROM collected_games e WHERE e.parent_game_id = g.id)
 	FROM collected_games g
 	WHERE g.id = p_id

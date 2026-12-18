@@ -13,7 +13,9 @@ public static class BggGameDetailsFactory
 		string? thumbnailUrl = null,
 		string? imageUrl = null,
 		int? ratingCount = null,
-		int? rank = null)
+		int? rank = null,
+		List<string>? bestPlayerCounts = null,
+		int? communityAge = null)
 	{
 		return new BggGameDetails(
 			BggId: bggId,
@@ -40,6 +42,8 @@ public static class BggGameDetailsFactory
 			Subdomains: [],
 			ParentBggIds: [],
 			RatingCount: ratingCount,
-			Rank: rank);
+			Rank: rank,
+			BestPlayerCounts: bestPlayerCounts ?? [],
+			CommunityAge: communityAge);
 	}
 }

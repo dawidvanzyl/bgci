@@ -10,7 +10,7 @@ test.describe('Rating count — a changed refresh shows when the game was update
 		await collection.goto();
 		await seedSentGame(collection, request, 'catan', 'Catan');
 		await mockBgg.setGameMetrics(catanBggId, { rating: 8.4 });
-		const rating = collection.gamePage.fact('rating');
+		const rating = collection.gamePage.bggCell('rating');
 		await collection.openInfo('Catan');
 		await expect(rating).toContainText('52.9k ratings');
 		await expect(rating).not.toContainText('updated today', { useInnerText: true });
@@ -23,8 +23,8 @@ test.describe('Rating count — a changed refresh shows when the game was update
 		await expect(rating).toContainText('52.9k ratings · updated today');
 		await expect(rating).toContainText('8.4');
 		const heading = await collection.box(collection.gamePage.heading);
-		const fact = await collection.box(rating);
-		expect(fact.top, 'the facts are below the heading').toBeGreaterThanOrEqual(heading.bottom - 1);
+		const cell = await collection.box(rating);
+		expect(cell.top, 'the BGG table is below the heading').toBeGreaterThanOrEqual(heading.bottom - 1);
 	});
 
 	test('S2 — a changed rating count alone also counts as a change', async ({
@@ -43,7 +43,7 @@ test.describe('Rating count — a changed refresh shows when the game was update
 		await collection.reload();
 		await collection.openInfo('Catan');
 
-		await expect(collection.gamePage.fact('rating')).toContainText('53.1k ratings · updated today');
-		await expect(collection.gamePage.fact('rating')).toContainText('7.1');
+		await expect(collection.gamePage.bggCell('rating')).toContainText('53.1k ratings · updated today');
+		await expect(collection.gamePage.bggCell('rating')).toContainText('7.1');
 	});
 });

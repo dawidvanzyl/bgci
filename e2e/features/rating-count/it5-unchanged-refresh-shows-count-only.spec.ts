@@ -3,9 +3,9 @@ import { refreshTestTimeoutMs, runRefresh } from '../../fixtures/bggRefresh';
 import { seedSentGame } from '../../fixtures/bggSeeds';
 import { CollectionPage } from '../../pages/CollectionPage';
 
-/** The Rating fact holds the rating and the count, with no change note and no rank. */
+/** The Rating cell holds the rating and the count, with no change note and no rank. */
 async function expectCountOnly(collection: CollectionPage): Promise<void> {
-	const rating = collection.gamePage.fact('rating');
+	const rating = collection.gamePage.bggCell('rating');
 	await expect(rating).toContainText('7.1');
 	await expect(rating).toContainText('52.9k ratings');
 	await expect(rating).not.toContainText('updated today', { useInnerText: true });

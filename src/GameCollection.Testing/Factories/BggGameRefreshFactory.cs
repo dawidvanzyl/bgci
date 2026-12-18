@@ -25,6 +25,8 @@ public static class BggGameRefreshFactory
 			Categories: game.Categories.ToList(),
 			Mechanics: game.Mechanics.ToList(),
 			BggRatingCount: game.BggRatingCount?.Value,
-			BggRank: game.BggRank?.Value);
+			BggRank: game.BggRank?.Value,
+			BggBestPlayerCounts: game.BggBestPlayerCounts.ToList(),
+			BggCommunityAge: game.BggCommunityAge);
 	}
 }

@@ -37,7 +37,9 @@ public static class CollectedGameMappings
 			ExpansionCount: game.ExpansionCount,
 			BggStatus: game.BggStatus?.ToText(),
 			BggRatingCount: game.BggRatingCount?.Value,
-			LastChangedAt: game.LastChangedAt
+			LastChangedAt: game.LastChangedAt,
+			BggBestPlayerCounts: game.BggBestPlayerCounts.ToList(),
+			BggCommunityAge: game.BggCommunityAge
 		);
 
 	public static string ToText(this BggStatus status) => status switch

@@ -30,5 +30,7 @@ public record CollectedGameDto(
 	int ExpansionCount,
 	string? BggStatus,
 	int? BggRatingCount,
-	DateTime? LastChangedAt
+	DateTime? LastChangedAt,
+	List<string> BggBestPlayerCounts,
+	int? BggCommunityAge
 );

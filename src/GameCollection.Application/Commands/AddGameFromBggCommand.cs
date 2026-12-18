@@ -29,5 +29,7 @@ public record AddGameFromBggCommand(
 	bool SkipBggWrite = false,
 	Guid? ParentGameId = null,
 	int? BggRatingCount = null,
-	int? BggRank = null
+	int? BggRank = null,
+	List<string>? BggBestPlayerCounts = null,
+	int? BggCommunityAge = null
 ) : IRequest<AddGameFromBggResult>;

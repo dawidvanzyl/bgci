@@ -22,7 +22,7 @@ test.describe('Game page — its address shows the game', { tag: ['@162IT3'] }, 
 		await gamePage.goto(id);
 
 		await expect(gamePage.heading).toHaveText(name);
-		await expect(gamePage.fact('players')).toContainText('2–5');
+		await expect(gamePage.bggTable).toBeHidden();
 		await expect(gamePage.status).toHaveText('By hand');
 		await expect(gamePage.freshness).toHaveText('Added by hand. No BGG values.');
 		await expect(new ShelfPage(page).shelfTab).toHaveAttribute('aria-current', 'page');

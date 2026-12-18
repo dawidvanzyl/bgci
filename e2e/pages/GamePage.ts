@@ -1,6 +1,6 @@
 import { type Locator, type Page } from '@playwright/test';
 
-export type Fact = 'rating' | 'weight' | 'players' | 'time';
+export type BggCell = 'rating' | 'weight' | 'players' | 'age';
 
 export type EditField = 'name' | 'year' | 'playTime' | 'minPlayers' | 'maxPlayers' | 'weight';
 
@@ -26,6 +26,14 @@ export class GamePage {
 	readonly heading: Locator;
 	readonly backLink: Locator;
 	readonly parentLink: Locator;
+	/** The section of the BGG table. A game added by hand has none. */
+	readonly bggTable: Locator;
+	/** The column headings of the BGG table. */
+	readonly bggHeadings: Locator;
+	/** The line under the name: the year and the play time. */
+	readonly line: Locator;
+	/** The four fact tiles of the earlier design. None of them is in the page any more. */
+	readonly factTiles: Locator;
 	/** Phone: the line of a base game with its expansion count. */
 	readonly baseLine: Locator;
 	readonly status: Locator;
@@ -65,6 +73,10 @@ export class GamePage {
 		this.heading = this.root.getByRole('heading', { level: 1 });
 		this.backLink = this.root.getByTestId('back-shelf');
 		this.parentLink = this.root.getByTestId('open-parent');
+		this.bggTable = this.root.getByTestId('bgg-table');
+		this.bggHeadings = this.bggTable.getByRole('columnheader');
+		this.line = this.root.getByTestId('game-line');
+		this.factTiles = this.root.getByTestId(/^fact-(rating|weight|players|time)$/);
 		this.baseLine = this.root.getByTestId('base-line');
 		this.status = this.root.getByTestId('game-status');
 		this.pendingCallout = this.root.getByTestId('game-pending');
@@ -104,14 +116,19 @@ export class GamePage {
 		await this.page.locator('body[data-ready="true"]').waitFor();
 	}
 
-	/** The desktop fact or the phone stat tile. */
 	/** The credit row of a role: its label and names. */
 	credit(role: 'designers' | 'artists' | 'publishers'): Locator {
 		return this.root.getByTestId(`credit-${role}`);
 	}
 
-	fact(name: Fact): Locator {
-		return this.root.getByTestId(`fact-${name}`);
+	/** The value cell of the BGG table. */
+	bggCell(key: BggCell): Locator {
+		return this.root.getByTestId(`bgg-${key}`);
+	}
+
+	/** The note under the value of a cell of the BGG table. */
+	bggNote(key: BggCell): Locator {
+		return this.root.getByTestId(`bgg-${key}-note`);
 	}
 
 	/** Chooses Edit or Remove: the desktop button, or on a phone the action of the actions sheet. */

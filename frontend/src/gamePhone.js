@@ -1,5 +1,5 @@
 import { FLAG_WORDS, isProblem } from './coverFlag.js';
-import { calloutHtml, chipHtml, creditsHtml, gameHref, goneState, loadErrorState } from './gameMarkup.js';
+import { bggTableHtml, calloutHtml, chipHtml, creditsHtml, gameHref, goneState, loadErrorState } from './gameMarkup.js';
 import { creditRows } from './gameModel.js';
 import { esc } from './helpers.js';
 import { art, icon, puzzleIcon } from './shelfMarkup.js';
@@ -28,16 +28,6 @@ function relationHtml({ parent, expansionCount }) {
 	}
 	if (!expansionCount) return '';
 	return `<span class="mpar base" data-testid="base-line">Base game · ${plural(expansionCount, 'expansion')}</span>`;
-}
-
-function statsHtml(facts) {
-	if (!facts.length) return '';
-	const tiles = facts.map(({ key, phoneLabel, value, phoneSub, title }) => {
-		const hint = title ? ` title="${esc(title)}"` : '';
-		const under = phoneSub ? `<span>${esc(phoneSub)}</span>` : '';
-		return `<div data-testid="fact-${key}"${hint}><small>${phoneLabel}</small><b>${esc(value)}</b>${under}</div>`;
-	});
-	return `<div class="mstats n-${tiles.length}">${tiles.join('')}</div>`;
 }
 
 function ownedRow(kid, base, flag) {
@@ -73,13 +63,13 @@ export function pageHtml({ game, model, dashboardUrl, flagOf, creditsOpen }) {
 		<div class="mhx">
 			${relationHtml(model)}
 			<h1>${esc(game.name)}</h1>
-			${game.year ? `<p class="mby">${esc(game.year)}</p>` : ''}
+			${model.line ? `<p class="mby" data-testid="game-line">${esc(model.line)}</p>` : ''}
 			${chipHtml(model.status, 'game-status')}
 		</div>
 	</div>
 	${creditsHtml(creditRows(game, { limit: 2, open: creditsOpen }), 'credits m')}
 	${calloutHtml(model.callout, dashboardUrl)}
-	${statsHtml(model.facts)}
+	${bggTableHtml(model.bggTable, { phone: true })}
 	<p class="mfr" data-testid="game-freshness">${esc(model.freshness)}</p>
 	${model.isBgg ? '<section class="msec" data-testid="history-section"></section>' : ''}
 	${ownedHtml(game, model, flagOf)}`;

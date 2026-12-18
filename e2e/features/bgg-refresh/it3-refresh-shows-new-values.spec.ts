@@ -54,10 +54,10 @@ test.describe('BGG refresh — the card and the game page show the new values', 
 
 		const { gamePage } = collection;
 		await expect(gamePage.heading).toHaveText('Catan');
-		await expect(gamePage.fact('rating')).toContainText('8.4');
-		await expect(gamePage.fact('weight')).toContainText('3.60');
-		await expect(gamePage.fact('weight')).toContainText('Expert');
-		await expect(gamePage.fact('time')).toContainText('75′');
+		await expect(gamePage.bggCell('rating')).toContainText('8.4');
+		await expect(gamePage.bggCell('weight')).toContainText('3.60');
+		await expect(gamePage.bggCell('weight')).toContainText('Expert');
+		await expect(gamePage.line).toContainText('75 min');
 		await expect(gamePage.freshness).toHaveText(/^\s*Read from BGG/);
 		expect(await storedGame(request, 'Catan')).toMatchObject({
 			description: newDescription,

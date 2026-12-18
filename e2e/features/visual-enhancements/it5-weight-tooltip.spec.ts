@@ -13,6 +13,6 @@ test.describe('Weight — a tooltip gives the BGG weight behind the level', { ta
 
 		await collection.openInfo('Catan');
 
-		await expect(collection.gamePage.fact('weight')).toHaveAttribute('title', journeymanTooltip);
+		await expect(collection.gamePage.bggCell('weight')).toHaveAttribute('title', journeymanTooltip);
 	});
 });

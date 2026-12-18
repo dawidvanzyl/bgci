@@ -42,6 +42,8 @@ public static class CollectedGameDtoFactory
 			ExpansionCount: 0,
 			BggStatus: bggStatus,
 			BggRatingCount: ratingCount,
-			LastChangedAt: lastChangedAt);
+			LastChangedAt: lastChangedAt,
+			BggBestPlayerCounts: [],
+			BggCommunityAge: null);
 	}
 }

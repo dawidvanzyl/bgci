@@ -107,7 +107,7 @@ The jobs service logs in with `Bgg__Username` and `Bgg__Password`. Tests never c
 - `xmlapi2/thing` takes a comma-separated list of up to 20 ids and answers one item for each id it knows. 21 or more ids
   answer HTTP 400. `type=boardgame` leaves out the entries with `expansionOf`, and an expansion item has
   `type="boardgameexpansion"`. A game with a best player count has a `suggested_numplayers` poll whose `Best` winners
-  give that count.
+  give that count. A `thing` item may also carry a `suggested_playerage` poll, which the `communityAge` key sets.
 - A refresh run against an unavailable mock BGG takes about 14 s for each attempt in the jobs service, because the
   BGG client retries inside the call.
 - Steer it from a spec through the `mockBgg` fixture: `setAvailable(false)`,
@@ -117,7 +117,11 @@ The jobs service logs in with `Bgg__Username` and `Bgg__Password`. Tests never c
   `reset()` clears both controls and every control listed below.
   - `setGameMetrics(bggId, metrics)` replaces data-set values in every later `thing` answer. `metrics` may hold `rating`,
     `ratingCount`, `rank`, `weight`, `bestPlayerCountMin`, `bestPlayerCountMax`, `playTime`, `minPlayTime`, `maxPlayTime`,
-    `minAge`, `description`, `categories` and `mechanics`. `reset()` restores the data-set values.
+    `minAge`, `description`, `categories`, `mechanics`, `year`, `minPlayers` and `maxPlayers`. `year`, `minPlayers` and
+    `maxPlayers` replace `yearpublished`, `minplayers` and `maxplayers`. `bestPlayerCounts` (an array of BGG row labels
+    such as `"4"` or `"8+"`) serves a `suggested_numplayers` poll in which each listed row has the most `Best` votes;
+    an empty array serves a poll with no votes. `communityAge` (a number or `null`) serves a `suggested_playerage` poll in
+    which that answer has the most votes; `null` serves the poll with no votes. `reset()` restores the data-set values.
   - `omitFromThing(bggId)` leaves the id out of every later `thing` answer. `reset()` clears it.
   - `setCollectionReadError(true)` makes every full collection read answer HTTP 200 with a plain text body that is not XML,
     so a membership sync fails and does not stop. `report().collectionReads` still lists the read. The item lookup does not

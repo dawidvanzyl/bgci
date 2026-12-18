@@ -29,8 +29,8 @@ async function openSeafarersPage(collection: CollectionPage): Promise<void> {
 }
 
 async function expectSeafarersRating(collection: CollectionPage, rating: string): Promise<void> {
-	await expect(collection.gamePage.fact('rating')).toContainText(rating);
-	await expect(collection.gamePage.fact('rating')).toContainText('18.4k ratings');
+	await expect(collection.gamePage.bggCell('rating')).toContainText(rating);
+	await expect(collection.gamePage.bggCell('rating')).toContainText('18.4k ratings');
 }
 
 test.describe('BGG refresh — a stored expansion is refreshed', { tag: ['@74IT20'] }, () => {

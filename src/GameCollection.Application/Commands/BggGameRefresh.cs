@@ -14,4 +14,6 @@ public sealed record BggGameRefresh(
 	IReadOnlyList<string> Categories,
 	IReadOnlyList<string> Mechanics,
 	int? BggRatingCount,
-	int? BggRank);
+	int? BggRank,
+	IReadOnlyList<string> BggBestPlayerCounts,
+	int? BggCommunityAge);

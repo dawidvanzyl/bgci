@@ -1,3 +1,4 @@
+using GameCollection.Application;
 using GameCollection.Application.Commands;
 using GameCollection.Application.DTOs;
 using GameCollection.Domain.Aggregates;
@@ -22,6 +23,33 @@ public sealed class RefreshGamesFromBggCommandHandlerTests : IClassFixture<GameC
 	{
 		_context = fixture.CreateContext();
 		_handler = _context.ServiceProvider.GetRequiredService<RefreshGamesFromBggCommandHandler>();
+	}
+
+	[Fact]
+	[Trait("AC", "190UC6")]
+	public async Task Handle_BggReportsBestCountsAndCommunityAge_SavesBothAndTheDtoCarriesThem()
+	{
+		var game = CollectedGameFactory.CreateStoredBgg();
+		_context.Repositories.HasCollection(game);
+		var answer = BggGameRefreshFactory.SameAs(game) with
+		{
+			BggBestPlayerCounts = ["4", "8+"],
+			BggCommunityAge = 8,
+		};
+
+		var result = await RefreshAsync(answer);
+
+		result.Changed.ShouldBe(1);
+		_context.Repositories.CollectedGameRepositoryMock.Verify(
+			r => r.UpdateRefreshedAsync(
+				It.Is<CollectedGame>(g => g.Id == game.Id
+					&& g.BggBestPlayerCounts.SequenceEqual(new[] { "4", "8+" })
+					&& g.BggCommunityAge == 8),
+				It.IsAny<CancellationToken>()),
+			Times.Once);
+		var dto = game.ToDto();
+		dto.BggBestPlayerCounts.ShouldBe(["4", "8+"]);
+		dto.BggCommunityAge.ShouldBe(8);
 	}
 
 	[Fact]

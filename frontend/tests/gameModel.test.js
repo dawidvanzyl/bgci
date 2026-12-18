@@ -64,67 +64,120 @@ describe('the callout of a game page', () => {
 	});
 });
 
-describe('the facts of a game page', () => {
-	it('gives each fact with its format, sub line and title', { tags: ['165UC4'] }, () => {
-		const game = bggGame({
-			bggRating: 7.14,
-			bggRatingCount: 52900,
-			lastChangedAt: '2026-12-04T07:00:00+00:00',
-			bggWeight: 2.3,
-			minPlayers: 3,
-			maxPlayers: 4,
-			playTimeMinutes: 75,
-		});
+const tableOf = (game) => modelOf(game).bggTable;
+const cellOf = (game, key) => tableOf(game).cells.find((cell) => cell.key === key);
 
-		expect(modelOf(game).facts).toEqual([
-			{
-				key: 'rating',
-				label: 'Rating',
-				phoneLabel: 'Rating',
-				value: '7.1',
-				sub: '52.9k ratings · updated today',
-				phoneSub: '52.9k ratings',
-				title: null,
-			},
-			{
-				key: 'weight',
-				label: 'Weight',
-				phoneLabel: 'Weight',
-				value: '2.30',
-				sub: 'Journeyman',
-				phoneSub: 'Journeyman',
-				title: 'BGG weight 2.30 / 5 · Journeyman (1.51–2.40)',
-			},
-			{ key: 'players', label: 'Players', phoneLabel: 'Players', value: '3–4', sub: null, phoneSub: null, title: null },
-			{ key: 'time', label: 'Play time', phoneLabel: 'Time', value: '75′', sub: null, phoneSub: null, title: null },
+const fullGame = (overrides) =>
+	bggGame({
+		bggRating: 7.14,
+		bggRatingCount: 108000,
+		bggWeight: 2.32,
+		minPlayers: 2,
+		maxPlayers: 7,
+		minAge: 10,
+		bggBestPlayerCounts: ['4', '5'],
+		bggCommunityAge: 8,
+		...overrides,
+	});
+
+describe('the BGG table of a game page', () => {
+	it('has the four cells with their notes', { tags: ['190UC7'] }, () => {
+		const cells = tableOf(fullGame()).cells.map(({ key, label, value, note }) => ({ key, label, value, note }));
+
+		expect(cells).toEqual([
+			{ key: 'rating', label: 'Rating', value: '7.1', note: '108k ratings' },
+			{ key: 'weight', label: 'Weight', value: '2.32', note: 'Journeyman' },
+			{ key: 'players', label: 'Player count', value: 'Best with 4, 5', note: 'The box says 2–7' },
+			{ key: 'age', label: 'Age', value: '8 and up', note: 'The box says 10+' },
 		]);
+		expect(cellOf(fullGame(), 'weight').title).toBe('BGG weight 2.32 / 5 · Journeyman (1.51–2.40)');
 	});
 
-	it('gives the phone tile no change note when the count is missing', { tags: ['165UC4'] }, () => {
-		const [rating] = modelOf(bggGame({ lastChangedAt: '2026-12-04T07:00:00+00:00' })).facts;
-
-		expect(rating.sub).toBe('updated today');
-		expect(rating.phoneSub).toBeNull();
+	it('reads a plus row as BGG writes it', { tags: ['190UC7'] }, () => {
+		expect(cellOf(fullGame({ bggBestPlayerCounts: ['8+'] }), 'players').value).toBe('Best with 8+');
 	});
 
-	it('leaves out a fact with no value', { tags: ['165UC4'] }, () => {
-		const game = createGame({ bggRating: null, bggWeight: null, minPlayers: null, playTimeMinutes: null });
+	it.each([
+		['players', { bggBestPlayerCounts: [] }, 'The box says 2–7'],
+		['players', { bggBestPlayerCounts: undefined }, 'The box says 2–7'],
+		['age', { bggCommunityAge: null }, 'The box says 10+'],
+		['age', { bggCommunityAge: undefined }, 'The box says 10+'],
+	])(
+		'reads No BGG votes yet in the %s cell with no votes and keeps the box note',
+		{ tags: ['190UC8'] },
+		(key, fields, note) => {
+			const cell = cellOf(fullGame(fields), key);
 
-		expect(modelOf(game).facts).toEqual([]);
+			expect(cell).toMatchObject({ value: 'No BGG votes yet', noVotes: true, note });
+		}
+	);
+
+	it('leaves out the rating cell when the game has no rating', { tags: ['190UC9'] }, () => {
+		const keys = tableOf(fullGame({ bggRating: null })).cells.map((cell) => cell.key);
+
+		expect(keys).toEqual(['weight', 'players', 'age']);
+	});
+
+	it('leaves out the weight cell when the game has no weight', { tags: ['190UC9'] }, () => {
+		const keys = tableOf(fullGame({ bggWeight: null })).cells.map((cell) => cell.key);
+
+		expect(keys).toEqual(['rating', 'players', 'age']);
+	});
+
+	it('shows no dash or empty value in any cell', { tags: ['190UC9'] }, () => {
+		const game = bggGame({ bggRating: null, bggWeight: null, minPlayers: null, minAge: null });
+
+		for (const cell of tableOf(game).cells) {
+			expect(cell.value).not.toMatch(/^\s*[-–—]?\s*$/);
+			expect(cell.note).toBeNull();
+		}
+	});
+
+	it('has no table for a game added by hand', { tags: ['190UC11'] }, () => {
+		expect(modelOf(createGame()).bggTable).toBeNull();
 	});
 
 	it(
-		'shows no change note for a change on an earlier day, and one player count when both are equal',
+		'gives the rating note the count and a change today, and the phone note the count only',
 		{ tags: ['165UC4'] },
 		() => {
-			const game = bggGame({ lastChangedAt: '2026-12-01T07:00:00+00:00', minPlayers: 2, maxPlayers: 2 });
+			const rating = cellOf(
+				fullGame({ bggRating: 7.14, bggRatingCount: 52900, lastChangedAt: '2026-12-04T07:00:00+00:00' }),
+				'rating'
+			);
 
-			const [rating, , players] = modelOf(game).facts;
-
-			expect(rating.sub).toBeNull();
-			expect(players.value).toBe('2');
+			expect(rating.note).toBe('52.9k ratings · updated today');
+			expect(rating.phoneNote).toBe('52.9k ratings');
 		}
 	);
+
+	it('gives the phone rating note nothing when the count is missing', { tags: ['165UC4'] }, () => {
+		const rating = cellOf(fullGame({ bggRatingCount: null, lastChangedAt: '2026-12-04T07:00:00+00:00' }), 'rating');
+
+		expect(rating.note).toBe('updated today');
+		expect(rating.phoneNote).toBeNull();
+	});
+
+	it('gives the rating note no change for a change on an earlier day', { tags: ['165UC4'] }, () => {
+		const rating = cellOf(fullGame({ bggRatingCount: null, lastChangedAt: '2026-12-01T07:00:00+00:00' }), 'rating');
+
+		expect(rating.note).toBeNull();
+	});
+
+	it('gives one number when the box range has equal ends', { tags: ['165UC4'] }, () => {
+		expect(cellOf(fullGame({ minPlayers: 2, maxPlayers: 2 }), 'players').note).toBe('The box says 2');
+	});
+});
+
+describe('the line under the name', () => {
+	it.each([
+		['a year and a play time', { year: 2010, playTimeMinutes: 30 }, '2010 • 30 min'],
+		['no year', { year: null, playTimeMinutes: 30 }, '30 min'],
+		['no play time', { year: 2010, playTimeMinutes: null }, '2010'],
+		['neither', { year: null, playTimeMinutes: null }, ''],
+	])('reads %s', { tags: ['190UC10'] }, (_, fields, line) => {
+		expect(modelOf(createGame(fields)).line).toBe(line);
+	});
 });
 
 describe('the freshness line of a game page', () => {

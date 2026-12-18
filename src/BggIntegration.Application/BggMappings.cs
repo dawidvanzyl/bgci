@@ -32,6 +32,8 @@ public static class BggMappings
 			Subdomains: details.Subdomains,
 			BggId: details.BggId,
 			BggRatingCount: details.RatingCount,
-			BggRank: details.Rank
+			BggRank: details.Rank,
+			BggBestPlayerCounts: details.BestPlayerCounts,
+			BggCommunityAge: details.CommunityAge
 		);
 }
