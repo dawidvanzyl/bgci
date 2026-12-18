@@ -1,4 +1,4 @@
-import { deleteGame, fetchGameHistory, saveGame, saveRating } from './api.js';
+import { cancelSend, deleteGame, fetchGameHistory, retrySend, saveGame, saveRating } from './api.js';
 import { coverFlag } from './coverFlag.js';
 import { freshnessReader } from './freshness.js';
 import {
@@ -8,6 +8,7 @@ import {
 	removalOrder,
 	removeErrorText,
 	saveErrorText,
+	sendErrorText,
 } from './gameModel.js';
 import * as phone from './gamePhone.js';
 import { actionsSheetHtml, editSheetHtml, ratingSheetHtml, removeSheetHtml } from './gameSheets.js';
@@ -23,6 +24,7 @@ import {
 	toggleHalf,
 } from './ratingModel.js';
 import { DASHBOARD_URL } from './runtimeConfig.js';
+import { focusTargetAfterRedraw, sheetCallout, valueSends } from './sendStatusModel.js';
 import { currentRoute, isPhone } from './shell.js';
 import { allGames, bggReachable, jobsStatus, shelfLoad, shelfLoadError } from './state.js';
 import { createSheetSlot } from './writeReports.js';
@@ -155,7 +157,11 @@ function sheetHtml(kind, game, rating) {
 	const { model } = context(game);
 	if (kind === 'edit') return editSheetHtml(game);
 	if (kind === 'remove') return removeSheetHtml(game, model.removeNote);
-	if (kind === 'rating') return ratingSheetHtml(rating, ratingSheetView(rating, game), { phone: isPhone() });
+	if (kind === 'rating') {
+		const send = valueSends(game).find((candidate) => candidate.key === 'rating');
+		const callout = sheetCallout(send, { phone: isPhone() });
+		return ratingSheetHtml(rating, ratingSheetView(rating, game), { phone: isPhone(), callout });
+	}
 	return actionsSheetHtml(game, model);
 }
 
@@ -270,6 +276,62 @@ async function writeRating(button, payload, label, clearing) {
 	}
 	write.succeed();
 	await handlers.onRefresh();
+	restoreFocus();
+}
+
+function restoreFocus() {
+	const active = document.activeElement;
+	if (active && active !== document.body && page.contains(active)) return;
+	const target = focusTargetAfterRedraw('rating', (testId) => byTestId(page, testId));
+	if (target) byTestId(page, target).focus({ preventScroll: true });
+}
+
+function showPageSendError(control, message) {
+	const callout = control.closest('.callout');
+	callout.querySelectorAll('button').forEach((button) => clearButtonLoading(button));
+	callout.nextElementSibling?.matches('[data-testid="values-send-error"]') && callout.nextElementSibling.remove();
+	const error = document.createElement('div');
+	error.className = 'callout fail';
+	error.setAttribute('role', 'alert');
+	error.dataset.testid = 'values-send-error';
+	error.textContent = message;
+	callout.after(error);
+	control.focus();
+}
+
+const SEND_ACTIONS = {
+	retry: { call: retrySend, label: 'Retrying…' },
+	cancel: { call: cancelSend, label: 'Cancelling…' },
+};
+
+async function sendAction(control, kind) {
+	const inSheet = sheetRoot.contains(control);
+	const sheet = inSheet ? sheets.current() : null;
+	const game = gameById(inSheet ? sheet?.id : visit?.id);
+	if (!game || sheet?.busy) return;
+	const { call, label } = SEND_ACTIONS[kind];
+	if (inSheet) {
+		const write = startWrite(control, label);
+		try {
+			await call(game.id, 'rating');
+		} catch {
+			write.fail(sendErrorText(kind));
+			return;
+		}
+		write.succeed();
+	} else {
+		page.querySelectorAll('.callout .acts button').forEach((button) => (button.disabled = true));
+		setButtonLoading(control, label);
+		try {
+			await call(game.id, 'rating');
+		} catch {
+			page.querySelectorAll('.callout .acts button').forEach((button) => (button.disabled = false));
+			showPageSendError(control, sendErrorText(kind));
+			return;
+		}
+	}
+	await handlers.onRefresh();
+	restoreFocus();
 }
 
 function openYoursTable() {
@@ -295,6 +357,8 @@ const ACTIONS = {
 	'confirm-remove': (control) => remove(control),
 	rate: (control) => openSheet('rating', control),
 	'add-yours': () => openYoursTable(),
+	'retry-send': (control) => sendAction(control, 'retry'),
+	'cancel-send': (control) => sendAction(control, 'cancel'),
 	'rating-whole': (control) => changeRating((state) => pickWhole(state, Number(control.dataset.value))),
 	'rating-half': () => changeRating(toggleHalf),
 	'save-rating': (control) => writeRating(control, ratingPayload(sheets.current().rating), 'Saving…', false),

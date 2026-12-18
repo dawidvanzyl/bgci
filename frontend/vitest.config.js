@@ -210,6 +210,15 @@ export default defineConfig({
 				name: '192UC18',
 				description: 'A game with none of the four values offers Add yours on its line and opens the table',
 			},
+			{ name: '193UC10', description: 'One failed value builds a fail callout with Retry now and Cancel send' },
+			{ name: '193UC11', description: 'A failed value wins over a pending value in the status callout' },
+			{ name: '193UC12', description: 'Pending values while BGG is unreachable build the count callout' },
+			{ name: '193UC13', description: 'A failed value shows in the Yours cell with a Failed chip' },
+			{ name: '193UC14', description: 'A failed clear offers Retry now and Cancel clear' },
+			{
+				name: '193UC15',
+				description: 'A value sheet shows the pend or fail callout of its value and focus has a target',
+			},
 		],
 	},
 });
