@@ -874,6 +874,26 @@ Phone covers (`mgc`):
   - A game added by hand has no table.
 - Rules: the `Weight` cell has the `title` of §6.2.
 
+#### Yours table
+
+- Parts: a second `ht` section under the BGG table, with the heading `Yours` and the same columns. It has no notes,
+  no chip and no button. The `Change` and `Add yours` controls come with the edit sheets.
+- Cells:
+
+| Heading | Value |
+|---|---|
+| `Rating` | `8.5`. A whole number or a half has one decimal. Any other rating shows as it is, such as `7.3` or `7.25`. |
+| `Weight` | `{level} · {name}`, such as `2 · Journeyman` |
+| `Player count` | `Best with {counts}`, such as `Best with 4`. A count shows as BGG writes it. |
+| `Age` | `{age} and up`, such as `10 and up` |
+
+- Layout: the layout of the BGG table, with the same rows of two on a phone.
+- States:
+  - A value I do not have is left out with its heading, and the table has fewer columns.
+  - With none of the four values, the one line `You have not rated or voted on this game yet.` (`hz`) replaces the table.
+    The heading `Yours` stays.
+  - A game added by hand has no Yours section.
+
 ### 6.25 Back bar with the actions menu (`mhead`, `mact`)
 
 - Parts: a back link `Shelf` with a back icon, in `--accent`, 44px high; a centred title cut with an

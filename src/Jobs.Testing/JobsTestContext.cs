@@ -112,6 +112,10 @@ public sealed class JobsTestContext
 
 		public Mock<IBggTestWriteQueue> BggTestWriteQueueMock { get; } = new();
 
+		public Mock<IBggOwnerValuesReader> BggOwnerValuesReaderMock { get; } = new();
+
+		public Mock<IBggOwnerImportQueue> BggOwnerImportQueueMock { get; } = new();
+
 		public Mock<IBggTestCollectionReader> BggTestCollectionReaderMock { get; } = new();
 
 		public Mock<IBggTestAccount> BggTestAccountMock { get; } = new();
@@ -134,6 +138,13 @@ public sealed class JobsTestContext
 			MediatorMock
 				.Setup(m => m.Send(It.IsAny<GetGameByIdQuery>(), It.IsAny<CancellationToken>()))
 				.ThrowsAsync(exception);
+		}
+
+		public void ImportCandidatesAre(params OwnerImportCandidateDto[] candidates)
+		{
+			MediatorMock
+				.Setup(m => m.Send(It.IsAny<GetOwnerImportCandidatesQuery>(), It.IsAny<CancellationToken>()))
+				.ReturnsAsync(candidates);
 		}
 
 		public void MarkSentReturns(bool found)

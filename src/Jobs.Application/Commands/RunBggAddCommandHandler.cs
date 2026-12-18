@@ -3,6 +3,7 @@ using GameCollection.Application.Queries;
 using Jobs.Application.Abstractions;
 using Jobs.Application.Models;
 using MediatR;
+using Microsoft.Extensions.Logging;
 
 namespace Jobs.Application.Commands;
 
@@ -14,6 +15,8 @@ public class RunBggAddCommandHandler : IRequestHandler<RunBggAddCommand, BggJobR
 	private readonly IBggCollectionWriter _writer;
 	private readonly IMediator _mediator;
 	private readonly IBggSecretRedactor _redactor;
+	private readonly IBggOwnerImportQueue _ownerImportQueue;
+	private readonly ILogger<RunBggAddCommandHandler> _logger;
 	private readonly TimeProvider _timeProvider;
 
 	public RunBggAddCommandHandler(
@@ -21,12 +24,16 @@ public class RunBggAddCommandHandler : IRequestHandler<RunBggAddCommand, BggJobR
 		IBggCollectionWriter writer,
 		IMediator mediator,
 		IBggSecretRedactor redactor,
-		TimeProvider timeProvider)
+		IBggOwnerImportQueue ownerImportQueue,
+		TimeProvider timeProvider,
+		ILogger<RunBggAddCommandHandler> logger)
 	{
 		_requests = requests;
 		_writer = writer;
 		_mediator = mediator;
 		_redactor = redactor;
+		_ownerImportQueue = ownerImportQueue;
+		_logger = logger;
 		_timeProvider = timeProvider;
 	}
 
@@ -86,12 +93,29 @@ public class RunBggAddCommandHandler : IRequestHandler<RunBggAddCommand, BggJobR
 		if (existingItemId is not null)
 		{
 			await _mediator.Send(new MarkGameBggSentCommand(gameId, existingItemId.Value), cancellationToken);
-			return await CompleteSentAsync(request, existingItemId, $"already in the BGG collection as item {existingItemId}", attempts, startedAt, cancellationToken);
+			var alreadyThere = await CompleteSentAsync(request, existingItemId, $"already in the BGG collection as item {existingItemId}", attempts, startedAt, cancellationToken);
+			await QueueOwnerImportAsync(gameId, cancellationToken);
+			return alreadyThere;
 		}
 
 		var collectionItemId = await _writer.AddAsync(request.Account, request.BggId, request.Name, cancellationToken);
 		await _mediator.Send(new MarkGameBggSentCommand(gameId, collectionItemId), cancellationToken);
-		return await CompleteSentAsync(request, collectionItemId, $"added as collection item {collectionItemId}", attempts, startedAt, cancellationToken);
+		var added = await CompleteSentAsync(request, collectionItemId, $"added as collection item {collectionItemId}", attempts, startedAt, cancellationToken);
+		await QueueOwnerImportAsync(gameId, cancellationToken);
+		return added;
+	}
+
+	private async Task QueueOwnerImportAsync(Guid gameId, CancellationToken cancellationToken)
+	{
+		try
+		{
+			await _ownerImportQueue.QueueImportAsync(gameId, cancellationToken);
+		}
+		catch (Exception ex) when (!IsCancelled(ex, cancellationToken))
+		{
+			// The add is already sent and completed, and the nightly run imports a game that missed its queue
+			_logger.LogWarning(ex, "The owner import of game {GameId} could not be queued.", gameId);
+		}
 	}
 
 	private async Task<BggWriteJobResult> AddWithoutGameAsync(BggWriteRequest request, int attempts, DateTimeOffset startedAt, CancellationToken cancellationToken)

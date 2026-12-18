@@ -45,6 +45,8 @@ public sealed class JobsTestFixture
 		services.AddTransient(_ => context.Services.BggCollectionWriterMock.Object);
 		services.AddTransient(_ => context.Services.MediatorMock.Object);
 		services.AddTransient(_ => context.Services.BggTestWriteQueueMock.Object);
+		services.AddTransient(_ => context.Services.BggOwnerValuesReaderMock.Object);
+		services.AddTransient(_ => context.Services.BggOwnerImportQueueMock.Object);
 		services.AddTransient(_ => context.Services.BggTestCollectionReaderMock.Object);
 		services.AddTransient(_ => context.Services.BggTestAccountMock.Object);
 		services.AddTransient(_ => context.Services.LiveWritableGamesMock.Object);
@@ -59,6 +61,7 @@ public sealed class JobsTestFixture
 	{
 		services.AddTransient<RunBggAddCommandHandler>();
 		services.AddTransient<RunBggRemoveCommandHandler>();
+		services.AddTransient<RunBggOwnerImportCommandHandler>();
 		services.AddTransient<RunBggLiveTestCommandHandler>();
 	}
 }

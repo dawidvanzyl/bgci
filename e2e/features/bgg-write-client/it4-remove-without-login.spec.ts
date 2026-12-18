@@ -11,7 +11,7 @@ test.describe('BGG write client — remove when the jobs service cannot log in t
 	}) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
-		await seedSentGame(collection, request, 'catan', 'Catan');
+		await seedSentGame(collection, request, 'catan', 'Catan', jobsDashboard);
 		const before = await mockBgg.report();
 		await mockBgg.setLoginsRejected(true);
 
@@ -29,7 +29,7 @@ test.describe('BGG write client — remove when the jobs service cannot log in t
 	test('S2 — the remove is kept after a reload', async ({ page, request, mockBgg, jobsDashboard }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
-		await seedSentGame(collection, request, 'catan', 'Catan');
+		await seedSentGame(collection, request, 'catan', 'Catan', jobsDashboard);
 		await mockBgg.setLoginsRejected(true);
 		await collection.remove('Catan');
 		await jobsDashboard.waitUntilFailed('BGG remove');

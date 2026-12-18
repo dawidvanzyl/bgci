@@ -3,10 +3,10 @@ import { catanBggId, jobTimeoutMs, seedSentGame } from '../../fixtures/bggSeeds'
 import { CollectionPage } from '../../pages/CollectionPage';
 
 test.describe('BGG write client — remove after BGG rejects the held session', { tag: ['@99IT2'] }, () => {
-	test('S1 — remove succeeds after the held session is rejected', async ({ page, request, mockBgg }) => {
+	test('S1 — remove succeeds after the held session is rejected', async ({ page, request, mockBgg, jobsDashboard }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
-		await seedSentGame(collection, request, 'catan', 'Catan');
+		await seedSentGame(collection, request, 'catan', 'Catan', jobsDashboard);
 		const before = await mockBgg.report();
 		const catanCollId = before.writes[0].collId;
 		await mockBgg.expireSessions();
@@ -27,10 +27,10 @@ test.describe('BGG write client — remove after BGG rejects the held session', 
 		expect(after.acceptedLogins - before.acceptedLogins).toBe(1);
 	});
 
-	test('S2 — the remove is kept after a reload', async ({ page, request, mockBgg }) => {
+	test('S2 — the remove is kept after a reload', async ({ page, request, mockBgg, jobsDashboard }) => {
 		const collection = new CollectionPage(page);
 		await collection.goto();
-		await seedSentGame(collection, request, 'catan', 'Catan');
+		await seedSentGame(collection, request, 'catan', 'Catan', jobsDashboard);
 		await mockBgg.expireSessions();
 		await collection.remove('Catan');
 		await expect

@@ -39,7 +39,11 @@ public static class CollectedGameMappings
 			BggRatingCount: game.BggRatingCount?.Value,
 			LastChangedAt: game.LastChangedAt,
 			BggBestPlayerCounts: game.BggBestPlayerCounts.ToList(),
-			BggCommunityAge: game.BggCommunityAge
+			BggCommunityAge: game.BggCommunityAge,
+			OwnerRating: game.OwnerValues.Rating,
+			OwnerWeightVote: game.OwnerValues.WeightVote,
+			OwnerBestPlayerCounts: game.OwnerValues.BestPlayerCounts.ToList(),
+			OwnerAgeVote: game.OwnerValues.AgeVote
 		);
 
 	public static string ToText(this BggStatus status) => status switch

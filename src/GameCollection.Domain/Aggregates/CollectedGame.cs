@@ -47,6 +47,9 @@ public class CollectedGame
 	public DateTime UpdatedAt { get; private set; }
 	public DateTime? LastRefreshedAt { get; private set; }
 	public DateTime? LastChangedAt { get; private set; }
+	public OwnerValues OwnerValues { get; private set; } = OwnerValues.None;
+	public OwnerValues ImportedOwnerValues { get; private set; } = OwnerValues.None;
+	public DateTime? OwnerValuesImportedAt { get; private set; }
 
 	public IReadOnlyList<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -270,6 +273,14 @@ public class CollectedGame
 		return changed;
 	}
 
+	public void ImportOwnerValues(OwnerValues fromBgg, DateTime importedAt)
+	{
+		EnsureBggSourced();
+		OwnerValues = fromBgg;
+		ImportedOwnerValues = fromBgg;
+		OwnerValuesImportedAt = importedAt;
+	}
+
 	public MetricSnapshot TakeMetricSnapshot(DateTime takenAt)
 	{
 		EnsureBggSourced();
@@ -334,7 +345,10 @@ public class CollectedGame
 		BggRatingCount? bggRatingCount,
 		BggRank? bggRank,
 		IEnumerable<string> bggBestPlayerCounts,
-		int? bggCommunityAge)
+		int? bggCommunityAge,
+		OwnerValues ownerValues,
+		OwnerValues importedOwnerValues,
+		DateTime? ownerValuesImportedAt)
 	{
 		var game = new CollectedGame
 		{
@@ -362,7 +376,10 @@ public class CollectedGame
 			LastChangedAt = lastChangedAt,
 			BggRatingCount = bggRatingCount,
 			BggRank = bggRank,
-			BggCommunityAge = bggCommunityAge
+			BggCommunityAge = bggCommunityAge,
+			OwnerValues = ownerValues,
+			ImportedOwnerValues = importedOwnerValues,
+			OwnerValuesImportedAt = ownerValuesImportedAt
 		};
 		game._categories.AddRange(categories);
 		game._mechanics.AddRange(mechanics);

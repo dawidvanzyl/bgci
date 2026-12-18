@@ -468,6 +468,47 @@ public sealed class PostgresCollectedGameRepositoryTests
 		all.Single(g => g.Id == other.Id).LastRefreshedAt.ShouldBeNull();
 	}
 
+	[Fact]
+	[Trait("AC", "191UC8")]
+	public async Task UpdateOwnerValuesAsync_ImportedGame_KeepsTheNineColumnsAndNothingElse()
+	{
+		var repository = await NewRepositoryAsync();
+		var game = CollectedGameFactory.CreateFromBgg("Imported", bggId: 101);
+		await repository.AddAsync(game, TestContext.Current.CancellationToken);
+		var importedAt = new DateTime(2026, 12, 18, 4, 30, 0, DateTimeKind.Utc);
+		game.ImportOwnerValues(new OwnerValues(7.25m, 2, ["4", "More than 6"], 10), importedAt);
+
+		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
+
+		var stored = await repository.GetByIdAsync(game.Id, TestContext.Current.CancellationToken);
+		stored.ShouldNotBeNull();
+		stored.OwnerValues.Rating.ShouldBe(7.25m);
+		stored.OwnerValues.WeightVote.ShouldBe(2);
+		stored.OwnerValues.BestPlayerCounts.ShouldBe(["4", "More than 6"]);
+		stored.OwnerValues.AgeVote.ShouldBe(10);
+		stored.ImportedOwnerValues.Rating.ShouldBe(7.25m);
+		stored.ImportedOwnerValues.WeightVote.ShouldBe(2);
+		stored.ImportedOwnerValues.BestPlayerCounts.ShouldBe(["4", "More than 6"]);
+		stored.ImportedOwnerValues.AgeVote.ShouldBe(10);
+		stored.OwnerValuesImportedAt!.Value.ShouldBe(importedAt, _timestampTolerance);
+		stored.UpdatedAt.ShouldBe(game.UpdatedAt, _timestampTolerance);
+	}
+
+	[Fact]
+	[Trait("AC", "191UC8")]
+	public async Task GetAllAsync_GameNeverImported_HasNoOwnerValuesAndNoImportTime()
+	{
+		var repository = await NewRepositoryAsync();
+		var game = CollectedGameFactory.CreateFromBgg("Never", bggId: 102);
+		await repository.AddAsync(game, TestContext.Current.CancellationToken);
+
+		var stored = (await repository.GetAllAsync(TestContext.Current.CancellationToken)).Single();
+
+		stored.OwnerValues.HasAny.ShouldBeFalse();
+		stored.ImportedOwnerValues.HasAny.ShouldBeFalse();
+		stored.OwnerValuesImportedAt.ShouldBeNull();
+	}
+
 	private async Task<PostgresCollectedGameRepository> NewRepositoryAsync()
 	{
 		var connectionString = await _postgres.CreateDatabaseAsync();

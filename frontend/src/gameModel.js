@@ -4,7 +4,7 @@ import { ratingCountText } from './ratingCount.js';
 import { relativeDate } from './relativeDate.js';
 import { timeToNextRun } from './relativeTime.js';
 import { playTimeOf } from './shelfFilters.js';
-import { weightLevel, weightText, weightTooltipText } from './weightLevels.js';
+import { WEIGHT_LEVELS, weightLevel, weightText, weightTooltipText } from './weightLevels.js';
 
 const STATUS_WORDS = { sent: 'Sent', pending: 'Pending', failed: 'Failed', hand: 'By hand' };
 
@@ -143,6 +143,31 @@ export function bggTable(game, now) {
 	return { cells: [ratingCell(game, now), weightCell(game), playersCell(game), ageCell(game)].filter(Boolean) };
 }
 
+const YOURS_EMPTY_TEXT = 'You have not rated or voted on this game yet.';
+
+/** A rating of a whole number or a half shows with one decimal. Any other rating shows as it is. */
+export function ratingText(rating) {
+	const value = Number(rating);
+	return Number.isInteger(value * 2) ? value.toFixed(1) : String(value);
+}
+
+const yoursCell = (key, label, value) => ({ key, label, value });
+
+/** My values of a game page. A game added by hand has none. A value I do not have is left out with its heading. */
+export function yoursTable(game) {
+	if (!game.bggId) return null;
+	const counts = game.ownerBestPlayerCounts ?? [];
+	const cells = [
+		game.ownerRating != null ? yoursCell('rating', 'Rating', ratingText(game.ownerRating)) : null,
+		game.ownerWeightVote != null
+			? yoursCell('weight', 'Weight', `${game.ownerWeightVote} · ${WEIGHT_LEVELS[game.ownerWeightVote - 1].label}`)
+			: null,
+		counts.length ? yoursCell('players', 'Player count', `Best with ${counts.join(', ')}`) : null,
+		game.ownerAgeVote != null ? yoursCell('age', 'Age', `${game.ownerAgeVote} and up`) : null,
+	].filter(Boolean);
+	return { cells, emptyText: cells.length ? null : YOURS_EMPTY_TEXT };
+}
+
 /** The line under the name: the year and the play time, each left out when it has no value. */
 export function gameLine(game) {
 	const playTime = playTimeOf(game);
@@ -189,6 +214,7 @@ export function gamePageModel(game, games, { refresh, now, config }) {
 		status,
 		callout: calloutOf(status, staleText, config.bggReachable),
 		bggTable: bggTable(game, now),
+		yoursTable: yoursTable(game),
 		line: gameLine(game),
 		freshness: freshnessText(game, staleText, refresh, now),
 		isBgg: Boolean(game.bggId),

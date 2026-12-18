@@ -1,0 +1,27 @@
+CREATE OR REPLACE FUNCTION update_collected_game_owner_values(
+	p_id uuid,
+	p_owner_rating numeric,
+	p_owner_weight_vote integer,
+	p_owner_best_player_counts text[],
+	p_owner_age_vote integer,
+	p_imported_owner_rating numeric,
+	p_imported_owner_weight_vote integer,
+	p_imported_owner_best_player_counts text[],
+	p_imported_owner_age_vote integer,
+	p_owner_values_imported_at timestamptz
+)
+RETURNS void
+LANGUAGE sql
+AS $body$
+	UPDATE collected_games SET
+		owner_rating = p_owner_rating,
+		owner_weight_vote = p_owner_weight_vote,
+		owner_best_player_counts = p_owner_best_player_counts,
+		owner_age_vote = p_owner_age_vote,
+		imported_owner_rating = p_imported_owner_rating,
+		imported_owner_weight_vote = p_imported_owner_weight_vote,
+		imported_owner_best_player_counts = p_imported_owner_best_player_counts,
+		imported_owner_age_vote = p_imported_owner_age_vote,
+		owner_values_imported_at = p_owner_values_imported_at
+	WHERE id = p_id;
+$body$;

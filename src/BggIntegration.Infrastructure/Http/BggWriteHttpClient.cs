@@ -103,6 +103,65 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 			: cookie;
 	}
 
+	public async Task<BggOwnerValues> ReadOwnerValuesAsync(int bggId, long collId, CancellationToken cancellationToken = default)
+	{
+		var rating = BggOwnerValuesParser.ParseRating(await ReadWithSessionAsync(
+			cookie => BuildGetRequest(string.Format(CultureInfo.InvariantCulture, BggApiEndpoints.CollectionItemById, collId), cookie),
+			cancellationToken));
+		var weightVote = await ReadPollAsync(bggId, BggOwnerPollIds.WeightPoll, BggOwnerValuesParser.ParseWeightVote, cancellationToken);
+		var ageVote = await ReadPollAsync(bggId, BggOwnerPollIds.AgePoll, BggOwnerValuesParser.ParseAgeVote, cancellationToken);
+		var bestPlayerCounts = await ReadPollAsync(bggId, BggOwnerPollIds.PlayerCountPoll, BggOwnerValuesParser.ParseBestPlayerCounts, cancellationToken);
+		return new BggOwnerValues(rating, weightVote, bestPlayerCounts, ageVote);
+	}
+
+	private async Task<T> ReadPollAsync<T>(int bggId, string pollType, Func<string, T> parseResults, CancellationToken cancellationToken)
+	{
+		try
+		{
+			return await ReadPollOnceAsync(bggId, pollType, parseResults, cancellationToken);
+		}
+		catch (BggOwnerValuesSignedOutException)
+		{
+			// A signed-out answer may come from a session that BGG ended, so one new login and one repeat settle it
+			await _session.GetAsync(await _session.GetAsync(null, LoginAsync, cancellationToken), LoginAsync, cancellationToken);
+			return await ReadPollOnceAsync(bggId, pollType, parseResults, cancellationToken);
+		}
+	}
+
+	private async Task<T> ReadPollOnceAsync<T>(int bggId, string pollType, Func<string, T> parseResults, CancellationToken cancellationToken)
+	{
+		var view = await ReadWithSessionAsync(
+			cookie => BuildGetRequest(string.Format(CultureInfo.InvariantCulture, BggApiEndpoints.ItemPoll, pollType, bggId), cookie),
+			cancellationToken);
+		var pollId = BggOwnerValuesParser.ParsePollId(view);
+		var results = await ReadWithSessionAsync(
+			cookie => BuildGetRequest(string.Format(CultureInfo.InvariantCulture, BggApiEndpoints.PollResults, Uri.EscapeDataString(pollId)), cookie),
+			cancellationToken);
+		return parseResults(results);
+	}
+
+	private async Task<string> ReadWithSessionAsync(Func<string, HttpRequestMessage> buildRequest, CancellationToken cancellationToken)
+	{
+		var cookie = await _session.GetAsync(null, LoginAsync, cancellationToken);
+		var result = await SendAsync(BggOwnerValuesReadException.ReadStep, buildRequest(cookie), cancellationToken);
+
+		if (IsRejectedSession(result.Status))
+		{
+			cookie = await _session.GetAsync(cookie, LoginAsync, cancellationToken);
+			result = await SendAsync(BggOwnerValuesReadException.ReadStep, buildRequest(cookie), cancellationToken);
+		}
+
+		return result.Status switch
+		{
+			HttpStatusCode.OK => result.Body,
+			HttpStatusCode.NotFound => throw new BggOwnerValuesReadException(
+				$"BGG owner values read found nothing: {Describe(result.Body, cookie)}"),
+			_ => throw new BggWriteException(
+				BggOwnerValuesReadException.ReadStep,
+				$"BGG owner values read failed with status {(int)result.Status}: {Describe(result.Body, cookie)}"),
+		};
+	}
+
 	private async Task<string> LoginAsync(CancellationToken cancellationToken)
 	{
 		var request = new HttpRequestMessage(HttpMethod.Post, BggApiEndpoints.Login)
@@ -279,6 +338,13 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 		var request = new HttpRequestMessage(
 			HttpMethod.Delete,
 			string.Format(CultureInfo.InvariantCulture, BggApiEndpoints.CollectionItemById, collId));
+		AddWriteHeaders(request, cookie);
+		return request;
+	}
+
+	private static HttpRequestMessage BuildGetRequest(string url, string cookie)
+	{
+		var request = new HttpRequestMessage(HttpMethod.Get, url);
 		AddWriteHeaders(request, cookie);
 		return request;
 	}

@@ -6,8 +6,10 @@ import {
 	gameStatus,
 	removalOrder,
 	removeErrorText,
+	ratingText,
 	removeNote,
 	saveErrorText,
+	yoursTable,
 } from '../src/gameModel.js';
 import { createGame } from './factories/gameFactory.js';
 import { createRefreshRun } from './factories/syncStatus.js';
@@ -366,5 +368,64 @@ describe('creditRows', () => {
 
 	it('gives no rows for a game without credits', { tags: ['181UC8'] }, () => {
 		expect(creditRows(createGame({ designers: undefined, artists: [], publishers: [] }), { limit: 3 })).toEqual([]);
+	});
+});
+
+describe('the Yours table', () => {
+	const ownerGame = (overrides) =>
+		bggGame({ ownerRating: null, ownerWeightVote: null, ownerBestPlayerCounts: [], ownerAgeVote: null, ...overrides });
+	const yoursOf = (game) => modelOf(game).yoursTable;
+
+	it('has the four cells with their labels and values', { tags: ['191UC14'] }, () => {
+		const table = yoursOf(
+			ownerGame({ ownerRating: 8.5, ownerWeightVote: 2, ownerBestPlayerCounts: ['4'], ownerAgeVote: 10 })
+		);
+
+		expect(table.cells).toEqual([
+			{ key: 'rating', label: 'Rating', value: '8.5' },
+			{ key: 'weight', label: 'Weight', value: '2 · Journeyman' },
+			{ key: 'players', label: 'Player count', value: 'Best with 4' },
+			{ key: 'age', label: 'Age', value: '10 and up' },
+		]);
+		expect(table.emptyText).toBeNull();
+	});
+
+	it('joins several best counts', { tags: ['191UC14'] }, () => {
+		const table = yoursOf(ownerGame({ ownerBestPlayerCounts: ['2', '3', 'More than 6'] }));
+
+		expect(table.cells.map(({ value }) => value)).toEqual(['Best with 2, 3, More than 6']);
+	});
+
+	it.each([
+		[7.3, '7.3'],
+		[7.25, '7.25'],
+		[8, '8.0'],
+		[8.5, '8.5'],
+		['9', '9.0'],
+	])('shows the rating %s as %s', { tags: ['191UC15'] }, (rating, text) => {
+		expect(ratingText(rating)).toBe(text);
+		expect(yoursOf(ownerGame({ ownerRating: rating })).cells[0].value).toBe(text);
+	});
+
+	it('leaves out the cells of the values I do not have, with no placeholder', { tags: ['191UC16'] }, () => {
+		const table = yoursOf(ownerGame({ ownerRating: 8.5 }));
+
+		expect(table.cells).toEqual([{ key: 'rating', label: 'Rating', value: '8.5' }]);
+		expect(table.emptyText).toBeNull();
+	});
+
+	it('is the one line with no cells when none of the four values exists', { tags: ['191UC17'] }, () => {
+		const table = yoursOf(ownerGame({}));
+
+		expect(table.cells).toEqual([]);
+		expect(table.emptyText).toBe('You have not rated or voted on this game yet.');
+	});
+
+	it('is the one line for a game that the API sent with no owner fields', { tags: ['191UC17'] }, () => {
+		expect(yoursTable(bggGame()).emptyText).toBe('You have not rated or voted on this game yet.');
+	});
+
+	it('has no table for a game added by hand', { tags: ['191UC18'] }, () => {
+		expect(modelOf(createGame()).yoursTable).toBeNull();
 	});
 });

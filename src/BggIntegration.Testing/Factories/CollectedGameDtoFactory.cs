@@ -47,6 +47,10 @@ public static class CollectedGameDtoFactory
 			BggRatingCount: ratingCount,
 			LastChangedAt: lastChangedAt,
 			BggBestPlayerCounts: [],
-			BggCommunityAge: null);
+			BggCommunityAge: null,
+			OwnerRating: null,
+			OwnerWeightVote: null,
+			OwnerBestPlayerCounts: [],
+			OwnerAgeVote: null);
 	}
 }

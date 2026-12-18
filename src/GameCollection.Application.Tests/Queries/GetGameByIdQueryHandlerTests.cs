@@ -1,0 +1,51 @@
+using GameCollection.Application.Queries;
+using GameCollection.Domain.ValueObjects;
+using GameCollection.Testing;
+using GameCollection.Testing.Factories;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+using Xunit;
+
+namespace GameCollection.Application.Tests.Queries;
+
+public sealed class GetGameByIdQueryHandlerTests : IClassFixture<GameCollectionTestFixture>
+{
+	private readonly GameCollectionTestContext _context;
+	private readonly GetGameByIdQueryHandler _handler;
+
+	public GetGameByIdQueryHandlerTests(GameCollectionTestFixture fixture)
+	{
+		_context = fixture.CreateContext();
+		_handler = _context.ServiceProvider.GetRequiredService<GetGameByIdQueryHandler>();
+	}
+
+	[Fact]
+	[Trait("AC", "191UC12")]
+	public async Task Handle_GameWithOwnerValues_ReturnsTheFourValues()
+	{
+		var game = CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(7.3m, 3, ["2", "3"], 12));
+		_context.Repositories.HasStored(game);
+
+		var result = await _handler.Handle(new GetGameByIdQuery(game.Id.Value), CancellationToken.None);
+
+		result.ShouldNotBeNull();
+		result.OwnerRating.ShouldBe(7.3m);
+		result.OwnerWeightVote.ShouldBe(3);
+		result.OwnerBestPlayerCounts.ShouldBe(["2", "3"]);
+		result.OwnerAgeVote.ShouldBe(12);
+	}
+
+	[Fact]
+	[Trait("AC", "191UC12")]
+	public async Task Handle_GameWithNoOwnerValues_ReturnsEmptyValues()
+	{
+		var game = CollectedGameFactory.CreateFromBgg();
+		_context.Repositories.HasStored(game);
+
+		var result = await _handler.Handle(new GetGameByIdQuery(game.Id.Value), CancellationToken.None);
+
+		result.ShouldNotBeNull();
+		result.OwnerRating.ShouldBeNull();
+		result.OwnerBestPlayerCounts.ShouldBeEmpty();
+	}
+}
