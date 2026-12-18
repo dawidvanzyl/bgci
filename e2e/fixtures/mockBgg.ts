@@ -66,6 +66,13 @@ export interface BggGameMetrics {
 	ratingCount?: number;
 	rank?: number;
 	weight?: number;
+	year?: number;
+	minPlayers?: number;
+	maxPlayers?: number;
+	/** The BGG row labels that the player count poll rates best, such as "4" or "8+". An empty list means no votes. */
+	bestPlayerCounts?: string[];
+	/** The age that the player age poll rates highest. `null` means no votes. */
+	communityAge?: number | null;
 	bestPlayerCountMin?: number;
 	bestPlayerCountMax?: number;
 	playTime?: number;
