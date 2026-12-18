@@ -3,6 +3,7 @@ using GameCollection.Application.Queries;
 using Jobs.Application.Abstractions;
 using Jobs.Application.Models;
 using MediatR;
+using System.Globalization;
 
 namespace Jobs.Application.Commands;
 
@@ -90,7 +91,7 @@ public class RunBggRatingCommandHandler : IRequestHandler<RunBggRatingCommand, B
 		if (request.GameId is { } ratedGameId)
 			await _mediator.Send(new MarkOwnerRatingSentCommand(ratedGameId, request.Id), cancellationToken);
 
-		var result = request.Rating is { } rating ? $"rating {rating} sent" : "rating cleared";
+		var result = request.Rating is { } rating ? string.Create(CultureInfo.InvariantCulture, $"rating {rating} sent") : "rating cleared";
 		await _requests.CompleteAsync(
 			BggWriteCompletions.Sent(request, JobType, collectionItemId, result, attempts, startedAt, _timeProvider.GetUtcNow()),
 			cancellationToken);

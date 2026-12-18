@@ -55,6 +55,15 @@ public static class BggWriteRequestFactory
 		return CreateRemove(id: id, collectionItemId: collectionItemId, status: status) with { GameId = null, Account = "test" };
 	}
 
+	public static BggWriteRequest CreateTestRating(
+		Guid? id = null,
+		long collectionItemId = 555,
+		decimal? rating = 7.5m,
+		BggWriteRequestStatus status = BggWriteRequestStatus.Sent)
+	{
+		return CreateRating(id: id, collectionItemId: collectionItemId, rating: rating, status: status) with { GameId = null, Account = "test" };
+	}
+
 	public static BggWriteRequest CreateRemove(
 		Guid? id = null,
 		Guid? gameId = null,

@@ -99,6 +99,12 @@ public sealed class JobsTestContext
 				.ReturnsAsync(value);
 		}
 
+		public IReadOnlyList<BggWriteCompletion> LoggedAttempts() =>
+			BggWriteRequestRepositoryMock.Invocations
+				.Where(i => i.Method.Name == nameof(IBggWriteRequestRepository.LogAttemptAsync))
+				.Select(i => (BggWriteCompletion)i.Arguments[0])
+				.ToList();
+
 		public IReadOnlyList<BggWriteCompletion> Completions() =>
 			BggWriteRequestRepositoryMock.Invocations
 				.Where(i => i.Method.Name == nameof(IBggWriteRequestRepository.CompleteAsync))
@@ -206,6 +212,22 @@ public sealed class JobsTestContext
 				.ReturnsAsync((int _, long collectionItemId, CancellationToken _) => removeRequestIds[collectionItemId]);
 		}
 
+		public void TestRatingQueueReturns(Guid setRequestId, Guid clearRequestId)
+		{
+			BggTestWriteQueueMock
+				.Setup(q => q.QueueRatingAsync(It.IsAny<int>(), It.IsAny<long>(), It.IsAny<decimal?>(), It.IsAny<CancellationToken>()))
+				.ReturnsAsync((int _, long _, decimal? rating, CancellationToken _) => rating is null ? clearRequestId : setRequestId);
+		}
+
+		/// <summary>Answers one rating read per entry, in the order the live test reads them.</summary>
+		public void TestRatingReads(params decimal?[] ratings)
+		{
+			var remaining = new Queue<decimal?>(ratings);
+			BggTestCollectionReaderMock
+				.Setup(r => r.ReadRatingAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+				.ReturnsAsync(() => remaining.Dequeue());
+		}
+
 		/// <summary>Answers one test collection listing per entry, and an empty listing after the last one.</summary>
 		public void TestCollectionLists(params long[][] listings)
 		{
@@ -219,6 +241,20 @@ public sealed class JobsTestContext
 			BggLiveTestLogMock.Invocations
 				.Select(i => (BggLiveTestRecord)i.Arguments[0])
 				.ToList();
+
+		public void BggRatingThrows(Exception exception)
+		{
+			BggCollectionWriterMock
+				.Setup(w => w.SetRatingAsync(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<decimal?>(), It.IsAny<CancellationToken>()))
+				.ThrowsAsync(exception);
+		}
+
+		public void MarkRatingSentReturns(bool marked)
+		{
+			MediatorMock
+				.Setup(m => m.Send(It.IsAny<MarkOwnerRatingSentCommand>(), It.IsAny<CancellationToken>()))
+				.ReturnsAsync(marked);
+		}
 
 		public void BggRemoveThrows(Exception exception)
 		{

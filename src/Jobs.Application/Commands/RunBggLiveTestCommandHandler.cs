@@ -139,8 +139,8 @@ public class RunBggLiveTestCommandHandler : IRequestHandler<RunBggLiveTestComman
 		var readBack = await _reader.ReadRatingAsync(collectionItemId, cancellationToken);
 		if (readBack != rating)
 		{
-			var expected = rating is { } value ? value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "no rating";
-			var actual = readBack is { } found ? found.ToString(System.Globalization.CultureInfo.InvariantCulture) : "no rating";
+			var expected = rating is { } value ? value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "empty";
+			var actual = readBack is { } found ? found.ToString(System.Globalization.CultureInfo.InvariantCulture) : "empty";
 			throw Fail(BggLiveTestSteps.Rating, BggLiveTestFailureKind.WriteRefused, $"The rating read back is {actual}, not {expected}.");
 		}
 	}

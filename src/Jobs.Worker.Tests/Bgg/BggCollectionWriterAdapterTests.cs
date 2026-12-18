@@ -137,6 +137,63 @@ public sealed class BggCollectionWriterAdapterTests
 	}
 
 	[Fact]
+	[Trait("AC", "192UC7")]
+	public async Task SetRatingAsync_ClientReturns_SetsTheRatingOfTheItem()
+	{
+		await CreateAdapter().SetRatingAsync("owner", 99, 8.5m, CancellationToken.None);
+
+		_client.Verify(c => c.SetRatingAsync(99, 8.5m, It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	[Trait("AC", "192UC8")]
+	public async Task SetRatingAsync_NullRating_ClearsTheRatingOfTheItem()
+	{
+		await CreateAdapter().SetRatingAsync("owner", 99, null, CancellationToken.None);
+
+		_client.Verify(c => c.SetRatingAsync(99, null, It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	[Trait("AC", "192UC7")]
+	public async Task SetRatingAsync_ExceedsTheTimeLimit_ThrowsAWriteException()
+	{
+		_client.Setup(c => c.SetRatingAsync(It.IsAny<long>(), It.IsAny<decimal?>(), It.IsAny<CancellationToken>()))
+			.Returns((long _, decimal? _, CancellationToken token) => Task.Delay(Timeout.Infinite, token));
+
+		var rating = CreateAdapter().SetRatingAsync("owner", 99, 8m, CancellationToken.None);
+		rating.IsCompleted.ShouldBeFalse();
+		_time.Advance(TimeSpan.FromSeconds(60));
+
+		(await Should.ThrowAsync<BggWriteException>(() => rating)).Step.ShouldBe("rating");
+	}
+
+	[Fact]
+	[Trait("AC", "192UC7")]
+	public async Task SetRatingAsync_NotConfigured_ThrowsWithoutCallingBgg()
+	{
+		await Should.ThrowAsync<BggWriteException>(
+			() => CreateAdapter("", "secret").SetRatingAsync("owner", 99, 8m, CancellationToken.None));
+
+		_client.VerifyNoOtherCalls();
+	}
+
+	[Fact]
+	[Trait("AC", "192UC7")]
+	public async Task SetRatingAsync_TestAccountLoginRejected_EndsTheJobAtOnce()
+	{
+		_client.Setup(c => c.SetRatingAsync(It.IsAny<long>(), It.IsAny<decimal?>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new BggWriteException("login", "BGG login failed with status 401: Invalid login"));
+		var accounts = new Mock<IBggAccountClients>();
+		accounts
+			.Setup(a => a.Get("test"))
+			.Returns(new BggAccountClient(_client.Object, new BggSettings { Username = "tester", Password = "secret", BearerToken = "token" }));
+
+		await Should.ThrowAsync<BggFinalAttemptException>(
+			() => new BggCollectionWriterAdapter(accounts.Object, _time).SetRatingAsync("test", 99, 7.5m, CancellationToken.None));
+	}
+
+	[Fact]
 	[Trait("AC", "111UC7")]
 	public async Task FindCollectionItemIdAsync_ClientFindsTheItem_ReturnsItsId()
 	{

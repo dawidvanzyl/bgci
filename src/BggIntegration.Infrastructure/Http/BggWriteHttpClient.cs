@@ -407,7 +407,7 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 			HttpMethod.Put,
 			string.Format(CultureInfo.InvariantCulture, BggApiEndpoints.CollectionItemById, collId))
 		{
-			Content = new StringContent(body, Encoding.UTF8, "application/json"),
+			Content = JsonText(body),
 		};
 		AddWriteHeaders(request, cookie);
 		return request;
@@ -427,9 +427,11 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 		request.Headers.TryAddWithoutValidation("Cookie", cookie);
 	}
 
-	private static StringContent JsonContent(object body)
+	private static StringContent JsonContent(object body) => JsonText(JsonSerializer.Serialize(body));
+
+	private static StringContent JsonText(string json)
 	{
-		var content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8);
+		var content = new StringContent(json, Encoding.UTF8);
 		content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
 		return content;
 	}

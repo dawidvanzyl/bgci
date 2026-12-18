@@ -39,6 +39,30 @@ public sealed class BggJobTests
 	}
 
 	[Fact]
+	[Trait("AC", "192UC7")]
+	public async Task RunAsync_RatingWaitsForAnEarlierRequest_ThrowsTheWaitException()
+	{
+		_mediator
+			.Setup(m => m.Send(It.IsAny<RunBggRatingCommand>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(BggJobRun.Waiting());
+
+		await Should.ThrowAsync<WaitForEarlierRequestException>(
+			() => new BggRatingJob(_mediator.Object, _runningJobs).RunAsync(Guid.NewGuid(), null, CancellationToken.None));
+	}
+
+	[Fact]
+	[Trait("AC", "192UC7")]
+	public async Task RunAsync_RatingFinishes_ReturnsTheResult()
+	{
+		var rated = Result("rating");
+		_mediator
+			.Setup(m => m.Send(It.IsAny<RunBggRatingCommand>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(BggJobRun.Finished(rated));
+
+		(await new BggRatingJob(_mediator.Object, _runningJobs).RunAsync(Guid.NewGuid(), null, CancellationToken.None)).ShouldBeSameAs(rated);
+	}
+
+	[Fact]
 	[Trait("AC", "112UC6")]
 	public async Task RunAsync_BothJobsFinish_ReturnWithoutThrowing()
 	{
