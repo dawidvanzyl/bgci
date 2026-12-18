@@ -1,12 +1,27 @@
-import { deleteGame, fetchGameHistory, saveGame } from './api.js';
+import { deleteGame, fetchGameHistory, saveGame, saveRating } from './api.js';
 import { coverFlag } from './coverFlag.js';
 import { freshnessReader } from './freshness.js';
-import { editPayload, gamePageModel, removalOrder, removeErrorText, saveErrorText } from './gameModel.js';
+import {
+	editPayload,
+	gamePageModel,
+	ratingErrorText,
+	removalOrder,
+	removeErrorText,
+	saveErrorText,
+} from './gameModel.js';
 import * as phone from './gamePhone.js';
-import { actionsSheetHtml, editSheetHtml, removeSheetHtml } from './gameSheets.js';
+import { actionsSheetHtml, editSheetHtml, ratingSheetHtml, removeSheetHtml } from './gameSheets.js';
 import * as desktop from './gameView.js';
 import { clearButtonLoading, setButtonLoading } from './helpers.js';
 import { renderHistory } from './historyView.js';
+import {
+	clearPayload,
+	pickWhole,
+	ratingPayload,
+	ratingSheetState,
+	ratingSheetView,
+	toggleHalf,
+} from './ratingModel.js';
 import { DASHBOARD_URL } from './runtimeConfig.js';
 import { currentRoute, isPhone } from './shell.js';
 import { allGames, bggReachable, jobsStatus, shelfLoad, shelfLoadError } from './state.js';
@@ -14,7 +29,12 @@ import { createSheetSlot } from './writeReports.js';
 
 const page = document.getElementById('page-game');
 const sheetRoot = document.getElementById('game-sheet-root');
-const FIRST_CONTROL = { edit: 'field-name', remove: 'cancel-remove', actions: 'sheet-close' };
+const FIRST_CONTROL = {
+	edit: () => 'field-name',
+	remove: () => 'cancel-remove',
+	actions: () => 'sheet-close',
+	rating: (sheet) => (sheet.rating.whole == null ? 'rating-whole-1' : `rating-whole-${sheet.rating.whole}`),
+};
 
 let handlers;
 let visit = null;
@@ -38,6 +58,7 @@ const newVisit = (id) => ({
 	history: null,
 	historyUi: { metric: 'all', selected: null, showAll: false, tableOpen: false },
 	creditsOpen: new Set(),
+	yoursOpen: false,
 });
 
 function context(game) {
@@ -46,7 +67,7 @@ function context(game) {
 	const freshnessOf = freshnessReader(refresh, now);
 	return {
 		game,
-		model: gamePageModel(game, allGames, { refresh, now, config: { bggReachable } }),
+		model: gamePageModel(game, allGames, { refresh, now, config: { bggReachable }, yoursOpen: visit.yoursOpen }),
 		dashboardUrl: DASHBOARD_URL,
 		creditsOpen: visit.creditsOpen,
 		flagOf: (candidate) => coverFlag(candidate, freshnessOf(candidate)),
@@ -130,13 +151,17 @@ export function renderGame() {
 
 export const closeGameSheet = () => sheets.close();
 
-function sheetElements(kind, game) {
+function sheetHtml(kind, game, rating) {
 	const { model } = context(game);
-	let html;
-	if (kind === 'edit') html = editSheetHtml(game);
-	else html = kind === 'remove' ? removeSheetHtml(game, model.removeNote) : actionsSheetHtml(game, model);
+	if (kind === 'edit') return editSheetHtml(game);
+	if (kind === 'remove') return removeSheetHtml(game, model.removeNote);
+	if (kind === 'rating') return ratingSheetHtml(rating, ratingSheetView(rating, game), { phone: isPhone() });
+	return actionsSheetHtml(game, model);
+}
+
+function sheetElements(kind, game, rating) {
 	const template = document.createElement('template');
-	template.innerHTML = html;
+	template.innerHTML = sheetHtml(kind, game, rating);
 	return [...template.content.children];
 }
 
@@ -144,8 +169,10 @@ function openSheet(kind, control) {
 	const game = gameById(visit?.id);
 	if (!game) return;
 	const opener = sheets.current()?.opener ?? control.dataset.testid;
-	sheets.open({ kind, id: game.id, opener, busy: false, elements: sheetElements(kind, game) });
-	byTestId(sheetRoot, FIRST_CONTROL[kind]).focus();
+	const rating = kind === 'rating' ? ratingSheetState(game) : null;
+	const sheet = { kind, id: game.id, opener, busy: false, rating, elements: sheetElements(kind, game, rating) };
+	sheets.open(sheet);
+	byTestId(sheetRoot, FIRST_CONTROL[kind](sheet)).focus();
 }
 
 function showSheetError(message) {
@@ -215,6 +242,42 @@ async function remove(button) {
 	await handlers.onRefresh();
 }
 
+function redrawRatingSheet(sheet, game) {
+	const focused = document.activeElement?.dataset.testid;
+	sheet.elements = sheetElements('rating', game, sheet.rating);
+	sheetRoot.replaceChildren(...sheet.elements);
+	(byTestId(sheetRoot, focused ?? '') ?? byTestId(sheetRoot, FIRST_CONTROL.rating(sheet))).focus();
+}
+
+function changeRating(change) {
+	const sheet = sheets.current();
+	const game = gameById(sheet?.id);
+	if (!game || sheet.busy) return;
+	sheet.rating = change(sheet.rating);
+	redrawRatingSheet(sheet, game);
+}
+
+async function writeRating(button, payload, label, clearing) {
+	const sheet = sheets.current();
+	const game = gameById(sheet?.id);
+	if (!game || sheet.busy || !payload) return;
+	const write = startWrite(button, label);
+	try {
+		await saveRating(game.id, payload);
+	} catch {
+		write.fail(ratingErrorText(clearing));
+		return;
+	}
+	write.succeed();
+	await handlers.onRefresh();
+}
+
+function openYoursTable() {
+	visit.yoursOpen = true;
+	keepingFocus(draw);
+	byTestId(page, 'yours-rating-add')?.focus();
+}
+
 function toggleCredits(role) {
 	const open = visit.creditsOpen;
 	if (open.has(role)) open.delete(role);
@@ -230,6 +293,12 @@ const ACTIONS = {
 	actions: (control) => openSheet('actions', control),
 	'close-sheet': () => sheets.dismiss(),
 	'confirm-remove': (control) => remove(control),
+	rate: (control) => openSheet('rating', control),
+	'add-yours': () => openYoursTable(),
+	'rating-whole': (control) => changeRating((state) => pickWhole(state, Number(control.dataset.value))),
+	'rating-half': () => changeRating(toggleHalf),
+	'save-rating': (control) => writeRating(control, ratingPayload(sheets.current().rating), 'Saving…', false),
+	'clear-rating': (control) => writeRating(control, clearPayload(), 'Clearing…', true),
 };
 
 function onClick(event) {

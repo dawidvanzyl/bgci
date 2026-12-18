@@ -190,6 +190,26 @@ export default defineConfig({
 			},
 			{ name: '191UC17', description: 'A game with none of the four values has the one line and no Yours cells' },
 			{ name: '191UC18', description: 'A game added by hand has no Yours table' },
+			{
+				name: '192UC11',
+				description: 'A whole number and the half compose a rating of that whole number plus one half',
+			},
+			{ name: '192UC12', description: 'Picking 10 turns the half off and a half at 10 changes nothing' },
+			{ name: '192UC13', description: 'With no whole number picked the rating cannot be saved and has no payload' },
+			{ name: '192UC14', description: 'A save sends the rating and a clear sends a delete of the rating' },
+			{
+				name: '192UC15',
+				description: 'A rating shows with a Change control and a Pending chip only while its send waits',
+			},
+			{
+				name: '192UC16',
+				description: 'A cleared rating whose send waits shows Cleared with a Pending chip and no control',
+			},
+			{ name: '192UC17', description: 'A missing rating next to another value shows + Add yours with an add control' },
+			{
+				name: '192UC18',
+				description: 'A game with none of the four values offers Add yours on its line and opens the table',
+			},
 		],
 	},
 });

@@ -22,8 +22,8 @@ const missed = {
 };
 const unread = { ...onTime, lastRun: createRefreshRun({ failedGames: [{ bggId: 13, name: 'Catan' }] }) };
 
-const modelOf = (game, { games = [game], refresh = onTime, bggReachable = true } = {}) =>
-	gamePageModel(game, games, { refresh, now, config: { bggReachable } });
+const modelOf = (game, { games = [game], refresh = onTime, bggReachable = true, yoursOpen = false } = {}) =>
+	gamePageModel(game, games, { refresh, now, config: { bggReachable }, yoursOpen });
 
 const bggGame = (overrides) => createGame({ bggId: 13, ...overrides });
 
@@ -381,7 +381,7 @@ describe('the Yours table', () => {
 			ownerGame({ ownerRating: 8.5, ownerWeightVote: 2, ownerBestPlayerCounts: ['4'], ownerAgeVote: 10 })
 		);
 
-		expect(table.cells).toEqual([
+		expect(table.cells.map(({ key, label, value }) => ({ key, label, value }))).toEqual([
 			{ key: 'rating', label: 'Rating', value: '8.5' },
 			{ key: 'weight', label: 'Weight', value: '2 · Journeyman' },
 			{ key: 'players', label: 'Player count', value: 'Best with 4' },
@@ -393,7 +393,7 @@ describe('the Yours table', () => {
 	it('joins several best counts', { tags: ['191UC14'] }, () => {
 		const table = yoursOf(ownerGame({ ownerBestPlayerCounts: ['2', '3', 'More than 6'] }));
 
-		expect(table.cells.map(({ value }) => value)).toEqual(['Best with 2, 3, More than 6']);
+		expect(table.cells.find(({ key }) => key === 'players').value).toBe('Best with 2, 3, More than 6');
 	});
 
 	it.each([
@@ -410,7 +410,9 @@ describe('the Yours table', () => {
 	it('leaves out the cells of the values I do not have, with no placeholder', { tags: ['191UC16'] }, () => {
 		const table = yoursOf(ownerGame({ ownerRating: 8.5 }));
 
-		expect(table.cells).toEqual([{ key: 'rating', label: 'Rating', value: '8.5' }]);
+		expect(table.cells.map(({ key, label, value }) => ({ key, label, value }))).toEqual([
+			{ key: 'rating', label: 'Rating', value: '8.5' },
+		]);
 		expect(table.emptyText).toBeNull();
 	});
 
@@ -427,5 +429,76 @@ describe('the Yours table', () => {
 
 	it('has no table for a game added by hand', { tags: ['191UC18'] }, () => {
 		expect(modelOf(createGame()).yoursTable).toBeNull();
+	});
+
+	it('gives a rating a Change control and a Pending chip only while its send waits', { tags: ['192UC15'] }, () => {
+		const waiting = yoursOf(ownerGame({ ownerRating: 8, ownerRatingStatus: 'pending' })).cells[0];
+		const sent = yoursOf(ownerGame({ ownerRating: 8, ownerRatingStatus: null })).cells[0];
+
+		expect(waiting).toEqual({
+			key: 'rating',
+			label: 'Rating',
+			value: '8.0',
+			control: 'change',
+			chip: { key: 'pending', word: 'Pending' },
+		});
+		expect(sent).toMatchObject({ value: '8.0', control: 'change', chip: null });
+	});
+
+	it(
+		'shows a cleared rating whose send waits as Cleared with a Pending chip and no control',
+		{ tags: ['192UC16'] },
+		() => {
+			const cell = yoursOf(ownerGame({ ownerRating: null, ownerRatingStatus: 'pending' })).cells[0];
+
+			expect(cell).toEqual({
+				key: 'rating',
+				label: 'Rating',
+				value: 'Cleared',
+				control: null,
+				chip: { key: 'pending', word: 'Pending' },
+			});
+		}
+	);
+
+	it(
+		'offers + Add yours for a missing rating beside another value and gives the other values no control',
+		{ tags: ['192UC17'] },
+		() => {
+			const table = yoursOf(ownerGame({ ownerWeightVote: 2 }));
+
+			expect(table.cells[0]).toEqual({
+				key: 'rating',
+				label: 'Rating',
+				value: '+ Add yours',
+				control: 'add',
+				chip: null,
+			});
+			expect(table.cells[1]).toMatchObject({ key: 'weight', control: null, chip: null });
+			expect(table.addYours).toBe(false);
+		}
+	);
+
+	it('is the one line with Add yours when none of the four values exists', { tags: ['192UC18'] }, () => {
+		const table = yoursOf(ownerGame({}));
+
+		expect(table.cells).toEqual([]);
+		expect(table.addYours).toBe(true);
+	});
+
+	it('opens one rating cell with + Add yours and no line when the table is opened', { tags: ['192UC18'] }, () => {
+		const table = yoursTable(ownerGame({}), { open: true });
+
+		expect(table.cells.map(({ key, value, control }) => ({ key, value, control }))).toEqual([
+			{ key: 'rating', value: '+ Add yours', control: 'add' },
+		]);
+		expect(table.emptyText).toBeNull();
+		expect(table.addYours).toBe(false);
+	});
+
+	it('passes the opened state from the page model to the table', { tags: ['192UC18'] }, () => {
+		const model = modelOf(ownerGame({}), { yoursOpen: true });
+
+		expect(model.yoursTable.cells).toHaveLength(1);
 	});
 });

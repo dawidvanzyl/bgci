@@ -151,21 +151,35 @@ export function ratingText(rating) {
 	return Number.isInteger(value * 2) ? value.toFixed(1) : String(value);
 }
 
-const yoursCell = (key, label, value) => ({ key, label, value });
+const yoursCell = (key, label, value, control = null, chip = null) => ({ key, label, value, control, chip });
 
-/** My values of a game page. A game added by hand has none. A value I do not have is left out with its heading. */
-export function yoursTable(game) {
+const PENDING_CHIP = { key: 'pending', word: 'Pending' };
+
+function ratingYoursCell(game, other, open) {
+	const pending = game.ownerRatingStatus === 'pending';
+	if (game.ownerRating != null) {
+		return yoursCell('rating', 'Rating', ratingText(game.ownerRating), 'change', pending ? PENDING_CHIP : null);
+	}
+	if (pending) return yoursCell('rating', 'Rating', 'Cleared', null, PENDING_CHIP);
+	return other || open ? yoursCell('rating', 'Rating', '+ Add yours', 'add') : null;
+}
+
+/**
+ * My values of a game page. A game added by hand has none. A value I do not have is left out with its heading, except
+ * the rating, which offers `+ Add yours` beside another value or when the table was opened from the line.
+ */
+export function yoursTable(game, { open = false } = {}) {
 	if (!game.bggId) return null;
 	const counts = game.ownerBestPlayerCounts ?? [];
-	const cells = [
-		game.ownerRating != null ? yoursCell('rating', 'Rating', ratingText(game.ownerRating)) : null,
+	const others = [
 		game.ownerWeightVote != null
 			? yoursCell('weight', 'Weight', `${game.ownerWeightVote} · ${WEIGHT_LEVELS[game.ownerWeightVote - 1].label}`)
 			: null,
 		counts.length ? yoursCell('players', 'Player count', `Best with ${counts.join(', ')}`) : null,
 		game.ownerAgeVote != null ? yoursCell('age', 'Age', `${game.ownerAgeVote} and up`) : null,
 	].filter(Boolean);
-	return { cells, emptyText: cells.length ? null : YOURS_EMPTY_TEXT };
+	const cells = [ratingYoursCell(game, others.length > 0, open), ...others].filter(Boolean);
+	return { cells, emptyText: cells.length ? null : YOURS_EMPTY_TEXT, addYours: cells.length === 0 };
 }
 
 /** The line under the name: the year and the play time, each left out when it has no value. */
@@ -202,7 +216,7 @@ export function removeNote(game, expansions) {
 /** The expansions go first, so a remove that stops part way never leaves one without its base game. */
 export const removalOrder = (game, games) => [...ownedExpansionsOf(game, games).map(({ id }) => id), game.id];
 
-export function gamePageModel(game, games, { refresh, now, config }) {
+export function gamePageModel(game, games, { refresh, now, config, yoursOpen = false }) {
 	const status = gameStatus(game);
 	const reason = staleReason(game, refresh, now);
 	const staleText = reason ? STALE_TEXTS[reason] : null;
@@ -214,7 +228,7 @@ export function gamePageModel(game, games, { refresh, now, config }) {
 		status,
 		callout: calloutOf(status, staleText, config.bggReachable),
 		bggTable: bggTable(game, now),
-		yoursTable: yoursTable(game),
+		yoursTable: yoursTable(game, { open: yoursOpen }),
 		line: gameLine(game),
 		freshness: freshnessText(game, staleText, refresh, now),
 		isBgg: Boolean(game.bggId),
@@ -250,6 +264,8 @@ function reasonOf(error) {
 }
 
 const CHECK_AND_RETRY = 'Check that the app is running, then try again.';
+
+export const ratingErrorText = (clearing) => `The rating was not ${clearing ? 'cleared' : 'saved'}. ${CHECK_AND_RETRY}`;
 
 export const saveErrorText = (error) =>
 	reasonOf(error) === READ_ONLY_CODE ? READ_ONLY_REASON : `The game was not saved. ${CHECK_AND_RETRY}`;
