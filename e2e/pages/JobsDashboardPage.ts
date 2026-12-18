@@ -2,7 +2,7 @@ import { type Locator, type Page } from '@playwright/test';
 import { expect } from '../fixtures/expect';
 import { jobsUrl } from '../fixtures/urls';
 
-export type JobName = 'BGG add' | 'BGG remove' | 'BGG refresh' | 'BGG sync' | 'BGG owner import';
+export type JobName = 'BGG add' | 'BGG remove' | 'BGG refresh' | 'BGG sync' | 'BGG owner import' | 'BGG rating';
 
 export interface WaitOptions {
 	/** The longest wait in milliseconds. */
@@ -130,6 +130,25 @@ export class JobsDashboardPage {
 				timeout,
 			})
 			.toBeGreaterThanOrEqual(count);
+	}
+
+	/**
+	 * On the details page of the job that is open, reloads the page until the state history holds `count` Succeeded
+	 * cards and the newest state is Succeeded. A requeue runs the same job id again, so `waitUntilSucceeded`, which
+	 * counts job ids newer than the baseline, cannot see the second run.
+	 */
+	async waitUntilJobSucceededTimes(count: number, { timeout = listTimeoutMs }: WaitOptions = {}): Promise<void> {
+		await expect
+			.poll(
+				async () => {
+					await this.page.reload();
+					const succeeded = await this.stateCard('Succeeded').count();
+					const newest = (await this.stateTitles())[0];
+					return succeeded >= count && newest === 'Succeeded';
+				},
+				{ message: `The job has ${count} Succeeded cards and its newest state is Succeeded`, timeout }
+			)
+			.toBe(true);
 	}
 
 	/** Opens the Succeeded list and counts the jobs with the display name that are newer than the baseline. */

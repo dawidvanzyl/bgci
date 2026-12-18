@@ -255,7 +255,17 @@ const handleOwnerRead = (req, url, res) => {
 			return send(res, 404, { error: 'No such collection item' });
 		}
 		const rating = state.ownerValues.get(item.bggId)?.rating ?? 0;
-		return send(res, 200, { item: { collid: collId, objectid: item.bggId, rating } });
+		// A real item holds more than its rating. A PUT that sends the item back must keep these fields.
+		return send(res, 200, {
+			item: {
+				collid: collId,
+				objectid: item.bggId,
+				objecttype: 'thing',
+				rating,
+				comment: '',
+				status: { own: true },
+			},
+		});
 	}
 
 	if (!signedInForPolls(req)) {
@@ -411,6 +421,49 @@ const handleRemove = async (req, url, res) => {
 		own.removedCollIds.push(collId);
 		own.writes.push({ action: 'remove', username: session.username, collId });
 		return { message: 'Item removed from collection' };
+	});
+};
+
+// The rating values that BGG reads as no rating.
+const isNoRating = (rating) => rating === undefined || rating === null || rating === 0 || rating === 'N/A';
+
+const handleRating = async (req, url, res) => {
+	const collId = Number(url.pathname.replace('/api/collectionitem/', ''));
+	const body = await readJson(req);
+	const sent = body.item ?? {};
+	const session = validSession(req);
+	if (!session) {
+		recordRejectedWrite('rating', undefined, collId);
+		state.attempts[state.attempts.length - 1].rating = sent.rating;
+		return send(res, 401, { error: 'Not logged in' });
+	}
+	const item = [...state.addedItems, ...state.collection].find((i) => i.collId === collId);
+	if (!item) {
+		return send(res, 404, { error: 'No such collection item' });
+	}
+	const attempt = {
+		action: 'rating',
+		username: session.username,
+		bggId: item.bggId,
+		collId,
+		rating: sent.rating,
+		outcome: null,
+		startedAt: Date.now(),
+		endedAt: null,
+	};
+	return runWrite(req, res, session, attempt, (own) => {
+		const rating = isNoRating(sent.rating) ? null : Number(sent.rating);
+		own.ownerValues.set(item.bggId, { ...own.ownerValues.get(item.bggId), rating });
+		const keptFields = 'comment' in sent && sent.status?.own === true;
+		own.writes.push({
+			action: 'rating',
+			username: session.username,
+			bggId: item.bggId,
+			collId,
+			rating: sent.rating,
+			keptFields,
+		});
+		return { message: 'Item updated' };
 	});
 };
 
@@ -577,6 +630,10 @@ createServer(async (req, res) => {
 
 		if (url.pathname.startsWith('/api/collectionitem/') && req.method === 'DELETE') {
 			return await handleRemove(req, url, res);
+		}
+
+		if (url.pathname.startsWith('/api/collectionitem/') && req.method === 'PUT') {
+			return await handleRating(req, url, res);
 		}
 
 		if (url.pathname.startsWith('/__control/')) {
