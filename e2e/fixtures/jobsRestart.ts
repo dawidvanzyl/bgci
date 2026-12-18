@@ -13,6 +13,17 @@ export async function restartJobs(): Promise<void> {
 	await waitUntilDashboardReady();
 }
 
+/** Stops the jobs service of the QA stack. A scenario that calls it starts the service again in a `finally`. */
+export async function stopJobs(): Promise<void> {
+	await run('docker', ['compose', '--profile', 'qa', 'stop', 'bgci-jobs'], { cwd: repositoryRoot });
+}
+
+/** Starts the jobs service of the QA stack again and waits until the dashboard answers. */
+export async function startJobs(): Promise<void> {
+	await run('docker', ['compose', '--profile', 'qa', 'start', 'bgci-jobs'], { cwd: repositoryRoot });
+	await waitUntilDashboardReady();
+}
+
 async function waitUntilDashboardReady(): Promise<void> {
 	const deadline = Date.now() + readyTimeoutMs;
 	let lastError = 'no response';
