@@ -377,7 +377,7 @@ Every radius and every shadow is a token in `:root`.
 | Token | Value | Use |
 |---|---|---|
 | `--r-l` | `22px` | Cards, panels, family band, sheets, top corners of a bottom sheet, state boxes |
-| `--r-m` | `14px` | Expansion cards, list rows, callouts, banners, inputs, charts, phone panels, stat tiles, job cards |
+| `--r-m` | `14px` | Expansion cards, list rows, callouts, banners, inputs, charts, phone panels, value tables, job cards |
 | `--pill` | `999px` | Buttons, chips, flags, badges, search, segmented switch, bars |
 | `--r-s` | `12px` | Phone banner and phone cover |
 | `--r-xs` | `10px` | Cover of a phone row |
