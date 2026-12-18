@@ -1,5 +1,7 @@
 import { type Locator, type Page } from '@playwright/test';
 
+export type YoursCell = BggCell;
+
 export type BggCell = 'rating' | 'weight' | 'players' | 'age';
 
 export type EditField = 'name' | 'year' | 'playTime' | 'minPlayers' | 'maxPlayers' | 'weight';
@@ -30,6 +32,14 @@ export class GamePage {
 	readonly bggTable: Locator;
 	/** The column headings of the BGG table. */
 	readonly bggHeadings: Locator;
+	/** The section of the Yours table, or of the line with no values. A game added by hand has none. */
+	readonly yoursSection: Locator;
+	/** The Yours table. It is absent while the line with no values shows. */
+	readonly yoursTable: Locator;
+	/** The column headings of the Yours table. */
+	readonly yoursHeadings: Locator;
+	/** The line that replaces the Yours table when the owner has none of the four values. */
+	readonly yoursEmpty: Locator;
 	/** The line under the name: the year and the play time. */
 	readonly line: Locator;
 	/** The four fact tiles of the earlier design. None of them is in the page any more. */
@@ -75,6 +85,10 @@ export class GamePage {
 		this.parentLink = this.root.getByTestId('open-parent');
 		this.bggTable = this.root.getByTestId('bgg-table');
 		this.bggHeadings = this.bggTable.getByRole('columnheader');
+		this.yoursSection = this.root.getByTestId('yours-section');
+		this.yoursTable = this.root.getByTestId('yours-table');
+		this.yoursHeadings = this.yoursSection.getByRole('columnheader');
+		this.yoursEmpty = this.root.getByTestId('yours-empty');
 		this.line = this.root.getByTestId('game-line');
 		this.factTiles = this.root.getByTestId(/^fact-(rating|weight|players|time)$/);
 		this.baseLine = this.root.getByTestId('base-line');
@@ -124,6 +138,11 @@ export class GamePage {
 	/** The value cell of the BGG table. */
 	bggCell(key: BggCell): Locator {
 		return this.root.getByTestId(`bgg-${key}`);
+	}
+
+	/** The value cell of the Yours table. */
+	yoursCell(key: YoursCell): Locator {
+		return this.root.getByTestId(`yours-${key}`);
 	}
 
 	/** The note under the value of a cell of the BGG table. */

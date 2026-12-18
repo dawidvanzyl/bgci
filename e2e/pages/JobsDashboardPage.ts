@@ -2,7 +2,7 @@ import { type Locator, type Page } from '@playwright/test';
 import { expect } from '../fixtures/expect';
 import { jobsUrl } from '../fixtures/urls';
 
-export type JobName = 'BGG add' | 'BGG remove' | 'BGG refresh' | 'BGG sync';
+export type JobName = 'BGG add' | 'BGG remove' | 'BGG refresh' | 'BGG sync' | 'BGG owner import';
 
 export interface WaitOptions {
 	/** The longest wait in milliseconds. */
@@ -136,6 +136,14 @@ export class JobsDashboardPage {
 	async succeededCount(name: JobName): Promise<number> {
 		await this.openSucceeded();
 		return (await this.listedJobIds(name)).filter((id) => id > this.succeededBaseline).length;
+	}
+
+	/** The jobs with the display name in every state: Enqueued, Processing, Succeeded (since the baseline) and Failed. */
+	async jobCountInAnyState(name: JobName, queue = 'bgg'): Promise<number> {
+		const active = await this.activeJobCount(queue, name);
+		const succeeded = await this.succeededCount(name);
+		await this.openFailed();
+		return active + succeeded + (await this.jobRows(name).count());
 	}
 
 	/** Opens the first Failed job with the display name and requeues it, as the owner does. */
