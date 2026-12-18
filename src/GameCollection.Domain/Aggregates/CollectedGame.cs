@@ -323,11 +323,14 @@ public class CollectedGame
 		return true;
 	}
 
-	public bool MarkOwnerRatingFailed(Guid requestId) => ChangeRatingSendState(requestId, OwnerValueSendState.Failed);
+	public bool MarkOwnerRatingFailed(Guid requestId) =>
+		ChangeRatingSendState(requestId, OwnerValueSendState.Failed, OwnerValueSendState.Pending, OwnerValueSendState.WaitingForBgg);
 
-	public bool MarkOwnerRatingWaiting(Guid requestId) => ChangeRatingSendState(requestId, OwnerValueSendState.WaitingForBgg);
+	public bool MarkOwnerRatingWaiting(Guid requestId) =>
+		ChangeRatingSendState(requestId, OwnerValueSendState.WaitingForBgg, OwnerValueSendState.Pending);
 
-	public bool MarkOwnerRatingPending(Guid requestId) => ChangeRatingSendState(requestId, OwnerValueSendState.Pending);
+	public bool MarkOwnerRatingPending(Guid requestId) =>
+		ChangeRatingSendState(requestId, OwnerValueSendState.Pending, OwnerValueSendState.WaitingForBgg);
 
 	public OwnerValueSendState? MarkOwnerRatingRetried(Guid requestId)
 	{
@@ -375,9 +378,9 @@ public class CollectedGame
 		RatingKnownOnBgg = null;
 	}
 
-	private bool ChangeRatingSendState(Guid requestId, OwnerValueSendState target)
+	private bool ChangeRatingSendState(Guid requestId, OwnerValueSendState target, params OwnerValueSendState[] allowedFrom)
 	{
-		if (PendingRatingRequestId != requestId || RatingSendState == target)
+		if (PendingRatingRequestId != requestId || RatingSendState is not { } current || !allowedFrom.Contains(current))
 			return false;
 
 		RatingSendState = target;

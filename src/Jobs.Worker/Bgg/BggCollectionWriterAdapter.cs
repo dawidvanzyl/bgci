@@ -53,18 +53,18 @@ public sealed class BggCollectionWriterAdapter : IBggCollectionWriter, IBggOwner
 			cancellationToken));
 	}
 
-	public Task SetRatingAsync(string account, long collectionItemId, decimal? rating, CancellationToken cancellationToken = default)
+	public async Task SetRatingAsync(string account, long collectionItemId, decimal? rating, CancellationToken cancellationToken = default)
 	{
 		var (client, settings) = _accounts.Get(account);
 		RequireLogin(settings);
-		return StopAfterRejectedTestLoginAsync(account, BggLiveTestSteps.Rating, () => WithinTimeLimitAsync(
+		await TranslateUnavailableAsync(() => StopAfterRejectedTestLoginAsync(account, BggLiveTestSteps.Rating, () => WithinTimeLimitAsync(
 			"rating",
 			async token =>
 			{
 				await client.SetRatingAsync(collectionItemId, rating, token);
 				return collectionItemId;
 			},
-			cancellationToken));
+			cancellationToken)));
 	}
 
 	public Task<long?> FindCollectionItemIdAsync(string account, int bggId, CancellationToken cancellationToken = default)
@@ -72,10 +72,10 @@ public sealed class BggCollectionWriterAdapter : IBggCollectionWriter, IBggOwner
 		var (client, settings) = _accounts.Get(account);
 		RequireUsername(settings);
 		RequireBearerToken(settings);
-		return WithinTimeLimitAsync(
+		return TranslateUnavailableAsync(() => WithinTimeLimitAsync(
 			"collection item id lookup",
 			token => client.FindCollectionItemIdAsync(bggId, token),
-			cancellationToken);
+			cancellationToken));
 	}
 
 	public async Task<OwnerValuesDto> ReadAsync(int bggId, long collectionItemId, CancellationToken cancellationToken = default)
@@ -93,6 +93,18 @@ public sealed class BggCollectionWriterAdapter : IBggCollectionWriter, IBggOwner
 		catch (BggOwnerValuesReadException ex)
 		{
 			throw new BggOwnerValuesUnreadableException(ex.Message, ex);
+		}
+	}
+
+	private static async Task<T> TranslateUnavailableAsync<T>(Func<Task<T>> call)
+	{
+		try
+		{
+			return await call();
+		}
+		catch (BggWriteUnavailableException ex)
+		{
+			throw new BggWriteUnavailableJobException(ex.Message, ex);
 		}
 	}
 
