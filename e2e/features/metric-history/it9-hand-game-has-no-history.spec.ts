@@ -13,7 +13,7 @@ test.describe('Metric history — a game added by hand has no History section', 
 
 		await collection.openInfo(handGameName);
 
-		await expect(collection.gamePage.fact('rating')).toContainText('7.5');
+		await expect(collection.gamePage.heading).toHaveText(handGameName);
 		await expect(history.section).toBeHidden();
 	});
 

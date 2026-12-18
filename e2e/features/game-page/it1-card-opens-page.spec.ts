@@ -57,12 +57,12 @@ test.describe('Game page — a card on the Shelf opens the page of its game', { 
 		await expect(gamePage.credit('designers')).toHaveText('DesignerKlaus Teuber');
 		await expect(gamePage.credit('artists')).toHaveText('ArtistMichael Menzel');
 		await expect(gamePage.credit('publishers')).toHaveText('PublisherKOSMOS');
-		await expect(gamePage.fact('rating')).toContainText('7.1');
-		await expect(gamePage.fact('rating')).toContainText('52.9k ratings');
-		await expect(gamePage.fact('weight')).toContainText('2.30');
-		await expect(gamePage.fact('weight')).toContainText('Journeyman');
-		await expect(gamePage.fact('weight')).toHaveAttribute('title', `BGG weight 2.30 / 5 · ${journeymanLevel}`);
-		await expect(gamePage.fact('players')).toContainText('3–4');
+		await expect(gamePage.bggCell('rating')).toContainText('7.1');
+		await expect(gamePage.bggCell('rating')).toContainText('52.9k ratings');
+		await expect(gamePage.bggCell('weight')).toContainText('2.30');
+		await expect(gamePage.bggCell('weight')).toContainText('Journeyman');
+		await expect(gamePage.bggCell('weight')).toHaveAttribute('title', `BGG weight 2.30 / 5 · ${journeymanLevel}`);
+		await expect(gamePage.bggNote('players')).toHaveText('The box says 3–4');
 		await expect(gamePage.freshness).toHaveText(/^\s*Read from BGG/);
 		await expect(gamePage.editButton).toHaveCount(0);
 		await expect(gamePage.viewOnBggLink).toHaveText('View on BGG');

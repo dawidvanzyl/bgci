@@ -25,12 +25,12 @@ async function openExpansionPage(collection: CollectionPage, name: string): Prom
 }
 
 async function expectSeafarersRating(collection: CollectionPage): Promise<void> {
-	const rating = collection.gamePage.fact('rating');
+	const rating = collection.gamePage.bggCell('rating');
 	await expect(rating).toContainText('7.4');
 	await expect(rating).toContainText('18.4k ratings');
 }
 
-test.describe('Expansion page — the Rating fact shows the rating count', { tag: ['@155IT3'] }, () => {
+test.describe('Expansion page — the Rating cell shows the rating count', { tag: ['@155IT3'] }, () => {
 	test('S1 — an expansion with a count shows it', async ({ page, request }) => {
 		const collection = await seedCatanWith(page, request, catanSeafarersName);
 
@@ -55,7 +55,7 @@ test.describe('Expansion page — the Rating fact shows the rating count', { tag
 
 		await openExpansionPage(collection, citiesAndKnightsName);
 
-		const rating = collection.gamePage.fact('rating');
+		const rating = collection.gamePage.bggCell('rating');
 		await expect(rating).toContainText('7.6');
 		await expect(rating).not.toContainText('ratings', { useInnerText: true });
 	});

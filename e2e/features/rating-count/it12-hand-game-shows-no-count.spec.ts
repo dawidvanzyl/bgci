@@ -31,10 +31,10 @@ test.describe('Rating count — a game added by hand shows no count', { tag: ['@
 
 		await collection.openInfo(handGameName);
 
-		const rating = collection.gamePage.fact('rating');
-		await expect(rating).toContainText('7.5');
-		await expect(rating).not.toContainText('ratings', { useInnerText: true });
-		await expect(rating).not.toContainText('updated today', { useInnerText: true });
+		const { gamePage } = collection;
+		await expect(gamePage.heading).toHaveText(handGameName);
+		await expect(gamePage.bggTable).toBeHidden();
+		await expect(gamePage.root).not.toContainText('ratings', { useInnerText: true });
 	});
 
 	test('S3 — a BGG game beside it still shows its count (control)', async ({ page, request }) => {

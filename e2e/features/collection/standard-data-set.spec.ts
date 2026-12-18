@@ -19,10 +19,10 @@ test.describe('Standard data set — mock BGG serves the games the data set defi
 
 		const { gamePage } = collection;
 		await expect(gamePage.heading).toHaveText(azul.name);
-		await expect(gamePage.fact('rating')).toContainText(azul.rating.toFixed(1));
-		await expect(gamePage.fact('weight')).toContainText(azul.weight.toFixed(2));
-		await expect(gamePage.fact('players')).toContainText(`${azul.minPlayers}–${azul.maxPlayers}`);
-		await expect(gamePage.fact('time')).toContainText(String(azul.playTime));
+		await expect(gamePage.bggCell('rating')).toContainText(azul.rating.toFixed(1));
+		await expect(gamePage.bggCell('weight')).toContainText(azul.weight.toFixed(2));
+		await expect(gamePage.bggNote('players')).toHaveText(`The box says ${azul.minPlayers}–${azul.maxPlayers}`);
+		await expect(gamePage.line).toContainText(`${azul.playTime} min`);
 
 		expect(await storedGame(request, azul.name)).toMatchObject({
 			minAge: azul.minAge,
