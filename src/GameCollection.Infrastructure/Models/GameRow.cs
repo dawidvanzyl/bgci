@@ -45,4 +45,5 @@ internal class GameRow
 	public string[] ImportedOwnerBestPlayerCounts { get; set; } = [];
 	public int? ImportedOwnerAgeVote { get; set; }
 	public DateTime? OwnerValuesImportedAt { get; set; }
+	public Guid? PendingRatingRequestId { get; set; }
 }

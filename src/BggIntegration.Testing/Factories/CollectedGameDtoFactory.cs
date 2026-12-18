@@ -13,7 +13,8 @@ public static class CollectedGameDtoFactory
 		Guid? parentGameId = null,
 		int? ratingCount = null,
 		DateTime? lastChangedAt = null,
-		string name = "Catan")
+		string name = "Catan",
+		string? ownerRatingStatus = null)
 	{
 		return new CollectedGameDto(
 			Id: Guid.NewGuid(),
@@ -51,6 +52,7 @@ public static class CollectedGameDtoFactory
 			OwnerRating: null,
 			OwnerWeightVote: null,
 			OwnerBestPlayerCounts: [],
-			OwnerAgeVote: null);
+			OwnerAgeVote: null,
+			OwnerRatingStatus: ownerRatingStatus);
 	}
 }

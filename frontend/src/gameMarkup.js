@@ -66,13 +66,31 @@ export function bggTableHtml(table, { phone }) {
 	return `<section class="ht" aria-labelledby="bgg-table-title" data-testid="bgg-table"><h2 id="bgg-table-title">BGG</h2><table>${tableRowsHtml(table.cells, phone, bggCellHtml)}</table></section>`;
 }
 
-const yoursCellHtml = ({ key, value }) => `<td data-testid="yours-${key}">${esc(value)}</td>`;
+const yoursValueHtml = ({ key, value }) => `<span data-testid="yours-${key}">${esc(value)}</span>`;
+
+function yoursControlHtml(cell) {
+	const value = yoursValueHtml(cell);
+	if (cell.control === 'change') {
+		return `<button type="button" class="hc" data-act="rate" data-testid="yours-${cell.key}-change" aria-label="Change your rating: ${esc(cell.value)}">${value}<span class="ch">Change</span></button>`;
+	}
+	return `<button type="button" class="hc add" data-act="rate" data-testid="yours-${cell.key}-add" aria-label="Add your rating">${value}</button>`;
+}
+
+function yoursCellHtml(cell) {
+	const chip = cell.chip ? chipHtml(cell.chip, `yours-${cell.key}-chip`) : '';
+	if (cell.control) return `<td>${yoursControlHtml(cell)}${chip}</td>`;
+	const quiet = cell.chip ? ' class="no"' : '';
+	return `<td${quiet}><span class="val" data-testid="yours-${cell.key}">${esc(cell.value)}</span>${chip}</td>`;
+}
+
+const yoursLineHtml = (text) =>
+	`<div class="hz"><span data-testid="yours-empty">${esc(text)}</span><button type="button" class="pill sm" data-act="add-yours" data-testid="yours-add">Add yours</button></div>`;
 
 /** My values of a game: the layout of the BGG table, or one line when I have none. */
 export function yoursSectionHtml(table, { phone }) {
 	if (!table) return '';
 	const body = table.emptyText
-		? `<div class="hz" data-testid="yours-empty"><span>${esc(table.emptyText)}</span></div>`
+		? yoursLineHtml(table.emptyText)
 		: `<table data-testid="yours-table">${tableRowsHtml(table.cells, phone, yoursCellHtml)}</table>`;
 	return `<section class="ht" aria-labelledby="yours-table-title" data-testid="yours-section"><h2 id="yours-table-title">Yours</h2>${body}</section>`;
 }

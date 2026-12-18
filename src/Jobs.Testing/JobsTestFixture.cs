@@ -61,6 +61,7 @@ public sealed class JobsTestFixture
 	{
 		services.AddTransient<RunBggAddCommandHandler>();
 		services.AddTransient<RunBggRemoveCommandHandler>();
+		services.AddTransient<RunBggRatingCommandHandler>();
 		services.AddTransient<RunBggOwnerImportCommandHandler>();
 		services.AddTransient<RunBggLiveTestCommandHandler>();
 	}

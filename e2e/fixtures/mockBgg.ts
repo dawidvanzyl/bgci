@@ -1,14 +1,20 @@
 /** A write that mock BGG accepted. The username comes from the login of the session. */
 export interface BggWrite {
-	action: 'add' | 'remove';
+	action: 'add' | 'remove' | 'rating';
 	username: string;
 	bggId?: number;
 	collId: number;
+	/** The rating of a rating write, as the request sent it. */
+	rating?: number | string | null;
+	/** True when the rating request still held the comment and the status of the item. */
+	keptFields?: boolean;
 }
 
 /** One add or remove that reached mock BGG, accepted or not. The times are milliseconds since the epoch. */
 export interface BggAttempt {
-	action: 'add' | 'remove';
+	action: 'add' | 'remove' | 'rating';
+	/** The rating of a rating attempt, as the request sent it. */
+	rating?: number | string | null;
 	/** Null when the session was not valid. */
 	username: string | null;
 	bggId?: number;
@@ -250,7 +256,7 @@ export class MockBgg {
 
 	/** The write attempts of the given kind that have started, in start order. */
 	async attempts(
-		action: 'add' | 'remove',
+		action: 'add' | 'remove' | 'rating',
 		predicate: (attempt: BggAttempt) => boolean = () => true
 	): Promise<BggAttempt[]> {
 		return (await this.report()).attempts.filter((attempt) => attempt.action === action && predicate(attempt));
@@ -259,6 +265,11 @@ export class MockBgg {
 	/** The adds and removes that mock BGG accepted, in order. */
 	async acceptedWrites(): Promise<BggWrite[]> {
 		return (await this.report()).writes;
+	}
+
+	/** The rating writes that mock BGG accepted for the game, in order. */
+	async ratingWrites(bggId: number): Promise<BggWrite[]> {
+		return (await this.acceptedWrites()).filter((write) => write.action === 'rating' && write.bggId === bggId);
 	}
 
 	/** Calls the BGG thing endpoint and returns every item in the response. */

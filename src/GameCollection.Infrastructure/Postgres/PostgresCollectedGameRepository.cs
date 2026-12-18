@@ -123,6 +123,7 @@ public sealed class PostgresCollectedGameRepository : ICollectedGameRepository
 		parameters.Add("p_imported_owner_best_player_counts", game.ImportedOwnerValues.BestPlayerCounts.ToArray());
 		parameters.Add("p_imported_owner_age_vote", game.ImportedOwnerValues.AgeVote);
 		parameters.Add("p_owner_values_imported_at", game.OwnerValuesImportedAt);
+		parameters.Add("p_pending_rating_request_id", game.PendingRatingRequestId);
 		await connection.ExecuteAsync(Call("update_collected_game_owner_values", parameters, cancellationToken));
 	}
 
@@ -239,7 +240,8 @@ public sealed class PostgresCollectedGameRepository : ICollectedGameRepository
 			bggCommunityAge: row.BggCommunityAge,
 			ownerValues: new OwnerValues(row.OwnerRating, row.OwnerWeightVote, row.OwnerBestPlayerCounts, row.OwnerAgeVote),
 			importedOwnerValues: new OwnerValues(row.ImportedOwnerRating, row.ImportedOwnerWeightVote, row.ImportedOwnerBestPlayerCounts, row.ImportedOwnerAgeVote),
-			ownerValuesImportedAt: row.OwnerValuesImportedAt
+			ownerValuesImportedAt: row.OwnerValuesImportedAt,
+			pendingRatingRequestId: row.PendingRatingRequestId
 		);
 
 		game.SetExpansionCount(row.ExpansionCount);

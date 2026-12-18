@@ -43,6 +43,7 @@ frontend/
     ├── gamePhone.js    # Phone game page markup
     ├── gameMarkup.js   # Markup that both game page layouts share
     ├── gameSheets.js   # Edit, confirm and actions sheets
+    ├── ratingModel.js  # The state of the rating sheet: whole number and half, the value line, and the save and clear payloads
     ├── gameModel.js    # The BGG table, the Yours table, the line under the name, callout, freshness, known expansions, payloads and error texts
     ├── writeReports.js # Keeps the failure of a write where the owner will see it
     ├── historyView.js  # The History section: metric switch, chart and snapshot table

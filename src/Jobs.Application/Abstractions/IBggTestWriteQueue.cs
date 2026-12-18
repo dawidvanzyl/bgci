@@ -9,5 +9,7 @@ public interface IBggTestWriteQueue
 
 	Task<Guid> QueueRemoveAsync(int bggId, long collectionItemId, CancellationToken cancellationToken = default);
 
+	Task<Guid> QueueRatingAsync(int bggId, long collectionItemId, decimal? rating, CancellationToken cancellationToken = default);
+
 	Task<bool> CancelAsync(Guid requestId, CancellationToken cancellationToken = default);
 }

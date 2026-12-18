@@ -53,6 +53,20 @@ public sealed class BggCollectionWriterAdapter : IBggCollectionWriter, IBggOwner
 			cancellationToken));
 	}
 
+	public Task SetRatingAsync(string account, long collectionItemId, decimal? rating, CancellationToken cancellationToken = default)
+	{
+		var (client, settings) = _accounts.Get(account);
+		RequireLogin(settings);
+		return StopAfterRejectedTestLoginAsync(account, BggLiveTestSteps.Rating, () => WithinTimeLimitAsync(
+			"rating",
+			async token =>
+			{
+				await client.SetRatingAsync(collectionItemId, rating, token);
+				return collectionItemId;
+			},
+			cancellationToken));
+	}
+
 	public Task<long?> FindCollectionItemIdAsync(string account, int bggId, CancellationToken cancellationToken = default)
 	{
 		var (client, settings) = _accounts.Get(account);

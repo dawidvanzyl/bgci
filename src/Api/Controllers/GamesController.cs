@@ -148,6 +148,49 @@ public class GamesController : ControllerBase
 		}
 	}
 
+	[HttpPut("{id:guid}/owner-values/rating")]
+	public async Task<IActionResult> SetRating(
+		Guid id,
+		[FromBody] SetRatingRequest request,
+		CancellationToken cancellationToken)
+	{
+		try
+		{
+			await _mediator.Send(new SetOwnerRatingCommand(id, request.Rating), cancellationToken);
+			return NoContent();
+		}
+		catch (KeyNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (RatingNeedsBggGameException)
+		{
+			return Conflict(new RatingRefusal(RatingRefusal.HandGame));
+		}
+		catch (InvalidOwnerRatingException)
+		{
+			return Conflict(new RatingRefusal(RatingRefusal.InvalidRating));
+		}
+	}
+
+	[HttpDelete("{id:guid}/owner-values/rating")]
+	public async Task<IActionResult> ClearRating(Guid id, CancellationToken cancellationToken)
+	{
+		try
+		{
+			await _mediator.Send(new ClearOwnerRatingCommand(id), cancellationToken);
+			return NoContent();
+		}
+		catch (KeyNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (RatingNeedsBggGameException)
+		{
+			return Conflict(new RatingRefusal(RatingRefusal.HandGame));
+		}
+	}
+
 	[HttpDelete("{id:guid}")]
 	public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
 	{

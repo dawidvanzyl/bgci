@@ -33,6 +33,7 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 		string account,
 		string idempotencyKey,
 		DateTimeOffset createdAt,
+		decimal? rating,
 		CancellationToken cancellationToken = default)
 	{
 		await using var connection = new NpgsqlConnection(_connectionString);
@@ -46,6 +47,7 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 		parameters.Add("p_account", account);
 		parameters.Add("p_idempotency_key", idempotencyKey);
 		parameters.Add("p_created_at", createdAt);
+		parameters.Add("p_rating", rating);
 		return await connection.ExecuteScalarAsync<bool>(Call("create_bgg_write_request", parameters, cancellationToken));
 	}
 
@@ -143,6 +145,32 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 		parameters.Add("p_started_at", completion.StartedAt);
 		parameters.Add("p_ended_at", completion.EndedAt);
 		await connection.ExecuteAsync(Call("complete_bgg_write_request", parameters, cancellationToken));
+	}
+
+	public async Task LogAttemptAsync(BggWriteCompletion attempt, CancellationToken cancellationToken = default)
+	{
+		await using var connection = new NpgsqlConnection(_connectionString);
+		var parameters = new DynamicParameters();
+		parameters.Add("p_id", attempt.RequestId);
+		parameters.Add("p_job_type", attempt.JobType);
+		parameters.Add("p_account", attempt.Account);
+		parameters.Add("p_payload", attempt.Payload);
+		parameters.Add("p_result", attempt.Result);
+		parameters.Add("p_error", attempt.Error);
+		parameters.Add("p_attempts", attempt.Attempts);
+		parameters.Add("p_started_at", attempt.StartedAt);
+		parameters.Add("p_ended_at", attempt.EndedAt);
+		await connection.ExecuteAsync(Call("log_bgg_write_attempt", parameters, cancellationToken));
+	}
+
+	public async Task<int> CancelUnsentRatingAsync(Guid requestId, string jobType, DateTimeOffset at, CancellationToken cancellationToken = default)
+	{
+		await using var connection = new NpgsqlConnection(_connectionString);
+		var parameters = new DynamicParameters();
+		parameters.Add("p_request_id", requestId);
+		parameters.Add("p_job_type", jobType);
+		parameters.Add("p_at", at);
+		return await connection.ExecuteScalarAsync<int>(Call("cancel_unsent_bgg_rating", parameters, cancellationToken));
 	}
 
 	public async Task<string?> GetErrorAsync(Guid requestId, CancellationToken cancellationToken = default)
@@ -250,6 +278,7 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 	{
 		BggWriteKind.Add => "add",
 		BggWriteKind.Remove => "remove",
+		BggWriteKind.Rating => "rating",
 		_ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
 	};
 
@@ -382,6 +411,7 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 			{
 				"add" => BggWriteKind.Add,
 				"remove" => BggWriteKind.Remove,
+				"rating" => BggWriteKind.Rating,
 				_ => throw new InvalidOperationException($"Unknown BGG write kind '{row.Kind}'.")
 			},
 			row.BggId,
@@ -397,5 +427,6 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 				"cancelled" => BggWriteRequestStatus.Cancelled,
 				_ => throw new InvalidOperationException($"Unknown BGG write status '{row.Status}'.")
 			},
-			row.Attempts);
+			row.Attempts,
+			row.Rating);
 }

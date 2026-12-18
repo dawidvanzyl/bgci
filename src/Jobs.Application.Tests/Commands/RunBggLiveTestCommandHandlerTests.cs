@@ -4,6 +4,7 @@ using Jobs.Application.Models;
 using Jobs.Testing;
 using Jobs.Testing.Factories;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Shouldly;
 using System.Text.Json;
 using Xunit;
@@ -21,6 +22,8 @@ public sealed class RunBggLiveTestCommandHandlerTests : IClassFixture<JobsTestFi
 	private readonly Guid _addRequestId = Guid.NewGuid();
 	private readonly Guid _leftoverRemoveId = Guid.NewGuid();
 	private readonly Guid _addedRemoveId = Guid.NewGuid();
+	private readonly Guid _ratingSetId = Guid.NewGuid();
+	private readonly Guid _ratingClearId = Guid.NewGuid();
 
 	public RunBggLiveTestCommandHandlerTests(JobsTestFixture fixture)
 	{
@@ -30,6 +33,10 @@ public sealed class RunBggLiveTestCommandHandlerTests : IClassFixture<JobsTestFi
 		_context.Services.TestQueueReturns(
 			_addRequestId,
 			new Dictionary<long, Guid> { [_leftoverItemId] = _leftoverRemoveId, [_addedItemId] = _addedRemoveId });
+		_context.Services.TestRatingQueueReturns(_ratingSetId, _ratingClearId);
+		_context.Services.TestRatingReads(7.5m, null);
+		_context.Repositories.Finds(BggWriteRequestFactory.CreateTestRating(id: _ratingSetId, rating: 7.5m));
+		_context.Repositories.Finds(BggWriteRequestFactory.CreateTestRating(id: _ratingClearId, rating: null));
 		_context.Repositories.Finds(BggWriteRequestFactory.CreateTestAdd(id: _addRequestId, status: BggWriteRequestStatus.Sent) with { CollectionItemId = _addedItemId });
 		_context.Repositories.Finds(BggWriteRequestFactory.CreateTestRemove(id: _leftoverRemoveId, collectionItemId: _leftoverItemId));
 		_context.Repositories.Finds(BggWriteRequestFactory.CreateTestRemove(id: _addedRemoveId, collectionItemId: _addedItemId));
@@ -48,7 +55,7 @@ public sealed class RunBggLiveTestCommandHandlerTests : IClassFixture<JobsTestFi
 		result.GameName.ShouldBe("Action Test");
 		result.CollectionItemId.ShouldBe(_addedItemId);
 		result.RemovedCollectionItemIds.ShouldBe([_leftoverItemId, _addedItemId]);
-		result.RequestIds.ShouldBe([_leftoverRemoveId, _addRequestId, _addedRemoveId]);
+		result.RequestIds.ShouldBe([_leftoverRemoveId, _addRequestId, _ratingSetId, _ratingClearId, _addedRemoveId]);
 	}
 
 	[Fact]
@@ -74,9 +81,64 @@ public sealed class RunBggLiveTestCommandHandlerTests : IClassFixture<JobsTestFi
 		var exception = await Should.ThrowAsync<BggLiveTestFailedException>(RunToTheEndAsync);
 
 		exception.Message.ShouldBe(
-			$"Run {LoggedRunId()}, BGG id {_bggId}, step remove, write requests {_leftoverRemoveId}, {_addRequestId}, {_addedRemoveId}, "
+			$"Run {LoggedRunId()}, BGG id {_bggId}, step remove, write requests {_leftoverRemoveId}, {_addRequestId}, {_ratingSetId}, {_ratingClearId}, {_addedRemoveId}, "
 			+ $"collection items {_addedItemId}, {_leftoverItemId}: "
 			+ "BGG live write failed at step 'remove': Outage. BGG remove failed with status 500: Boom");
+	}
+
+	[Fact]
+	[Trait("AC", "192UC7")]
+	public async Task Handle_RatingSentAndReadBack_QueuesTheSetRatingOnTheAddedItem()
+	{
+		_context.Services.TestCollectionLists([_leftoverItemId], [], [_addedItemId], []);
+
+		await RunToTheEndAsync();
+
+		_context.Services.BggTestWriteQueueMock.Verify(
+			q => q.QueueRatingAsync(_bggId, _addedItemId, 7.5m, It.IsAny<CancellationToken>()),
+			Times.Once);
+		_context.Services.BggTestCollectionReaderMock.Verify(
+			r => r.ReadRatingAsync(_addedItemId, It.IsAny<CancellationToken>()),
+			Times.Exactly(2));
+	}
+
+	[Fact]
+	[Trait("AC", "192UC7")]
+	public async Task Handle_RatingReadBackIsWrong_FailsTheRatingStep()
+	{
+		_context.Services.TestCollectionLists([_leftoverItemId], [], [_addedItemId]);
+		_context.Services.TestRatingReads(8m);
+
+		var exception = await Should.ThrowAsync<BggLiveTestFailedException>(RunToTheEndAsync);
+
+		exception.Message.ShouldContain("step rating");
+		exception.Message.ShouldContain("The rating read back is 8, not 7.5.");
+	}
+
+	[Fact]
+	[Trait("AC", "192UC8")]
+	public async Task Handle_ClearQueuedAfterTheRating_QueuesANullRatingOnTheAddedItem()
+	{
+		_context.Services.TestCollectionLists([_leftoverItemId], [], [_addedItemId], []);
+
+		await RunToTheEndAsync();
+
+		_context.Services.BggTestWriteQueueMock.Verify(
+			q => q.QueueRatingAsync(_bggId, _addedItemId, null, It.IsAny<CancellationToken>()),
+			Times.Once);
+	}
+
+	[Fact]
+	[Trait("AC", "192UC8")]
+	public async Task Handle_RatingStillThereAfterTheClear_FailsTheRatingStep()
+	{
+		_context.Services.TestCollectionLists([_leftoverItemId], [], [_addedItemId]);
+		_context.Services.TestRatingReads(7.5m, 7.5m);
+
+		var exception = await Should.ThrowAsync<BggLiveTestFailedException>(RunToTheEndAsync);
+
+		exception.Message.ShouldContain("step rating");
+		exception.Message.ShouldContain("The rating read back is 7.5, not empty.");
 	}
 
 	[Fact]

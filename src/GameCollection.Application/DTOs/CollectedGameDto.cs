@@ -36,5 +36,6 @@ public record CollectedGameDto(
 	decimal? OwnerRating,
 	int? OwnerWeightVote,
 	List<string> OwnerBestPlayerCounts,
-	int? OwnerAgeVote
+	int? OwnerAgeVote,
+	string? OwnerRatingStatus
 );

@@ -4,6 +4,7 @@ using Hangfire.States;
 using Jobs.Application.Commands;
 using Jobs.Application.Models;
 using Jobs.Infrastructure.Jobs;
+using Microsoft.Extensions.Logging;
 
 namespace Jobs.Infrastructure.Postgres;
 
@@ -13,15 +14,18 @@ public sealed class HangfireBggWriteQueue : IBggWriteQueue
 	private readonly IBackgroundJobClient _jobs;
 	private readonly TimeProvider _timeProvider;
 	private readonly BggWriteRequestEnqueuer _enqueuer;
+	private readonly ILogger<HangfireBggWriteQueue> _logger;
 
 	public HangfireBggWriteQueue(
 		PostgresBggWriteRequestRepository requests,
 		IBackgroundJobClient jobs,
-		TimeProvider timeProvider)
+		TimeProvider timeProvider,
+		ILogger<HangfireBggWriteQueue> logger)
 	{
 		_requests = requests;
 		_jobs = jobs;
 		_timeProvider = timeProvider;
+		_logger = logger;
 		_enqueuer = new BggWriteRequestEnqueuer(requests, jobs, timeProvider);
 	}
 
@@ -31,6 +35,7 @@ public sealed class HangfireBggWriteQueue : IBggWriteQueue
 			bggId,
 			gameId,
 			name,
+			null,
 			null,
 			requestId => _jobs.Create<IBggAddJob>(j => j.RunAsync(requestId, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
 			cancellationToken);
@@ -52,8 +57,29 @@ public sealed class HangfireBggWriteQueue : IBggWriteQueue
 			gameId,
 			string.Empty,
 			bggCollId,
+			null,
 			requestId => _jobs.Create<IBggRemoveJob>(j => j.RunAsync(requestId, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
 			cancellationToken);
+	}
+
+	public async Task QueueRatingAsync(Guid requestId, Guid gameId, int bggId, long? bggCollId, decimal? rating, CancellationToken cancellationToken = default)
+	{
+		var created = await _enqueuer.EnqueueAsync(
+			requestId,
+			BggWriteKind.Rating,
+			bggId,
+			gameId,
+			string.Empty,
+			bggCollId,
+			BggAccounts.Owner,
+			$"rating:{gameId}:{requestId}",
+			rating,
+			id => _jobs.Create<IBggRatingJob>(j => j.RunAsync(id, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
+			cancellationToken);
+		if (!created)
+			throw new InvalidOperationException($"The rating request {requestId} was not created.");
+
+		await CancelOlderRatingsAsync(requestId, gameId);
 	}
 
 	public Task<bool> HasUnresolvedRemoveAsync(int bggId, CancellationToken cancellationToken = default) =>
@@ -62,12 +88,26 @@ public sealed class HangfireBggWriteQueue : IBggWriteQueue
 	public Task<IReadOnlyList<int>> GetPendingRemoveBggIdsAsync(CancellationToken cancellationToken = default) =>
 		_requests.GetPendingRemoveBggIdsAsync(BggAccounts.Owner, cancellationToken);
 
+	private async Task CancelOlderRatingsAsync(Guid requestId, Guid gameId)
+	{
+		try
+		{
+			await _requests.CancelUnsentRatingAsync(requestId, RunBggRatingCommandHandler.JobType, _timeProvider.GetUtcNow(), CancellationToken.None);
+		}
+		catch (Exception ex)
+		{
+			// The new request is already queued, so a caller that cancelled must not see a failure that restores the old rating. It runs after the older ones, so the newest rating is still the last one written to BGG.
+			_logger.LogWarning(ex, "The older rating requests of game {GameId} were not cancelled after request {RequestId} was queued.", gameId, requestId);
+		}
+	}
+
 	private async Task QueueAsync(
 		BggWriteKind kind,
 		int bggId,
 		Guid gameId,
 		string name,
 		long? collectionItemId,
+		decimal? rating,
 		Func<Guid, string> createJob,
 		CancellationToken cancellationToken)
 	{
@@ -80,6 +120,7 @@ public sealed class HangfireBggWriteQueue : IBggWriteQueue
 			collectionItemId,
 			BggAccounts.Owner,
 			$"{kind.ToString().ToLowerInvariant()}:{gameId}",
+			rating,
 			createJob,
 			cancellationToken);
 	}

@@ -9,5 +9,7 @@ public interface IBggCollectionWriter
 
 	Task RemoveAsync(string account, long collectionItemId, CancellationToken cancellationToken = default);
 
+	Task SetRatingAsync(string account, long collectionItemId, decimal? rating, CancellationToken cancellationToken = default);
+
 	Task<long?> FindCollectionItemIdAsync(string account, int bggId, CancellationToken cancellationToken = default);
 }

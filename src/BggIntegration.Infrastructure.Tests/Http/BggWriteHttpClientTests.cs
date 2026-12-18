@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Shouldly;
 using System.Net;
+using System.Text.Json.Nodes;
 using Xunit;
 using static BggIntegration.Infrastructure.Tests.Http.FakeBggHandler;
 
@@ -21,6 +22,9 @@ public sealed class BggWriteHttpClientTests
 	private readonly RecordingLogger<BggWriteHttpClient> _logger = new();
 
 	private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+	private static string ItemBody(decimal rating) =>
+		$$$"""{"item":{"collid":555,"comment":"Keeps the table","pp_currency":"USD","status":{"own":true},"rating":{{{rating.ToString(System.Globalization.CultureInfo.InvariantCulture)}}},"rating_tstamp":"2026-12-01"}}""";
 
 	[Fact]
 	[Trait("AC", "100UC1")]
@@ -69,6 +73,136 @@ public sealed class BggWriteHttpClientTests
 		remove.Headers["Accept"].ShouldBe("application/json");
 		remove.Headers["X-KL-Ajax-Request"].ShouldBe("Ajax_Request");
 		remove.Cookie.ShouldBe(_handler.Of("add").Single().Cookie);
+	}
+
+	[Theory]
+	[Trait("AC", "192UC1")]
+	[InlineData("1")]
+	[InlineData("4.5")]
+	[InlineData("10")]
+	public async Task SetRatingAsync_RatingInSteps_SendsIt(string rating)
+	{
+		_handler.Script("item", Answer(HttpStatusCode.OK, ItemBody(6)));
+
+		await CreateClient().SetRatingAsync(555, decimal.Parse(rating, System.Globalization.CultureInfo.InvariantCulture), Token);
+
+		JsonNode.Parse(_handler.Of("rating").Single().Body)!["item"]!["rating"]!.GetValue<decimal>()
+			.ShouldBe(decimal.Parse(rating, System.Globalization.CultureInfo.InvariantCulture));
+	}
+
+	[Theory]
+	[Trait("AC", "192UC2")]
+	[InlineData("0")]
+	[InlineData("0.5")]
+	[InlineData("7.3")]
+	[InlineData("10.5")]
+	[InlineData("11")]
+	[InlineData("-1")]
+	public async Task SetRatingAsync_RatingNotInSteps_ThrowsBeforeAnyCall(string rating)
+	{
+		await Should.ThrowAsync<ArgumentOutOfRangeException>(
+			() => CreateClient().SetRatingAsync(555, decimal.Parse(rating, System.Globalization.CultureInfo.InvariantCulture), Token));
+
+		_handler.Requests.ShouldBeEmpty();
+	}
+
+	[Fact]
+	[Trait("AC", "192UC7")]
+	public async Task SetRatingAsync_ItemWithOtherFields_SendsTheWholeItemWithOnlyTheRatingChanged()
+	{
+		_handler.Script("item", Answer(HttpStatusCode.OK, ItemBody(6)));
+
+		await CreateClient().SetRatingAsync(555, 8.5m, Token);
+
+		var put = _handler.Of("rating").Single();
+		put.Path.ShouldBe("/api/collectionitem/555");
+		put.ContentType.ShouldBe("application/json");
+		put.Headers["X-KL-Ajax-Request"].ShouldBe("Ajax_Request");
+		put.Cookie.ShouldBe("SessionID=session-1; bggusername=qa-user");
+		JsonNode.DeepEquals(JsonNode.Parse(put.Body), JsonNode.Parse(ItemBody(8.5m))).ShouldBeTrue();
+		_handler.Requests.Select(r => r.Route).ShouldBe(["login", "item", "rating"]);
+	}
+
+	[Fact]
+	[Trait("AC", "192UC8")]
+	public async Task SetRatingAsync_NullRating_SendsTheWholeItemWithRatingZero()
+	{
+		_handler.Script("item", Answer(HttpStatusCode.OK, ItemBody(6)));
+
+		await CreateClient().SetRatingAsync(555, null, Token);
+
+		JsonNode.DeepEquals(JsonNode.Parse(_handler.Of("rating").Single().Body), JsonNode.Parse(ItemBody(0))).ShouldBeTrue();
+	}
+
+	[Theory]
+	[Trait("AC", "192UC7")]
+	[InlineData(HttpStatusCode.Unauthorized)]
+	[InlineData(HttpStatusCode.Forbidden)]
+	public async Task SetRatingAsync_ItemReadSessionRejected_LogsInAgainAndRepeatsTheRead(HttpStatusCode rejection)
+	{
+		_handler.Script("item", Json(rejection, "Unauthorized"), Answer(HttpStatusCode.OK, ItemBody(6)));
+
+		await CreateClient().SetRatingAsync(555, 8m, Token);
+
+		_handler.Count("login").ShouldBe(2);
+		_handler.Of("item").Count.ShouldBe(2);
+		_handler.Of("rating").Single().Cookie.ShouldBe("SessionID=session-2; bggusername=qa-user");
+	}
+
+	[Fact]
+	[Trait("AC", "192UC7")]
+	public async Task SetRatingAsync_ItemNotFound_ThrowsAWriteExceptionForTheRatingStepAndSendsNothing()
+	{
+		_handler.Script("item", Json(HttpStatusCode.NotFound, "Not found"));
+
+		var exception = await Should.ThrowAsync<BggWriteException>(() => CreateClient().SetRatingAsync(555, 8m, Token));
+
+		exception.Step.ShouldBe("rating");
+		_handler.Count("rating").ShouldBe(0);
+	}
+
+	[Theory]
+	[Trait("AC", "192UC7")]
+	[InlineData("<html>nothing</html>")]
+	[InlineData("{\"message\":\"no item\"}")]
+	public async Task SetRatingAsync_AnswerHasNoItem_ThrowsAWriteExceptionForTheRatingStep(string body)
+	{
+		_handler.Script("item", Answer(HttpStatusCode.OK, body));
+
+		var exception = await Should.ThrowAsync<BggWriteException>(() => CreateClient().SetRatingAsync(555, 8m, Token));
+
+		exception.Step.ShouldBe("rating");
+		_handler.Count("rating").ShouldBe(0);
+	}
+
+	[Fact]
+	[Trait("AC", "192UC7")]
+	public async Task SetRatingAsync_PutAnswerIsNotItemUpdated_ThrowsAWriteExceptionForTheRatingStep()
+	{
+		_handler.Script("item", Answer(HttpStatusCode.OK, ItemBody(6)));
+		_handler.Script("rating", Json(HttpStatusCode.OK, "Something else"));
+
+		var exception = await Should.ThrowAsync<BggWriteException>(() => CreateClient().SetRatingAsync(555, 8m, Token));
+
+		exception.Step.ShouldBe("rating");
+	}
+
+	[Fact]
+	[Trait("AC", "192UC7")]
+	public async Task ReadRatingAsync_ItemHasARating_ReturnsIt()
+	{
+		_handler.Script("item", Answer(HttpStatusCode.OK, ItemBody(7.5m)));
+
+		(await CreateClient().ReadRatingAsync(555, Token)).ShouldBe(7.5m);
+	}
+
+	[Fact]
+	[Trait("AC", "192UC8")]
+	public async Task ReadRatingAsync_ItemHasRatingZero_ReturnsNull()
+	{
+		_handler.Script("item", Answer(HttpStatusCode.OK, ItemBody(0)));
+
+		(await CreateClient().ReadRatingAsync(555, Token)).ShouldBeNull();
 	}
 
 	[Fact]

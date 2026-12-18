@@ -5,6 +5,7 @@ using Hangfire.States;
 using Jobs.Application.Models;
 using Jobs.Infrastructure.Jobs;
 using Jobs.Infrastructure.Postgres;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Shouldly;
 using Xunit;
@@ -238,15 +239,170 @@ public sealed class HangfireBggWriteQueueTests
 		var cancellationToken = TestContext.Current.CancellationToken;
 		await Queue(database).QueueRemoveAsync(Guid.NewGuid(), 230802, null, cancellationToken);
 		await database.Repository.CreateAsync(
-			Guid.NewGuid(), BggWriteKind.Remove, 13, null, string.Empty, null, "test", "remove:other", DateTimeOffset.UtcNow, cancellationToken);
+			Guid.NewGuid(), BggWriteKind.Remove, 13, null, string.Empty, null, "test", "remove:other", DateTimeOffset.UtcNow, null, cancellationToken);
 
 		var ids = await Queue(database).GetPendingRemoveBggIdsAsync(cancellationToken);
 
 		ids.ShouldBe([230802]);
 	}
 
+	[Fact]
+	[Trait("AC", "192UC3")]
+	public async Task QueueRatingAsync_RatingOfAGame_InsertsOneRatingRequestWithItsOwnKeyAndCreatesOneJob()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var gameId = Guid.NewGuid();
+		var requestId = Guid.NewGuid();
+
+		await Queue(database).QueueRatingAsync(requestId, gameId, 230802, 777, 8.5m, TestContext.Current.CancellationToken);
+
+		var request = (await database.RequestsAsync()).ShouldHaveSingleItem();
+		request.Id.ShouldBe(requestId);
+		request.Kind.ShouldBe("rating");
+		request.BggId.ShouldBe(230802);
+		request.GameId.ShouldBe(gameId);
+		request.CollectionItemId.ShouldBe(777);
+		request.Rating.ShouldBe(8.5m);
+		request.Account.ShouldBe("owner");
+		request.IdempotencyKey.ShouldBe($"rating:{gameId}:{requestId}");
+		request.Status.ShouldBe("queued");
+		request.JobId.ShouldBe("101");
+
+		var (job, state) = CreatedJob();
+		job.Type.ShouldBe(typeof(IBggRatingJob));
+		job.Args[0].ShouldBe(requestId);
+		state.ShouldBeOfType<EnqueuedState>().Queue.ShouldBe("bgg");
+	}
+
+	[Fact]
+	[Trait("AC", "192UC3")]
+	public async Task QueueRatingAsync_TwoSavesOfTheSameGame_KeepsTwoRequestsWithDistinctKeys()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var gameId = Guid.NewGuid();
+		var queue = Queue(database);
+
+		await queue.QueueRatingAsync(Guid.NewGuid(), gameId, 230802, 777, 7m, TestContext.Current.CancellationToken);
+		await queue.QueueRatingAsync(Guid.NewGuid(), gameId, 230802, 777, 8m, TestContext.Current.CancellationToken);
+
+		(await database.RequestsAsync()).Select(r => r.IdempotencyKey).Distinct().Count().ShouldBe(2);
+	}
+
+	[Fact]
+	[Trait("AC", "192UC5")]
+	public async Task QueueRatingAsync_NullRating_InsertsARatingRequestWithNoValue()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+
+		await Queue(database).QueueRatingAsync(Guid.NewGuid(), Guid.NewGuid(), 230802, null, null, TestContext.Current.CancellationToken);
+
+		var request = (await database.RequestsAsync()).ShouldHaveSingleItem();
+		request.Kind.ShouldBe("rating");
+		request.Rating.ShouldBeNull();
+		request.CollectionItemId.ShouldBeNull();
+	}
+
+	[Fact]
+	[Trait("AC", "192UC6")]
+	public async Task QueueRatingAsync_OlderQueuedAndFailedRatingsOfTheGame_CancelsBothWithOneLogRecordEachAndKeepsTheNewOneQueued()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var gameId = Guid.NewGuid();
+		var queue = Queue(database);
+		var queued = Guid.NewGuid();
+		var failed = Guid.NewGuid();
+		var other = Guid.NewGuid();
+		var newest = Guid.NewGuid();
+		await queue.QueueRatingAsync(failed, gameId, 230802, 777, 6m, cancellationToken);
+		await database.Repository.CompleteAsync(
+			new BggWriteCompletion(failed, BggWriteRequestStatus.Failed, null, "BGG rating", "owner", "{}", null, "boom", 3, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow),
+			cancellationToken);
+		await queue.QueueRatingAsync(other, Guid.NewGuid(), 230802, 777, 5m, cancellationToken);
+		await queue.QueueRatingAsync(queued, gameId, 230802, 777, 7m, cancellationToken);
+
+		await queue.QueueRatingAsync(newest, gameId, 230802, 777, 9m, cancellationToken);
+
+		var rows = (await database.RequestsAsync()).ToDictionary(r => r.Id);
+		rows[failed].Status.ShouldBe("cancelled");
+		rows[queued].Status.ShouldBe("cancelled");
+		rows[other].Status.ShouldBe("queued");
+		rows[newest].Status.ShouldBe("queued");
+		rows[newest].Rating.ShouldBe(9m);
+		var replaced = (await database.LogAsync()).Where(l => l.Result == "replaced by a newer rating").ToList();
+		replaced.Count.ShouldBe(2);
+		replaced.Select(l => l.RequestId).ShouldBe([failed, queued], ignoreOrder: true);
+		replaced.ShouldAllBe(l => l.JobType == "BGG rating");
+	}
+
+	[Fact]
+	[Trait("AC", "192UC6")]
+	public async Task QueueRatingAsync_JobCreationFails_LeavesTheOlderRequestQueuedAndWritesNoReplacedRecord()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var gameId = Guid.NewGuid();
+		var older = Guid.NewGuid();
+		await Queue(database).QueueRatingAsync(older, gameId, 230802, 777, 6m, cancellationToken);
+		_jobs.Setup(c => c.Create(It.IsAny<Job>(), It.IsAny<IState>())).Throws(new InvalidOperationException("storage down"));
+
+		await Should.ThrowAsync<InvalidOperationException>(
+			() => Queue(database).QueueRatingAsync(Guid.NewGuid(), gameId, 230802, 777, 9m, cancellationToken));
+
+		(await database.RequestsAsync()).ShouldHaveSingleItem().Status.ShouldBe("queued");
+		(await database.LogAsync()).ShouldNotContain(l => l.Result == "replaced by a newer rating");
+	}
+
+	[Fact]
+	[Trait("AC", "192UC6")]
+	public async Task QueueRatingAsync_CancelFailsAfterTheEnqueue_DoesNotThrowAndKeepsTheNewRequestQueued()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var gameId = Guid.NewGuid();
+		var newest = Guid.NewGuid();
+		await database.ExecuteAsync("drop function cancel_unsent_bgg_rating(uuid, text, timestamptz)");
+
+		await Queue(database).QueueRatingAsync(newest, gameId, 230802, 777, 9m, cancellationToken);
+
+		(await database.RequestsAsync()).ShouldHaveSingleItem().Status.ShouldBe("queued");
+	}
+
+	[Fact]
+	[Trait("AC", "192UC6")]
+	public async Task QueueRatingAsync_TokenCancelledAfterTheEnqueue_StillCancelsTheOlderRequestAndDoesNotThrow()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var gameId = Guid.NewGuid();
+		var older = Guid.NewGuid();
+		var newest = Guid.NewGuid();
+		await Queue(database).QueueRatingAsync(older, gameId, 230802, 777, 6m, TestContext.Current.CancellationToken);
+		await database.ExecuteAsync(
+			"""
+			create or replace function cancel_unsent_bgg_rating(p_request_id uuid, p_job_type text, p_at timestamptz)
+			returns integer language plpgsql as $$
+			begin
+				perform pg_sleep(1.5);
+				update bgg_write_requests set status = 'cancelled' where kind = 'rating' and id <> p_request_id and status in ('queued', 'failed');
+				return 1;
+			end $$
+			""");
+		using var source = new CancellationTokenSource();
+		_jobs.Setup(c => c.Create(It.IsAny<Job>(), It.IsAny<IState>())).Returns(() =>
+		{
+			_ = Task.Delay(500).ContinueWith(_ => source.Cancel(), TaskScheduler.Default);
+			return "102";
+		});
+
+		await Queue(database).QueueRatingAsync(newest, gameId, 230802, 777, 9m, source.Token);
+
+		var rows = (await database.RequestsAsync()).ToDictionary(r => r.Id);
+		rows[older].Status.ShouldBe("cancelled");
+		rows[newest].Status.ShouldBe("queued");
+	}
+
 	private HangfireBggWriteQueue Queue(JobsTestDatabase database) =>
-		new(database.Repository, _jobs.Object, TimeProvider.System);
+		new(database.Repository, _jobs.Object, TimeProvider.System, NullLogger<HangfireBggWriteQueue>.Instance);
 
 	private (Job Job, IState State) CreatedJob()
 	{

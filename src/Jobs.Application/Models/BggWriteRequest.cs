@@ -9,4 +9,5 @@ public sealed record BggWriteRequest(
 	long? CollectionItemId,
 	string Account,
 	BggWriteRequestStatus Status,
-	int Attempts);
+	int Attempts,
+	decimal? Rating);

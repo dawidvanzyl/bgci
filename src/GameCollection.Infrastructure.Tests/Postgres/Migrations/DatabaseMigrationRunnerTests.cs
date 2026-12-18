@@ -127,6 +127,7 @@ public sealed class DatabaseMigrationRunnerTests
 			Column("owner_values_imported_at", "timestamp with time zone", "timestamptz", true),
 			Column("owner_weight_vote", "integer", "int4", true),
 			Column("parent_game_id", "uuid", "uuid", true),
+			Column("pending_rating_request_id", "uuid", "uuid", true),
 			Column("play_time_minutes", "integer", "int4", true),
 			Column("publishers", "ARRAY", "_text", false),
 			Column("subdomains", "ARRAY", "_text", false),

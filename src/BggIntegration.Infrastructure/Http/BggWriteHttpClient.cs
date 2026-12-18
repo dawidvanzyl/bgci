@@ -7,6 +7,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
@@ -18,6 +19,7 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 	private const string LoginStep = "login";
 	private const string AddStep = "add";
 	private const string RemoveStep = "remove";
+	private const string RatingStep = "rating";
 	private const string LookupStep = "collection item id lookup";
 	private const int LookupAttempts = 5;
 	private const int SummaryLength = 200;
@@ -79,6 +81,63 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 			cookie => BuildRemoveRequest(collId, cookie),
 			"Item removed from collection",
 			cancellationToken);
+	}
+
+	public async Task SetRatingAsync(long collId, decimal? rating, CancellationToken cancellationToken = default)
+	{
+		if (rating is { } value && (value < 1 || value > 10 || value * 2 != decimal.Truncate(value * 2)))
+		{
+			throw new ArgumentOutOfRangeException(nameof(rating), "A rating must be from 1 to 10 in steps of 0.5.");
+		}
+
+		var item = ParseItem(await ReadItemAsync(collId, cancellationToken));
+		item["item"]!["rating"] = JsonValue.Create(rating ?? 0m);
+		var body = item.ToJsonString();
+
+		await WriteWithSessionAsync(
+			RatingStep,
+			cookie => BuildSetRatingRequest(collId, body, cookie),
+			"Item updated",
+			cancellationToken);
+	}
+
+	public async Task<decimal?> ReadRatingAsync(long collId, CancellationToken cancellationToken = default) =>
+		BggOwnerValuesParser.ParseRating(await ReadItemAsync(collId, cancellationToken));
+
+	private async Task<string> ReadItemAsync(long collId, CancellationToken cancellationToken)
+	{
+		var url = string.Format(CultureInfo.InvariantCulture, BggApiEndpoints.CollectionItemById, collId);
+		var cookie = await _session.GetAsync(null, LoginAsync, cancellationToken);
+		var result = await SendAsync(RatingStep, BuildGetRequest(url, cookie), cancellationToken);
+
+		if (IsRejectedSession(result.Status))
+		{
+			cookie = await _session.GetAsync(cookie, LoginAsync, cancellationToken);
+			result = await SendAsync(RatingStep, BuildGetRequest(url, cookie), cancellationToken);
+		}
+
+		return result.Status == HttpStatusCode.OK
+			? result.Body
+			: throw new BggWriteException(
+				RatingStep,
+				$"BGG {RatingStep} read failed with status {(int)result.Status}: {Describe(result.Body, cookie)}");
+	}
+
+	private static JsonNode ParseItem(string body)
+	{
+		try
+		{
+			if (JsonNode.Parse(body) is JsonObject root && root["item"] is JsonObject)
+			{
+				return root;
+			}
+		}
+		catch (JsonException)
+		{
+			// The answer is not JSON, which is reported the same way as an answer with no item
+		}
+
+		throw new BggWriteException(RatingStep, $"BGG {RatingStep} read returned no collection item.");
 	}
 
 	private async Task<string> WriteWithSessionAsync(
@@ -342,6 +401,18 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 		return request;
 	}
 
+	private static HttpRequestMessage BuildSetRatingRequest(long collId, string body, string cookie)
+	{
+		var request = new HttpRequestMessage(
+			HttpMethod.Put,
+			string.Format(CultureInfo.InvariantCulture, BggApiEndpoints.CollectionItemById, collId))
+		{
+			Content = JsonText(body),
+		};
+		AddWriteHeaders(request, cookie);
+		return request;
+	}
+
 	private static HttpRequestMessage BuildGetRequest(string url, string cookie)
 	{
 		var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -356,9 +427,11 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 		request.Headers.TryAddWithoutValidation("Cookie", cookie);
 	}
 
-	private static StringContent JsonContent(object body)
+	private static StringContent JsonContent(object body) => JsonText(JsonSerializer.Serialize(body));
+
+	private static StringContent JsonText(string json)
 	{
-		var content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8);
+		var content = new StringContent(json, Encoding.UTF8);
 		content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
 		return content;
 	}

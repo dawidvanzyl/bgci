@@ -106,6 +106,7 @@ public sealed class FakeBggHandler : HttpMessageHandler
 	{
 		"add" => Json(HttpStatusCode.OK, "Item saved"),
 		"remove" => Json(HttpStatusCode.OK, "Item removed from collection"),
+		"rating" => Json(HttpStatusCode.OK, "Item updated"),
 		"lookup" => Lookup(13, 555),
 		_ => Answer(HttpStatusCode.NotFound),
 	};

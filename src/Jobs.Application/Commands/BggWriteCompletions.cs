@@ -45,16 +45,22 @@ internal static class BggWriteCompletions
 		DateTimeOffset endedAt)
 	{
 		var itemId = collectionItemId ?? request.CollectionItemId;
-		var payload = JsonSerializer.Serialize(new
+		var fields = new Dictionary<string, object?>
 		{
-			requestId = request.Id,
-			kind = request.Kind.ToString().ToLowerInvariant(),
-			bggId = request.BggId,
-			gameId = request.GameId,
-			name = request.Name,
-			collectionItemId = itemId,
-			account = request.Account
-		});
+			["requestId"] = request.Id,
+			["kind"] = request.Kind.ToString().ToLowerInvariant(),
+			["bggId"] = request.BggId,
+			["gameId"] = request.GameId,
+			["name"] = request.Name,
+			["collectionItemId"] = itemId,
+			["account"] = request.Account
+		};
+		if (request.Kind == BggWriteKind.Rating)
+		{
+			fields["rating"] = request.Rating;
+		}
+
+		var payload = JsonSerializer.Serialize(fields);
 
 		return new BggWriteCompletion(
 			request.Id,

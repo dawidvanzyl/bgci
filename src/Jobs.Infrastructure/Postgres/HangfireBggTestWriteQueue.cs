@@ -31,6 +31,7 @@ public sealed class HangfireBggTestWriteQueue : IBggTestWriteQueue
 			bggId,
 			name,
 			null,
+			null,
 			requestId => _jobs.Create<IBggAddJob>(j => j.RunAsync(requestId, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
 			cancellationToken);
 
@@ -40,7 +41,18 @@ public sealed class HangfireBggTestWriteQueue : IBggTestWriteQueue
 			bggId,
 			string.Empty,
 			collectionItemId,
+			null,
 			requestId => _jobs.Create<IBggRemoveJob>(j => j.RunAsync(requestId, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
+			cancellationToken);
+
+	public Task<Guid> QueueRatingAsync(int bggId, long collectionItemId, decimal? rating, CancellationToken cancellationToken = default) =>
+		QueueAsync(
+			BggWriteKind.Rating,
+			bggId,
+			string.Empty,
+			collectionItemId,
+			rating,
+			requestId => _jobs.Create<IBggRatingJob>(j => j.RunAsync(requestId, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
 			cancellationToken);
 
 	public Task<bool> CancelAsync(Guid requestId, CancellationToken cancellationToken = default) =>
@@ -51,6 +63,7 @@ public sealed class HangfireBggTestWriteQueue : IBggTestWriteQueue
 		int bggId,
 		string name,
 		long? collectionItemId,
+		decimal? rating,
 		Func<Guid, string> createJob,
 		CancellationToken cancellationToken)
 	{
@@ -65,6 +78,7 @@ public sealed class HangfireBggTestWriteQueue : IBggTestWriteQueue
 			collectionItemId,
 			BggAccounts.Test,
 			key,
+			rating,
 			createJob,
 			cancellationToken);
 

@@ -76,6 +76,24 @@ export class GamePage {
 	readonly knownRows: Locator;
 	/** Phone: the section of the owned expansions. */
 	readonly ownedSection: Locator;
+	/** The control of the Rating cell with a rating: `Change`. */
+	readonly ratingChange: Locator;
+	/** The control of the Rating cell with no rating: `+ Add yours`. */
+	readonly ratingAdd: Locator;
+	/** The chip of the Rating cell while its send waits. */
+	readonly ratingChip: Locator;
+	/** The `Add yours` button of the line with no values. */
+	readonly yoursAdd: Locator;
+	/** The rating sheet: the desktop modal or the phone bottom sheet. */
+	readonly ratingSheet: Locator;
+	readonly ratingValue: Locator;
+	readonly ratingHalf: Locator;
+	readonly ratingSave: Locator;
+	/** Desktop only. */
+	readonly ratingCancel: Locator;
+	readonly ratingClear: Locator;
+	/** Phone: the close button of the bottom sheet. It cancels. */
+	readonly ratingClose: Locator;
 
 	constructor(private readonly page: Page) {
 		this.root = page.getByTestId('game-page');
@@ -115,6 +133,17 @@ export class GamePage {
 		this.expansionsPanel = this.root.getByTestId('expansions-panel');
 		this.knownRows = this.root.getByTestId(/^expansion-[0-9a-f-]{36}$/);
 		this.ownedSection = this.root.getByTestId('owned-expansions');
+		this.ratingChange = this.root.getByTestId('yours-rating-change');
+		this.ratingAdd = this.root.getByTestId('yours-rating-add');
+		this.ratingChip = this.root.getByTestId('yours-rating-chip');
+		this.yoursAdd = this.root.getByTestId('yours-add');
+		this.ratingSheet = sheets.getByTestId('rating-sheet');
+		this.ratingValue = this.ratingSheet.getByTestId('rating-value');
+		this.ratingHalf = this.ratingSheet.getByTestId('rating-half');
+		this.ratingSave = this.ratingSheet.getByTestId('rating-save');
+		this.ratingCancel = this.ratingSheet.getByTestId('rating-cancel');
+		this.ratingClear = this.ratingSheet.getByTestId('rating-clear');
+		this.ratingClose = this.ratingSheet.getByTestId('sheet-close');
 	}
 
 	/** Loads the address of the game as a new page load. */
@@ -183,6 +212,50 @@ export class GamePage {
 	async cancelEdit(): Promise<void> {
 		await this.cancelEditButton.click();
 		await this.editSheet.waitFor({ state: 'hidden' });
+	}
+
+	/** The whole number button of the rating sheet, 1 to 10. */
+	ratingWhole(n: number): Locator {
+		return this.ratingSheet.getByTestId(`rating-whole-${n}`);
+	}
+
+	/** Opens the rating sheet from `Change`, or from `+ Add yours` when the game has no rating. */
+	async openRatingSheet(): Promise<void> {
+		await this.ratingChange.or(this.ratingAdd).first().waitFor();
+		if (await this.ratingChange.isVisible()) {
+			await this.ratingChange.click();
+		} else {
+			await this.ratingAdd.click();
+		}
+		await this.ratingSheet.waitFor();
+	}
+
+	async pickWhole(n: number): Promise<void> {
+		await this.ratingWhole(n).click();
+	}
+
+	async toggleHalf(): Promise<void> {
+		await this.ratingHalf.click();
+	}
+
+	async saveRating(): Promise<void> {
+		await this.ratingSave.click();
+		await this.ratingSheet.waitFor({ state: 'hidden' });
+	}
+
+	async clearRating(): Promise<void> {
+		await this.ratingClear.click();
+		await this.ratingSheet.waitFor({ state: 'hidden' });
+	}
+
+	/** Cancel on the desktop, the close button on a phone. */
+	async cancelRating(): Promise<void> {
+		if (await this.ratingCancel.isVisible()) {
+			await this.ratingCancel.click();
+		} else {
+			await this.ratingClose.click();
+		}
+		await this.ratingSheet.waitFor({ state: 'hidden' });
 	}
 
 	/** Removes the open game and waits for the Shelf. */

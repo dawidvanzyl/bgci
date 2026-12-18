@@ -50,6 +50,7 @@ public class CollectedGame
 	public OwnerValues OwnerValues { get; private set; } = OwnerValues.None;
 	public OwnerValues ImportedOwnerValues { get; private set; } = OwnerValues.None;
 	public DateTime? OwnerValuesImportedAt { get; private set; }
+	public Guid? PendingRatingRequestId { get; private set; }
 
 	public IReadOnlyList<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -276,9 +277,39 @@ public class CollectedGame
 	public void ImportOwnerValues(OwnerValues fromBgg, DateTime importedAt)
 	{
 		EnsureBggSourced();
-		OwnerValues = fromBgg;
+		OwnerValues = PendingRatingRequestId is null ? fromBgg : fromBgg.WithRating(OwnerValues.Rating);
 		ImportedOwnerValues = fromBgg;
 		OwnerValuesImportedAt = importedAt;
+	}
+
+	public void SetOwnerRating(OwnerRating rating, Guid requestId)
+	{
+		EnsureBggSourced();
+		OwnerValues = OwnerValues.WithRating(rating.Value);
+		PendingRatingRequestId = requestId;
+	}
+
+	public void ClearOwnerRating(Guid requestId)
+	{
+		EnsureBggSourced();
+		OwnerValues = OwnerValues.WithRating(null);
+		PendingRatingRequestId = requestId;
+	}
+
+	public void RestoreOwnerRating(decimal? rating, Guid? pendingRequestId)
+	{
+		EnsureBggSourced();
+		OwnerValues = OwnerValues.WithRating(rating);
+		PendingRatingRequestId = pendingRequestId;
+	}
+
+	public bool MarkOwnerRatingSent(Guid requestId)
+	{
+		if (PendingRatingRequestId != requestId)
+			return false;
+
+		PendingRatingRequestId = null;
+		return true;
 	}
 
 	public MetricSnapshot TakeMetricSnapshot(DateTime takenAt)
@@ -348,7 +379,8 @@ public class CollectedGame
 		int? bggCommunityAge,
 		OwnerValues ownerValues,
 		OwnerValues importedOwnerValues,
-		DateTime? ownerValuesImportedAt)
+		DateTime? ownerValuesImportedAt,
+		Guid? pendingRatingRequestId)
 	{
 		var game = new CollectedGame
 		{
@@ -379,7 +411,8 @@ public class CollectedGame
 			BggCommunityAge = bggCommunityAge,
 			OwnerValues = ownerValues,
 			ImportedOwnerValues = importedOwnerValues,
-			OwnerValuesImportedAt = ownerValuesImportedAt
+			OwnerValuesImportedAt = ownerValuesImportedAt,
+			PendingRatingRequestId = pendingRatingRequestId
 		};
 		game._categories.AddRange(categories);
 		game._mechanics.AddRange(mechanics);

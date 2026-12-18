@@ -1,16 +1,52 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-let loadGames, syncBgg, searchBgg, saveGameFromBgg, addFromBgg, deleteGame, BggAddRefusedError;
+let loadGames, syncBgg, searchBgg, saveGameFromBgg, addFromBgg, deleteGame, saveRating, BggAddRefusedError;
 
 beforeAll(async () => {
 	vi.stubGlobal('window', {});
-	({ loadGames, syncBgg, searchBgg, saveGameFromBgg, addFromBgg, deleteGame } = await import('../src/api.js'));
+	({ loadGames, syncBgg, searchBgg, saveGameFromBgg, addFromBgg, deleteGame, saveRating } =
+		await import('../src/api.js'));
 	({ BggAddRefusedError } = await import('../src/bggRefusal.js'));
 	vi.unstubAllGlobals();
 });
 
 afterEach(() => {
 	vi.unstubAllGlobals();
+});
+
+describe('saveRating', () => {
+	it('puts the rating of the game', { tags: ['192UC14'] }, async () => {
+		const fetchStub = vi.fn(async () => ({ ok: true, status: 204, text: async () => '' }));
+		vi.stubGlobal('fetch', fetchStub);
+
+		await saveRating('g1', { rating: 8.5 });
+
+		expect(fetchStub).toHaveBeenCalledWith('/api/games/g1/owner-values/rating', {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ rating: 8.5 }),
+		});
+	});
+
+	it('sends a delete of the rating for a clear', { tags: ['192UC14'] }, async () => {
+		const fetchStub = vi.fn(async () => ({ ok: true, status: 204, text: async () => '' }));
+		vi.stubGlobal('fetch', fetchStub);
+
+		await saveRating('g1', { clear: true });
+
+		expect(fetchStub).toHaveBeenCalledWith('/api/games/g1/owner-values/rating', { method: 'DELETE' });
+	});
+
+	it('rejects with the response text on a refusal', { tags: ['192UC14'] }, async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => ({ ok: false, status: 409, text: async () => '{"reason":"rating-not-allowed"}' }))
+		);
+
+		const error = await saveRating('g1', { rating: 7.3 }).catch((err) => err);
+
+		expect(error.message).toBe('{"reason":"rating-not-allowed"}');
+	});
 });
 
 describe('syncBgg', () => {

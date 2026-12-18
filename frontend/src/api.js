@@ -47,6 +47,19 @@ export async function saveGame(payload, id) {
 	if (!res.ok) throw new Error(await res.text());
 }
 
+/** Saves my rating, or clears it when the payload says so. */
+export async function saveRating(id, payload) {
+	const url = `${API}/games/${id}/owner-values/rating`;
+	const res = payload.clear
+		? await fetch(url, { method: 'DELETE' })
+		: await fetch(url, {
+				method: 'PUT',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ rating: payload.rating }),
+			});
+	if (!res.ok) throw new Error(await res.text());
+}
+
 async function addFailure(res, gameName) {
 	const text = await res.text();
 	try {
