@@ -361,6 +361,24 @@ public class CollectedGame
 		return true;
 	}
 
+	public bool UndoOwnerRatingCancel(Guid requestId, decimal? rating, OwnerValueSendState? sendState, decimal? knownOnBgg)
+	{
+		if (PendingRatingRequestId is not null)
+			return false;
+
+		RestoreOwnerRating(rating, requestId, sendState, knownOnBgg);
+		return true;
+	}
+
+	public bool KeepSentOwnerRating(decimal? rating)
+	{
+		if (PendingRatingRequestId is not null)
+			return false;
+
+		OwnerValues = OwnerValues.WithRating(rating);
+		return true;
+	}
+
 	private void StartRatingSend(decimal? rating, Guid requestId)
 	{
 		if (PendingRatingRequestId is null)

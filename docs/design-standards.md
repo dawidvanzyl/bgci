@@ -614,8 +614,8 @@ Desktop components
   `--line` border and `--r-l` corners.
 - On the desktop the sheet is centred, at most 620px wide and 90vh high, and it scrolls.
 - On a phone the sheet rises from the bottom, at full width and at most 88vh high.
-- A sheet of a pending or failed value opens with the callout of §6.21 above its value, and on the desktop it
-  has the same texts and buttons.
+- A sheet of a pending or failed value opens with the callout of §6.21 above its value. Its texts differ from
+  those of the page callout: see §6.21.
 - Edit sheet:
   - `role="dialog"`, `aria-modal="true"`, labelled by its heading `Edit {name}`;
   - the form of §4.6;

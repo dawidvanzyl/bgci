@@ -230,6 +230,49 @@ public sealed class CollectedGameRatingSendStateTests
 
 	[Fact]
 	[Trait("AC", "193UC6")]
+	public void UndoOwnerRatingCancel_NothingNewerWasSaved_PutsTheSendBack()
+	{
+		var requestId = Guid.NewGuid();
+		var game = CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(7m, null, [], null));
+		game.SetOwnerRating(new OwnerRating(9m), requestId);
+		game.CancelOwnerRatingSend(requestId);
+
+		game.UndoOwnerRatingCancel(requestId, 9m, OwnerValueSendState.Failed, 7m).ShouldBeTrue();
+
+		game.OwnerValues.Rating.ShouldBe(9m);
+		game.PendingRatingRequestId.ShouldBe(requestId);
+		game.RatingSendState.ShouldBe(OwnerValueSendState.Failed);
+		game.RatingKnownOnBgg.ShouldBe(7m);
+	}
+
+	[Fact]
+	[Trait("AC", "193UC6")]
+	public void UndoOwnerRatingCancel_ANewerSendHoldsTheGame_ChangesNothing()
+	{
+		var newer = Guid.NewGuid();
+		var game = CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(5m, null, [], null), pendingRatingRequestId: newer);
+
+		game.UndoOwnerRatingCancel(Guid.NewGuid(), 9m, OwnerValueSendState.Pending, 7m).ShouldBeFalse();
+		game.KeepSentOwnerRating(9m).ShouldBeFalse();
+
+		game.OwnerValues.Rating.ShouldBe(5m);
+		game.PendingRatingRequestId.ShouldBe(newer);
+	}
+
+	[Fact]
+	[Trait("AC", "193UC8")]
+	public void KeepSentOwnerRating_NoSendHoldsTheGame_ShowsTheSentRating()
+	{
+		var game = CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(7m, null, [], null));
+
+		game.KeepSentOwnerRating(9m).ShouldBeTrue();
+
+		game.OwnerValues.Rating.ShouldBe(9m);
+		game.PendingRatingRequestId.ShouldBeNull();
+	}
+
+	[Fact]
+	[Trait("AC", "193UC6")]
 	public void MarkOwnerRatingSent_SameRequest_ClearsTheStateAndTheKnownRating()
 	{
 		var requestId = Guid.NewGuid();

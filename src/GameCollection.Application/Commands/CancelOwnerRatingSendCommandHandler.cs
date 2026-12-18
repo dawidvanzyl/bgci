@@ -1,4 +1,5 @@
 using GameCollection.Application.Abstractions;
+using GameCollection.Domain.Aggregates;
 using GameCollection.Domain.Repositories;
 using GameCollection.Domain.ValueObjects;
 using MediatR;
@@ -23,10 +24,34 @@ public class CancelOwnerRatingSendCommandHandler : IRequestHandler<CancelOwnerRa
 		if (game.PendingRatingRequestId is not { } requestId)
 			throw new NothingToSendException(request.GameId);
 
-		if (!await _bggWriteQueue.CancelRatingAsync(requestId, cancellationToken))
-			throw new NothingToSendException(request.GameId);
-
+		var rating = game.OwnerValues.Rating;
+		var sendState = game.RatingSendState;
+		var known = game.RatingKnownOnBgg;
 		game.CancelOwnerRatingSend(requestId);
-		await _repository.UpdateOwnerValuesAsync(game, CancellationToken.None);
+		await _repository.UpdateOwnerValuesAsync(game, cancellationToken);
+
+		bool cancelled;
+		try
+		{
+			cancelled = await _bggWriteQueue.CancelRatingAsync(requestId, cancellationToken);
+		}
+		catch
+		{
+			await RestoreAsync(game.Id, current => current.UndoOwnerRatingCancel(requestId, rating, sendState, known));
+			throw;
+		}
+
+		if (!cancelled)
+		{
+			await RestoreAsync(game.Id, current => current.KeepSentOwnerRating(rating));
+			throw new NothingToSendException(request.GameId);
+		}
+	}
+
+	private async Task RestoreAsync(GameId gameId, Func<CollectedGame, bool> restore)
+	{
+		var current = await _repository.GetByIdAsync(gameId, CancellationToken.None);
+		if (current is not null && restore(current))
+			await _repository.UpdateOwnerValuesAsync(current, CancellationToken.None);
 	}
 }

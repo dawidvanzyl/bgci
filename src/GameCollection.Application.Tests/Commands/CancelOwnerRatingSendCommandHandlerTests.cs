@@ -58,7 +58,7 @@ public sealed class CancelOwnerRatingSendCommandHandlerTests : IClassFixture<Gam
 
 	[Fact]
 	[Trait("AC", "193UC8")]
-	public async Task Handle_RequestAlreadySent_RefusesAndChangesNothing()
+	public async Task Handle_RequestAlreadySent_RefusesAndKeepsTheSentRatingWithNoChip()
 	{
 		var requestId = Guid.NewGuid();
 		var game = CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(9m, null, [], null), pendingRatingRequestId: requestId, ratingKnownOnBgg: 7m);
@@ -68,10 +68,67 @@ public sealed class CancelOwnerRatingSendCommandHandlerTests : IClassFixture<Gam
 		await Should.ThrowAsync<NothingToSendException>(() => _handler.Handle(new CancelOwnerRatingSendCommand(game.Id.Value), CancellationToken.None));
 
 		game.OwnerValues.Rating.ShouldBe(9m);
+		game.PendingRatingRequestId.ShouldBeNull();
+	}
+
+	[Fact]
+	[Trait("AC", "193UC6")]
+	public async Task Handle_GameIsSavedBeforeTheRequestIsCancelled()
+	{
+		var requestId = Guid.NewGuid();
+		var game = CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(9m, null, [], null), pendingRatingRequestId: requestId, ratingKnownOnBgg: 7m);
+		_context.Repositories.HasStored(game);
+		var order = new List<string>();
+		_context.Repositories.CollectedGameRepositoryMock
+			.Setup(r => r.UpdateOwnerValuesAsync(It.IsAny<CollectedGame>(), It.IsAny<CancellationToken>()))
+			.Callback((CollectedGame g, CancellationToken _) => order.Add($"save:{g.PendingRatingRequestId is null}"));
+		_context.Services.BggWriteQueueMock
+			.Setup(q => q.CancelRatingAsync(requestId, It.IsAny<CancellationToken>()))
+			.Callback(() => order.Add("cancel"))
+			.ReturnsAsync(true);
+
+		await _handler.Handle(new CancelOwnerRatingSendCommand(game.Id.Value), CancellationToken.None);
+
+		order.ShouldBe(["save:True", "cancel"]);
+	}
+
+	[Fact]
+	[Trait("AC", "193UC6")]
+	public async Task Handle_QueueThrows_RestoresTheRatingTheSendAndTheStateAndRethrows()
+	{
+		var requestId = Guid.NewGuid();
+		var game = CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(9m, null, [], null), pendingRatingRequestId: requestId, ratingSendState: OwnerValueSendState.Failed, ratingKnownOnBgg: 7m);
+		_context.Repositories.HasStored(game);
+		_context.Services.BggWriteQueueMock
+			.Setup(q => q.CancelRatingAsync(requestId, It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new InvalidOperationException("jobs store is down"));
+
+		await Should.ThrowAsync<InvalidOperationException>(() => _handler.Handle(new CancelOwnerRatingSendCommand(game.Id.Value), CancellationToken.None));
+
+		game.OwnerValues.Rating.ShouldBe(9m);
 		game.PendingRatingRequestId.ShouldBe(requestId);
-		_context.Repositories.CollectedGameRepositoryMock.Verify(
-			r => r.UpdateOwnerValuesAsync(It.IsAny<CollectedGame>(), It.IsAny<CancellationToken>()),
-			Times.Never);
+		game.RatingSendState.ShouldBe(OwnerValueSendState.Failed);
+		game.RatingKnownOnBgg.ShouldBe(7m);
+	}
+
+	[Fact]
+	[Trait("AC", "193UC6")]
+	public async Task Handle_QueueThrowsAfterANewerSave_LeavesTheNewerSendAlone()
+	{
+		var requestId = Guid.NewGuid();
+		var game = CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(9m, null, [], null), pendingRatingRequestId: requestId, ratingKnownOnBgg: 7m);
+		var newer = CollectedGameFactory.CreateStoredBgg(pendingRatingRequestId: Guid.NewGuid());
+		var loads = 0;
+		_context.Repositories.CollectedGameRepositoryMock
+			.Setup(r => r.GetByIdAsync(game.Id, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(() => ++loads == 1 ? game : newer);
+		_context.Services.BggWriteQueueMock
+			.Setup(q => q.CancelRatingAsync(requestId, It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new InvalidOperationException("jobs store is down"));
+
+		await Should.ThrowAsync<InvalidOperationException>(() => _handler.Handle(new CancelOwnerRatingSendCommand(game.Id.Value), CancellationToken.None));
+
+		_context.Repositories.CollectedGameRepositoryMock.Verify(r => r.UpdateOwnerValuesAsync(newer, It.IsAny<CancellationToken>()), Times.Never);
 	}
 
 	[Fact]
