@@ -51,6 +51,8 @@ public class CollectedGame
 	public OwnerValues ImportedOwnerValues { get; private set; } = OwnerValues.None;
 	public DateTime? OwnerValuesImportedAt { get; private set; }
 	public Guid? PendingRatingRequestId { get; private set; }
+	public OwnerValueSendState? RatingSendState { get; private set; }
+	public decimal? RatingKnownOnBgg { get; private set; }
 
 	public IReadOnlyList<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -277,7 +279,16 @@ public class CollectedGame
 	public void ImportOwnerValues(OwnerValues fromBgg, DateTime importedAt)
 	{
 		EnsureBggSourced();
-		OwnerValues = PendingRatingRequestId is null ? fromBgg : fromBgg.WithRating(OwnerValues.Rating);
+		if (PendingRatingRequestId is null)
+		{
+			OwnerValues = fromBgg;
+		}
+		else
+		{
+			OwnerValues = fromBgg.WithRating(OwnerValues.Rating);
+			RatingKnownOnBgg = fromBgg.Rating;
+		}
+
 		ImportedOwnerValues = fromBgg;
 		OwnerValuesImportedAt = importedAt;
 	}
@@ -285,22 +296,22 @@ public class CollectedGame
 	public void SetOwnerRating(OwnerRating rating, Guid requestId)
 	{
 		EnsureBggSourced();
-		OwnerValues = OwnerValues.WithRating(rating.Value);
-		PendingRatingRequestId = requestId;
+		StartRatingSend(rating.Value, requestId);
 	}
 
 	public void ClearOwnerRating(Guid requestId)
 	{
 		EnsureBggSourced();
-		OwnerValues = OwnerValues.WithRating(null);
-		PendingRatingRequestId = requestId;
+		StartRatingSend(null, requestId);
 	}
 
-	public void RestoreOwnerRating(decimal? rating, Guid? pendingRequestId)
+	public void RestoreOwnerRating(decimal? rating, Guid? pendingRequestId, OwnerValueSendState? sendState, decimal? knownOnBgg)
 	{
 		EnsureBggSourced();
 		OwnerValues = OwnerValues.WithRating(rating);
 		PendingRatingRequestId = pendingRequestId;
+		RatingSendState = sendState;
+		RatingKnownOnBgg = knownOnBgg;
 	}
 
 	public bool MarkOwnerRatingSent(Guid requestId)
@@ -308,7 +319,68 @@ public class CollectedGame
 		if (PendingRatingRequestId != requestId)
 			return false;
 
+		ClearRatingSend();
+		return true;
+	}
+
+	public bool MarkOwnerRatingFailed(Guid requestId) => ChangeRatingSendState(requestId, OwnerValueSendState.Failed);
+
+	public bool MarkOwnerRatingWaiting(Guid requestId) => ChangeRatingSendState(requestId, OwnerValueSendState.WaitingForBgg);
+
+	public bool MarkOwnerRatingPending(Guid requestId) => ChangeRatingSendState(requestId, OwnerValueSendState.Pending);
+
+	public OwnerValueSendState? MarkOwnerRatingRetried(Guid requestId)
+	{
+		if (PendingRatingRequestId != requestId || RatingSendState is null or OwnerValueSendState.Pending)
+			return null;
+
+		var earlier = RatingSendState;
+		RatingSendState = OwnerValueSendState.Pending;
+		return earlier;
+	}
+
+	public bool UndoOwnerRatingRetry(Guid requestId, OwnerValueSendState earlier)
+	{
+		if (PendingRatingRequestId != requestId || RatingSendState != OwnerValueSendState.Pending)
+			return false;
+
+		RatingSendState = earlier;
+		return true;
+	}
+
+	public bool CancelOwnerRatingSend(Guid requestId)
+	{
+		if (PendingRatingRequestId != requestId)
+			return false;
+
+		OwnerValues = OwnerValues.WithRating(RatingKnownOnBgg);
+		ClearRatingSend();
+		return true;
+	}
+
+	private void StartRatingSend(decimal? rating, Guid requestId)
+	{
+		if (PendingRatingRequestId is null)
+			RatingKnownOnBgg = OwnerValues.Rating;
+
+		OwnerValues = OwnerValues.WithRating(rating);
+		PendingRatingRequestId = requestId;
+		RatingSendState = OwnerValueSendState.Pending;
+	}
+
+	private void ClearRatingSend()
+	{
 		PendingRatingRequestId = null;
+		RatingSendState = null;
+		RatingKnownOnBgg = null;
+	}
+
+	private bool ChangeRatingSendState(Guid requestId, OwnerValueSendState target)
+	{
+		if (PendingRatingRequestId != requestId || RatingSendState == target)
+			return false;
+
+		RatingSendState = target;
 		return true;
 	}
 
@@ -380,7 +452,9 @@ public class CollectedGame
 		OwnerValues ownerValues,
 		OwnerValues importedOwnerValues,
 		DateTime? ownerValuesImportedAt,
-		Guid? pendingRatingRequestId)
+		Guid? pendingRatingRequestId,
+		OwnerValueSendState? ratingSendState,
+		decimal? ratingKnownOnBgg)
 	{
 		var game = new CollectedGame
 		{
@@ -412,7 +486,9 @@ public class CollectedGame
 			OwnerValues = ownerValues,
 			ImportedOwnerValues = importedOwnerValues,
 			OwnerValuesImportedAt = ownerValuesImportedAt,
-			PendingRatingRequestId = pendingRatingRequestId
+			PendingRatingRequestId = pendingRatingRequestId,
+			RatingSendState = ratingSendState,
+			RatingKnownOnBgg = ratingKnownOnBgg
 		};
 		game._categories.AddRange(categories);
 		game._mechanics.AddRange(mechanics);

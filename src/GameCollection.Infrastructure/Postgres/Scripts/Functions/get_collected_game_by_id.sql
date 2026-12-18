@@ -43,6 +43,8 @@ RETURNS TABLE (
 	imported_owner_age_vote integer,
 	owner_values_imported_at timestamptz,
 	pending_rating_request_id uuid,
+	rating_send_state text,
+	rating_known_on_bgg numeric,
 	expansion_count integer
 )
 LANGUAGE sql
@@ -92,6 +94,8 @@ AS $body$
 		g.imported_owner_age_vote,
 		g.owner_values_imported_at,
 		g.pending_rating_request_id,
+		g.rating_send_state,
+		g.rating_known_on_bgg,
 		(SELECT count(*)::integer FROM collected_games e WHERE e.parent_game_id = g.id)
 	FROM collected_games g
 	WHERE g.id = p_id

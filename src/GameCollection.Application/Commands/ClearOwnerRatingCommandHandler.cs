@@ -28,6 +28,8 @@ public class ClearOwnerRatingCommandHandler : IRequestHandler<ClearOwnerRatingCo
 
 		var previousRating = game.OwnerValues.Rating;
 		var previousRequestId = game.PendingRatingRequestId;
+		var previousState = game.RatingSendState;
+		var previousKnown = game.RatingKnownOnBgg;
 		var requestId = Guid.NewGuid();
 		game.ClearOwnerRating(requestId);
 		await _repository.UpdateOwnerValuesAsync(game, cancellationToken);
@@ -38,7 +40,7 @@ public class ClearOwnerRatingCommandHandler : IRequestHandler<ClearOwnerRatingCo
 		}
 		catch
 		{
-			game.RestoreOwnerRating(previousRating, previousRequestId);
+			game.RestoreOwnerRating(previousRating, previousRequestId, previousState, previousKnown);
 			await _repository.UpdateOwnerValuesAsync(game, CancellationToken.None);
 			throw;
 		}

@@ -85,7 +85,9 @@ public static class CollectedGameFactory
 		int? communityAge = null,
 		OwnerValues? ownerValues = null,
 		DateTime? ownerValuesImportedAt = null,
-		Guid? pendingRatingRequestId = null)
+		Guid? pendingRatingRequestId = null,
+		OwnerValueSendState? ratingSendState = null,
+		decimal? ratingKnownOnBgg = null)
 	{
 		var added = addedAt ?? new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 		return CollectedGame.Reconstitute(
@@ -124,7 +126,9 @@ public static class CollectedGameFactory
 			ownerValues: ownerValues ?? OwnerValues.None,
 			importedOwnerValues: ownerValues ?? OwnerValues.None,
 			ownerValuesImportedAt: ownerValuesImportedAt,
-			pendingRatingRequestId: pendingRatingRequestId);
+			pendingRatingRequestId: pendingRatingRequestId,
+			ratingSendState: pendingRatingRequestId is null ? null : ratingSendState ?? OwnerValueSendState.Pending,
+			ratingKnownOnBgg: ratingKnownOnBgg);
 	}
 
 	public static CollectedGame CreateFromBgg(

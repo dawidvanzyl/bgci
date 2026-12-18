@@ -124,6 +124,8 @@ public sealed class PostgresCollectedGameRepository : ICollectedGameRepository
 		parameters.Add("p_imported_owner_age_vote", game.ImportedOwnerValues.AgeVote);
 		parameters.Add("p_owner_values_imported_at", game.OwnerValuesImportedAt);
 		parameters.Add("p_pending_rating_request_id", game.PendingRatingRequestId);
+		parameters.Add("p_rating_send_state", game.RatingSendState is { } sendState ? SendStateText(sendState) : null);
+		parameters.Add("p_rating_known_on_bgg", game.RatingKnownOnBgg);
 		await connection.ExecuteAsync(Call("update_collected_game_owner_values", parameters, cancellationToken));
 	}
 
@@ -185,6 +187,22 @@ public sealed class PostgresCollectedGameRepository : ICollectedGameRepository
 		_ => throw new InvalidOperationException($"Unknown BGG status '{status}'.")
 	};
 
+	private static string SendStateText(OwnerValueSendState state) => state switch
+	{
+		OwnerValueSendState.Pending => "pending",
+		OwnerValueSendState.WaitingForBgg => "waiting",
+		OwnerValueSendState.Failed => "failed",
+		_ => throw new ArgumentOutOfRangeException(nameof(state), state, null)
+	};
+
+	private static OwnerValueSendState ParseSendState(string state) => state switch
+	{
+		"pending" => OwnerValueSendState.Pending,
+		"waiting" => OwnerValueSendState.WaitingForBgg,
+		"failed" => OwnerValueSendState.Failed,
+		_ => throw new InvalidOperationException($"Unknown send state '{state}'.")
+	};
+
 	private static CollectedGame MapToDomain(GameRow row)
 	{
 		var game = CollectedGame.Reconstitute(
@@ -241,7 +259,9 @@ public sealed class PostgresCollectedGameRepository : ICollectedGameRepository
 			ownerValues: new OwnerValues(row.OwnerRating, row.OwnerWeightVote, row.OwnerBestPlayerCounts, row.OwnerAgeVote),
 			importedOwnerValues: new OwnerValues(row.ImportedOwnerRating, row.ImportedOwnerWeightVote, row.ImportedOwnerBestPlayerCounts, row.ImportedOwnerAgeVote),
 			ownerValuesImportedAt: row.OwnerValuesImportedAt,
-			pendingRatingRequestId: row.PendingRatingRequestId
+			pendingRatingRequestId: row.PendingRatingRequestId,
+			ratingSendState: row.RatingSendState is null ? null : ParseSendState(row.RatingSendState),
+			ratingKnownOnBgg: row.RatingKnownOnBgg
 		);
 
 		game.SetExpansionCount(row.ExpansionCount);

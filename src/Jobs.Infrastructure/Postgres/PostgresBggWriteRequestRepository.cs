@@ -173,6 +173,28 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 		return await connection.ExecuteScalarAsync<int>(Call("cancel_unsent_bgg_rating", parameters, cancellationToken));
 	}
 
+	public async Task<string?> CancelUnsentAsync(Guid requestId, string account, string jobType, DateTimeOffset at, CancellationToken cancellationToken = default)
+	{
+		await using var connection = new NpgsqlConnection(_connectionString);
+		var parameters = new DynamicParameters();
+		parameters.Add("p_id", requestId);
+		parameters.Add("p_account", account);
+		parameters.Add("p_job_type", jobType);
+		parameters.Add("p_at", at);
+		return await connection.ExecuteScalarAsync<string?>(Call("cancel_unsent_bgg_write_request", parameters, cancellationToken));
+	}
+
+	public async Task<string?> ReopenAsync(Guid requestId, string account, string jobType, DateTimeOffset at, CancellationToken cancellationToken = default)
+	{
+		await using var connection = new NpgsqlConnection(_connectionString);
+		var parameters = new DynamicParameters();
+		parameters.Add("p_id", requestId);
+		parameters.Add("p_account", account);
+		parameters.Add("p_job_type", jobType);
+		parameters.Add("p_at", at);
+		return await connection.ExecuteScalarAsync<string?>(Call("reopen_bgg_write_request", parameters, cancellationToken));
+	}
+
 	public async Task<string?> GetErrorAsync(Guid requestId, CancellationToken cancellationToken = default)
 	{
 		await using var connection = new NpgsqlConnection(_connectionString);
