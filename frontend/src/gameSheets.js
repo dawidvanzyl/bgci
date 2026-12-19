@@ -3,6 +3,7 @@ import { sheetCalloutHtml, viewOnBggLink } from './gameMarkup.js';
 import { esc } from './helpers.js';
 import { RATING_WHOLES } from './ratingModel.js';
 import { bottomSheet } from './shelfMarkup.js';
+import { WEIGHT_OPTIONS } from './weightModel.js';
 
 const sheetBox = (testId, role, title, content) =>
 	`<div class="scrim"><div class="modal" role="${role}" aria-modal="true" aria-labelledby="game-sheet-title" data-testid="${testId}"><h2 id="game-sheet-title">${esc(title)}</h2>${content}</div></div>`;
@@ -81,6 +82,34 @@ export function ratingSheetHtml(state, view, { phone, callout = null }) {
 	if (phone) return bottomSheet('rating-sheet', 'Your rating', body, `${clearButton(view, 'pill')}${saveButton(view)}`);
 	const actions = `<div class="sheet-actions">${saveButton(view)}${pill('Cancel', 'rating-cancel', 'close-sheet')}${clearButton(view, 'pill end')}</div>`;
 	return sheetBox('rating-sheet', 'dialog', 'Your rating', `${body}${actions}`);
+}
+
+function weightBodyHtml(state, callout) {
+	const levels = WEIGHT_OPTIONS.map(
+		({ level, text }) =>
+			`<button type="button" aria-pressed="${state.level === level}" data-act="weight-level" data-value="${level}" data-testid="weight-level-${level}">${esc(text)}</button>`
+	).join('');
+	return `${sheetCalloutHtml(callout, 'weight')}<div class="opt" role="group" aria-label="Your weight vote">${levels}</div>${errorLine('weight-error')}`;
+}
+
+const clearVoteButton = (view, className) =>
+	view.canClear ? pill('Clear vote', 'weight-clear', 'clear-weight', className) : '';
+
+const saveVoteButton = (view) =>
+	pill('Save', 'weight-save', 'save-weight', 'pill primary', view.canSave ? '' : ' disabled');
+
+/** The weight sheet: a modal on a wide page and a bottom sheet on a phone, where the close button is Cancel. */
+export function weightSheetHtml(state, view, { phone, callout = null }) {
+	const body = weightBodyHtml(state, callout);
+	if (phone)
+		return bottomSheet(
+			'weight-sheet',
+			'Your weight vote',
+			body,
+			`${clearVoteButton(view, 'pill')}${saveVoteButton(view)}`
+		);
+	const actions = `<div class="sheet-actions">${saveVoteButton(view)}${pill('Cancel', 'weight-cancel', 'close-sheet')}${clearVoteButton(view, 'pill end')}</div>`;
+	return sheetBox('weight-sheet', 'dialog', 'Your weight vote', `${body}${actions}`);
 }
 
 export function actionsSheetHtml(game, { canEdit, expansionCount }) {

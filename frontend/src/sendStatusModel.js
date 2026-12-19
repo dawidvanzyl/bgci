@@ -1,4 +1,4 @@
-const VALUE_NAMES = {
+export const VALUE_NAMES = {
 	rating: { long: 'rating', short: 'Rating' },
 	weight: { long: 'weight vote', short: 'Weight' },
 	players: { long: 'player count vote', short: 'Player count' },
@@ -7,17 +7,20 @@ const VALUE_NAMES = {
 
 const ACTION_LABELS = { retry: 'Retry now', cancel: 'Cancel send', cancelClear: 'Cancel clear' };
 
+const SEND_FIELDS = [
+	{ key: 'rating', value: 'ownerRating', status: 'ownerRatingStatus', waits: 'ownerRatingWaitsForBgg' },
+	{ key: 'weight', value: 'ownerWeightVote', status: 'ownerWeightStatus', waits: 'ownerWeightWaitsForBgg' },
+];
+
 export function valueSends(game) {
-	const sends = [];
-	if (game.ownerRatingStatus === 'pending' || game.ownerRatingStatus === 'failed') {
-		sends.push({
-			key: 'rating',
-			status: game.ownerRatingStatus,
-			cleared: game.ownerRating == null,
-			waitsForBgg: Boolean(game.ownerRatingWaitsForBgg),
-		});
-	}
-	return sends;
+	return SEND_FIELDS.filter(({ status }) => game[status] === 'pending' || game[status] === 'failed').map(
+		({ key, value, status, waits }) => ({
+			key,
+			status: game[status],
+			cleared: game[value] == null,
+			waitsForBgg: Boolean(game[waits]),
+		})
+	);
 }
 
 const cancelLabel = (send) => (send.cleared ? ACTION_LABELS.cancelClear : ACTION_LABELS.cancel);

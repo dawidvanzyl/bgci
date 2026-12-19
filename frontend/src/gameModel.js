@@ -5,7 +5,8 @@ import { relativeDate } from './relativeDate.js';
 import { timeToNextRun } from './relativeTime.js';
 import { statusCallout, valueSends } from './sendStatusModel.js';
 import { playTimeOf } from './shelfFilters.js';
-import { WEIGHT_LEVELS, weightLevel, weightText, weightTooltipText } from './weightLevels.js';
+import { VALUE_NAMES } from './sendStatusModel.js';
+import { weightLevel, weightText, weightTooltipText, weightVoteText } from './weightLevels.js';
 
 const STATUS_WORDS = { sent: 'Sent', pending: 'Pending', failed: 'Failed', hand: 'By hand' };
 
@@ -161,28 +162,44 @@ const PENDING_CHIP = { key: 'pending', word: 'Pending' };
 
 const FAILED_CHIP = { key: 'failed', word: 'Failed' };
 
-function ratingYoursCell(game, other, open) {
-	const chip = { pending: PENDING_CHIP, failed: FAILED_CHIP }[game.ownerRatingStatus] ?? null;
-	if (game.ownerRating != null) return yoursCell('rating', 'Rating', ratingText(game.ownerRating), 'change', chip);
-	if (chip) return yoursCell('rating', 'Rating', 'Cleared', null, chip);
-	return other || open ? yoursCell('rating', 'Rating', '+ Add yours', 'add') : null;
+const VALUE_FIELDS = {
+	rating: { value: 'ownerRating', status: 'ownerRatingStatus', text: ratingText },
+	weight: { value: 'ownerWeightVote', status: 'ownerWeightStatus', text: weightVoteText },
+};
+
+const hasValueOrSend = (game, key) => game[VALUE_FIELDS[key].value] != null || game[VALUE_FIELDS[key].status] != null;
+
+/** A rating or a weight vote: its value with a Change control, Cleared with its chip, or + Add yours beside another value. */
+function valueYoursCell(game, key, other, open) {
+	const field = VALUE_FIELDS[key];
+	const label = VALUE_NAMES[key].short;
+	const value = game[field.value];
+	const chip = { pending: PENDING_CHIP, failed: FAILED_CHIP }[game[field.status]] ?? null;
+	if (value != null) return yoursCell(key, label, field.text(value), 'change', chip);
+	if (chip) return yoursCell(key, label, 'Cleared', null, chip);
+	return other || open ? yoursCell(key, label, '+ Add yours', 'add') : null;
 }
 
 /**
  * My values of a game page. A game added by hand has none. A value I do not have is left out with its heading, except
- * the rating, which offers `+ Add yours` beside another value or when the table was opened from the line.
+ * the rating and the weight vote, which offer `+ Add yours` beside another value or when the table was opened from the line.
  */
 export function yoursTable(game, { open = false } = {}) {
 	if (!game.bggId) return null;
 	const counts = game.ownerBestPlayerCounts ?? [];
-	const others = [
-		game.ownerWeightVote != null
-			? yoursCell('weight', 'Weight', `${game.ownerWeightVote} · ${WEIGHT_LEVELS[game.ownerWeightVote - 1].label}`)
-			: null,
-		counts.length ? yoursCell('players', 'Player count', `Best with ${counts.join(', ')}`) : null,
-		game.ownerAgeVote != null ? yoursCell('age', 'Age', `${game.ownerAgeVote} and up`) : null,
+	const held = {
+		rating: hasValueOrSend(game, 'rating'),
+		weight: hasValueOrSend(game, 'weight'),
+		players: counts.length > 0,
+		age: game.ownerAgeVote != null,
+	};
+	const besides = (key) => Object.entries(held).some(([other, has]) => other !== key && has);
+	const cells = [
+		valueYoursCell(game, 'rating', besides('rating'), open),
+		valueYoursCell(game, 'weight', besides('weight'), open),
+		held.players ? yoursCell('players', 'Player count', `Best with ${counts.join(', ')}`) : null,
+		held.age ? yoursCell('age', 'Age', `${game.ownerAgeVote} and up`) : null,
 	].filter(Boolean);
-	const cells = [ratingYoursCell(game, others.length > 0, open), ...others].filter(Boolean);
 	return { cells, emptyText: cells.length ? null : YOURS_EMPTY_TEXT, addYours: cells.length === 0 };
 }
 
@@ -269,7 +286,8 @@ function reasonOf(error) {
 
 const CHECK_AND_RETRY = 'Check that the app is running, then try again.';
 
-export const ratingErrorText = (clearing) => `The rating was not ${clearing ? 'cleared' : 'saved'}. ${CHECK_AND_RETRY}`;
+export const valueErrorText = (key, clearing) =>
+	`The ${VALUE_NAMES[key].long} was not ${clearing ? 'cleared' : 'saved'}. ${CHECK_AND_RETRY}`;
 
 export const sendErrorText = (kind) =>
 	`The change was not ${kind === 'retry' ? 'retried' : 'cancelled'}. ${CHECK_AND_RETRY}`;

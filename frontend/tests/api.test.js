@@ -1,10 +1,10 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-let loadGames, syncBgg, searchBgg, saveGameFromBgg, addFromBgg, deleteGame, saveRating, BggAddRefusedError;
+let loadGames, syncBgg, searchBgg, saveGameFromBgg, addFromBgg, deleteGame, saveOwnerValue, BggAddRefusedError;
 
 beforeAll(async () => {
 	vi.stubGlobal('window', {});
-	({ loadGames, syncBgg, searchBgg, saveGameFromBgg, addFromBgg, deleteGame, saveRating } =
+	({ loadGames, syncBgg, searchBgg, saveGameFromBgg, addFromBgg, deleteGame, saveOwnerValue } =
 		await import('../src/api.js'));
 	({ BggAddRefusedError } = await import('../src/bggRefusal.js'));
 	vi.unstubAllGlobals();
@@ -14,12 +14,34 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-describe('saveRating', () => {
+describe('saveOwnerValue', () => {
+	it('puts the weight vote of the game', { tags: ['194UC10'] }, async () => {
+		const fetchStub = vi.fn(async () => ({ ok: true, status: 204, text: async () => '' }));
+		vi.stubGlobal('fetch', fetchStub);
+
+		await saveOwnerValue('g1', 'weight', { weightVote: 3 });
+
+		expect(fetchStub).toHaveBeenCalledWith('/api/games/g1/owner-values/weight', {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ weightVote: 3 }),
+		});
+	});
+
+	it('sends a delete of the weight vote for a clear', { tags: ['194UC10'] }, async () => {
+		const fetchStub = vi.fn(async () => ({ ok: true, status: 204, text: async () => '' }));
+		vi.stubGlobal('fetch', fetchStub);
+
+		await saveOwnerValue('g1', 'weight', { clear: true });
+
+		expect(fetchStub).toHaveBeenCalledWith('/api/games/g1/owner-values/weight', { method: 'DELETE' });
+	});
+
 	it('puts the rating of the game', { tags: ['192UC14'] }, async () => {
 		const fetchStub = vi.fn(async () => ({ ok: true, status: 204, text: async () => '' }));
 		vi.stubGlobal('fetch', fetchStub);
 
-		await saveRating('g1', { rating: 8.5 });
+		await saveOwnerValue('g1', 'rating', { rating: 8.5 });
 
 		expect(fetchStub).toHaveBeenCalledWith('/api/games/g1/owner-values/rating', {
 			method: 'PUT',
@@ -32,7 +54,7 @@ describe('saveRating', () => {
 		const fetchStub = vi.fn(async () => ({ ok: true, status: 204, text: async () => '' }));
 		vi.stubGlobal('fetch', fetchStub);
 
-		await saveRating('g1', { clear: true });
+		await saveOwnerValue('g1', 'rating', { clear: true });
 
 		expect(fetchStub).toHaveBeenCalledWith('/api/games/g1/owner-values/rating', { method: 'DELETE' });
 	});
@@ -43,7 +65,7 @@ describe('saveRating', () => {
 			vi.fn(async () => ({ ok: false, status: 409, text: async () => '{"reason":"rating-not-allowed"}' }))
 		);
 
-		const error = await saveRating('g1', { rating: 7.3 }).catch((err) => err);
+		const error = await saveOwnerValue('g1', 'rating', { rating: 7.3 }).catch((err) => err);
 
 		expect(error.message).toBe('{"reason":"rating-not-allowed"}');
 	});

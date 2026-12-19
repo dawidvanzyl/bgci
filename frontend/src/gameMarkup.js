@@ -1,5 +1,5 @@
 import { esc } from './helpers.js';
-import { actionLabel } from './sendStatusModel.js';
+import { VALUE_NAMES, actionLabel } from './sendStatusModel.js';
 import { stateBox } from './shelfMarkup.js';
 
 export const gameHref = (id) => `#/game/${esc(id)}`;
@@ -35,7 +35,7 @@ const actionsHtml = (callout, testIds, acts) =>
 	`<div class="acts">${callout.actions
 		.map(
 			(action) =>
-				`<button type="button" class="pill sm" data-act="${acts[action]}" data-testid="${testIds[action]}">${esc(actionLabel(action, callout))}</button>`
+				`<button type="button" class="pill sm" data-act="${acts[action]}" data-key="${esc(callout.key)}" data-testid="${testIds[action]}">${esc(actionLabel(action, callout))}</button>`
 		)
 		.join('')}</div>`;
 
@@ -64,7 +64,8 @@ export function sheetCalloutHtml(callout, testPrefix) {
 	if (!callout) return '';
 	const tone = callout.kind === 'failed' ? 'fail' : 'pend';
 	const ids = { retry: `${testPrefix}-retry`, cancel: `${testPrefix}-cancel-send` };
-	return `<div class="callout ${tone}" data-testid="${testPrefix}-send-${callout.kind === 'failed' ? 'failed' : 'pending'}">${esc(callout.text)}${actionsHtml(callout, ids, { retry: 'retry-send', cancel: 'cancel-send' })}</div>`;
+	const keyed = { ...callout, key: testPrefix };
+	return `<div class="callout ${tone}" data-testid="${testPrefix}-send-${callout.kind === 'failed' ? 'failed' : 'pending'}">${esc(callout.text)}${actionsHtml(keyed, ids, { retry: 'retry-send', cancel: 'cancel-send' })}</div>`;
 }
 
 function bggCellHtml({ key, value, note, phoneNote, title, noVotes }, phone) {
@@ -100,10 +101,11 @@ const yoursValueHtml = ({ key, value }) => `<span data-testid="yours-${key}">${e
 
 function yoursControlHtml(cell) {
 	const value = yoursValueHtml(cell);
+	const { long } = VALUE_NAMES[cell.key];
 	if (cell.control === 'change') {
-		return `<button type="button" class="hc" data-act="rate" data-testid="yours-${cell.key}-change" aria-label="Change your rating: ${esc(cell.value)}">${value}<span class="ch">Change</span></button>`;
+		return `<button type="button" class="hc" data-act="edit-value" data-key="${cell.key}" data-testid="yours-${cell.key}-change" aria-label="Change your ${long}: ${esc(cell.value)}">${value}<span class="ch">Change</span></button>`;
 	}
-	return `<button type="button" class="hc add" data-act="rate" data-testid="yours-${cell.key}-add" aria-label="Add your rating">${value}</button>`;
+	return `<button type="button" class="hc add" data-act="edit-value" data-key="${cell.key}" data-testid="yours-${cell.key}-add" aria-label="Add your ${long}">${value}</button>`;
 }
 
 function yoursCellHtml(cell) {

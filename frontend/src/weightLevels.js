@@ -14,6 +14,8 @@ export function weightLevel(weight) {
 	return WEIGHT_LEVELS.find((candidate) => weight <= candidate.max) ?? WEIGHT_LEVELS[WEIGHT_LEVELS.length - 1];
 }
 
+export const weightVoteText = (level) => `${level} · ${WEIGHT_LEVELS[level - 1].label}`;
+
 export const weightText = (weight) => Number(weight).toFixed(2);
 
 function tooltipSentence(weight, emphasise) {

@@ -9,6 +9,7 @@ import {
 	ratingText,
 	removeNote,
 	saveErrorText,
+	valueErrorText,
 	yoursTable,
 } from '../src/gameModel.js';
 import { createGame } from './factories/gameFactory.js';
@@ -407,11 +408,12 @@ describe('the Yours table', () => {
 		expect(yoursOf(ownerGame({ ownerRating: rating })).cells[0].value).toBe(text);
 	});
 
-	it('leaves out the cells of the values I do not have, with no placeholder', { tags: ['191UC16'] }, () => {
+	it('leaves out the player count and age cells of the values I do not have', { tags: ['191UC16'] }, () => {
 		const table = yoursOf(ownerGame({ ownerRating: 8.5 }));
 
 		expect(table.cells.map(({ key, label, value }) => ({ key, label, value }))).toEqual([
 			{ key: 'rating', label: 'Rating', value: '8.5' },
+			{ key: 'weight', label: 'Weight', value: '+ Add yours' },
 		]);
 		expect(table.emptyText).toBeNull();
 	});
@@ -474,7 +476,7 @@ describe('the Yours table', () => {
 				control: 'add',
 				chip: null,
 			});
-			expect(table.cells[1]).toMatchObject({ key: 'weight', control: null, chip: null });
+			expect(table.cells[1]).toMatchObject({ key: 'weight', control: 'change', chip: null });
 			expect(table.addYours).toBe(false);
 		}
 	);
@@ -486,20 +488,25 @@ describe('the Yours table', () => {
 		expect(table.addYours).toBe(true);
 	});
 
-	it('opens one rating cell with + Add yours and no line when the table is opened', { tags: ['192UC18'] }, () => {
-		const table = yoursTable(ownerGame({}), { open: true });
+	it(
+		'opens the rating and weight cells with + Add yours and no line when the table is opened',
+		{ tags: ['192UC18'] },
+		() => {
+			const table = yoursTable(ownerGame({}), { open: true });
 
-		expect(table.cells.map(({ key, value, control }) => ({ key, value, control }))).toEqual([
-			{ key: 'rating', value: '+ Add yours', control: 'add' },
-		]);
-		expect(table.emptyText).toBeNull();
-		expect(table.addYours).toBe(false);
-	});
+			expect(table.cells.map(({ key, value, control }) => ({ key, value, control }))).toEqual([
+				{ key: 'rating', value: '+ Add yours', control: 'add' },
+				{ key: 'weight', value: '+ Add yours', control: 'add' },
+			]);
+			expect(table.emptyText).toBeNull();
+			expect(table.addYours).toBe(false);
+		}
+	);
 
 	it('passes the opened state from the page model to the table', { tags: ['192UC18'] }, () => {
 		const model = modelOf(ownerGame({}), { yoursOpen: true });
 
-		expect(model.yoursTable.cells).toHaveLength(1);
+		expect(model.yoursTable.cells).toHaveLength(2);
 	});
 });
 
@@ -507,6 +514,80 @@ describe('value send callouts and chips', () => {
 	const ownerGame = (overrides) =>
 		bggGame({ ownerRating: null, ownerWeightVote: null, ownerBestPlayerCounts: [], ownerAgeVote: null, ...overrides });
 	const yoursOf = (game) => modelOf(game).yoursTable;
+
+	it('shows a pending weight vote with its level and a Pending chip', { tags: ['194UC11'] }, () => {
+		const cell = yoursOf(ownerGame({ ownerWeightVote: 3, ownerWeightStatus: 'pending' })).cells[1];
+
+		expect(cell).toEqual({
+			key: 'weight',
+			label: 'Weight',
+			value: '3 · Adept',
+			control: 'change',
+			chip: { key: 'pending', word: 'Pending' },
+		});
+	});
+
+	it('shows a failed weight vote with its level and a Failed chip', { tags: ['194UC11'] }, () => {
+		const cell = yoursOf(ownerGame({ ownerWeightVote: 3, ownerWeightStatus: 'failed' })).cells[1];
+
+		expect(cell).toMatchObject({ value: '3 · Adept', control: 'change', chip: { key: 'failed', word: 'Failed' } });
+	});
+
+	it('shows a cleared weight vote as Cleared with its chip and no control', { tags: ['194UC11'] }, () => {
+		const pending = yoursOf(ownerGame({ ownerWeightStatus: 'pending' })).cells[1];
+		const failed = yoursOf(ownerGame({ ownerWeightStatus: 'failed' })).cells[1];
+
+		expect(pending).toEqual({
+			key: 'weight',
+			label: 'Weight',
+			value: 'Cleared',
+			control: null,
+			chip: { key: 'pending', word: 'Pending' },
+		});
+		expect(failed).toMatchObject({ value: 'Cleared', control: null, chip: { key: 'failed', word: 'Failed' } });
+	});
+
+	it('offers + Add yours for a missing weight vote beside a rating', { tags: ['194UC12'] }, () => {
+		const table = yoursOf(ownerGame({ ownerRating: 8 }));
+
+		expect(table.cells[1]).toEqual({
+			key: 'weight',
+			label: 'Weight',
+			value: '+ Add yours',
+			control: 'add',
+			chip: null,
+		});
+	});
+
+	it('offers + Add yours for the rating and the weight vote when the table is opened', { tags: ['194UC12'] }, () => {
+		const table = yoursTable(ownerGame({}), { open: true });
+
+		expect(table.cells.map(({ key, control }) => ({ key, control }))).toEqual([
+			{ key: 'rating', control: 'add' },
+			{ key: 'weight', control: 'add' },
+		]);
+	});
+
+	it('keeps the table for a pending clear of another value', { tags: ['194UC12'] }, () => {
+		const table = yoursOf(ownerGame({ ownerWeightStatus: 'pending' }));
+
+		expect(table.cells.map(({ key, value }) => ({ key, value }))).toEqual([
+			{ key: 'rating', value: '+ Add yours' },
+			{ key: 'weight', value: 'Cleared' },
+		]);
+	});
+
+	it('words the error of a failed weight vote save and clear', { tags: ['194UC11'] }, () => {
+		expect(valueErrorText('weight', false)).toBe(
+			'The weight vote was not saved. Check that the app is running, then try again.'
+		);
+		expect(valueErrorText('weight', true)).toBe(
+			'The weight vote was not cleared. Check that the app is running, then try again.'
+		);
+		expect(valueErrorText('rating', false)).toBe(
+			'The rating was not saved. Check that the app is running, then try again.'
+		);
+	});
 
 	it('shows a failed rating with its value, a Change control and a Failed chip', { tags: ['193UC13'] }, () => {
 		const cell = yoursOf(ownerGame({ ownerRating: 8, ownerRatingStatus: 'failed' })).cells[0];

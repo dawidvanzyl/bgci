@@ -210,6 +210,16 @@ export default defineConfig({
 				name: '192UC18',
 				description: 'A game with none of the four values offers Add yours on its line and opens the table',
 			},
+			{ name: '194UC9', description: 'The five weight levels build the options 1 · Apprentice to 5 · Grandmaster' },
+			{
+				name: '194UC10',
+				description: 'A chosen weight level builds a payload with the level, and a clear builds the clear flag',
+			},
+			{
+				name: '194UC11',
+				description: 'A pending, failed or cleared weight vote shows its level or Cleared with its chip',
+			},
+			{ name: '194UC12', description: 'A missing weight vote beside other values shows + Add yours' },
 			{ name: '193UC10', description: 'One failed value builds a fail callout with Retry now and Cancel send' },
 			{ name: '193UC11', description: 'A failed value wins over a pending value in the status callout' },
 			{ name: '193UC12', description: 'Pending values while BGG is unreachable build the count callout' },
