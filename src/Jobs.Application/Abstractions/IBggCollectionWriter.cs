@@ -11,5 +11,7 @@ public interface IBggCollectionWriter
 
 	Task SetRatingAsync(string account, long collectionItemId, decimal? rating, CancellationToken cancellationToken = default);
 
+	Task SetWeightVoteAsync(string account, int bggId, int? weightVote, CancellationToken cancellationToken = default);
+
 	Task<long?> FindCollectionItemIdAsync(string account, int bggId, CancellationToken cancellationToken = default);
 }

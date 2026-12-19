@@ -123,6 +123,10 @@ public class RunBggLiveTestCommandHandler : IRequestHandler<RunBggLiveTestComman
 		await RateAndReadBackAsync(run, collectionItemId, 7.5m, cancellationToken);
 		await RateAndReadBackAsync(run, collectionItemId, null, cancellationToken);
 
+		run.Phase = BggLiveTestSteps.WeightVote;
+		await VoteAndReadBackAsync(run, 3, cancellationToken);
+		await VoteAndReadBackAsync(run, null, cancellationToken);
+
 		run.Phase = BggLiveTestSteps.Remove;
 		await RemoveAsync(run, collectionItemId, cancellationToken);
 		if (!await WaitUntilAsync(listed => listed.Count == 0, cancellationToken))
@@ -145,6 +149,36 @@ public class RunBggLiveTestCommandHandler : IRequestHandler<RunBggLiveTestComman
 		}
 	}
 
+	private async Task VoteAndReadBackAsync(BggLiveTestRun run, int? weightVote, CancellationToken cancellationToken)
+	{
+		run.WeightVoteQueued = true;
+		run.WeightVoteCleared = false;
+		var requestId = await QueueAsync(run, _queue.QueueWeightVoteAsync(_bggId, weightVote, cancellationToken));
+		await WaitForSentAsync(run, requestId, cancellationToken);
+
+		var readBack = await _reader.ReadWeightVoteAsync(_bggId, cancellationToken);
+		if (readBack != weightVote)
+		{
+			var expected = weightVote is { } value ? value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "empty";
+			var actual = readBack is { } found ? found.ToString(System.Globalization.CultureInfo.InvariantCulture) : "empty";
+			throw Fail(BggLiveTestSteps.WeightVote, BggLiveTestFailureKind.WriteRefused, $"The weight vote read back is {actual}, not {expected}.");
+		}
+
+		run.WeightVoteCleared = weightVote is null;
+	}
+
+	private async Task ClearLeftWeightVoteAsync(BggLiveTestRun run, CancellationToken cancellationToken)
+	{
+		try
+		{
+			await VoteAndReadBackAsync(run, null, cancellationToken);
+		}
+		catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+		{
+			run.Failures.Add(Classify(ex, run.Phase));
+		}
+	}
+
 	private async Task CleanUpAfterAsync(BggLiveTestRun run, LiveTestGame game, CancellationToken cancellationToken)
 	{
 		if (run.LoginFailedBeforeAdd)
@@ -155,6 +189,9 @@ public class RunBggLiveTestCommandHandler : IRequestHandler<RunBggLiveTestComman
 		run.Phase = BggLiveTestSteps.Cleanup;
 		try
 		{
+			if (run.WeightVoteQueued && !run.WeightVoteCleared)
+				await ClearLeftWeightVoteAsync(run, linked.Token);
+
 			if (run.AddRequestId is { } addRequestId)
 				await _queue.CancelAsync(addRequestId, linked.Token);
 

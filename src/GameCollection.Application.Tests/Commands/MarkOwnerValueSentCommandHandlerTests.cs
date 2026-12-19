@@ -1,3 +1,4 @@
+using GameCollection.Application.Abstractions;
 using GameCollection.Application.Commands;
 using GameCollection.Domain.Aggregates;
 using GameCollection.Domain.ValueObjects;
@@ -10,15 +11,15 @@ using Xunit;
 
 namespace GameCollection.Application.Tests.Commands;
 
-public sealed class MarkOwnerRatingSentCommandHandlerTests : IClassFixture<GameCollectionTestFixture>
+public sealed class MarkOwnerValueSentCommandHandlerTests : IClassFixture<GameCollectionTestFixture>
 {
 	private readonly GameCollectionTestContext _context;
-	private readonly MarkOwnerRatingSentCommandHandler _handler;
+	private readonly MarkOwnerValueSentCommandHandler _handler;
 
-	public MarkOwnerRatingSentCommandHandlerTests(GameCollectionTestFixture fixture)
+	public MarkOwnerValueSentCommandHandlerTests(GameCollectionTestFixture fixture)
 	{
 		_context = fixture.CreateContext();
-		_handler = _context.ServiceProvider.GetRequiredService<MarkOwnerRatingSentCommandHandler>();
+		_handler = _context.ServiceProvider.GetRequiredService<MarkOwnerValueSentCommandHandler>();
 	}
 
 	[Fact]
@@ -29,7 +30,7 @@ public sealed class MarkOwnerRatingSentCommandHandlerTests : IClassFixture<GameC
 		var game = CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(8m, null, [], null), pendingRatingRequestId: requestId);
 		_context.Repositories.HasStored(game);
 
-		var result = await _handler.Handle(new MarkOwnerRatingSentCommand(game.Id.Value, requestId), CancellationToken.None);
+		var result = await _handler.Handle(new MarkOwnerValueSentCommand(game.Id.Value, requestId, OwnerValueSendKind.Rating), CancellationToken.None);
 
 		result.ShouldBeTrue();
 		game.PendingRatingRequestId.ShouldBeNull();
@@ -47,7 +48,7 @@ public sealed class MarkOwnerRatingSentCommandHandlerTests : IClassFixture<GameC
 		var game = CollectedGameFactory.CreateStoredBgg(pendingRatingRequestId: newer);
 		_context.Repositories.HasStored(game);
 
-		var result = await _handler.Handle(new MarkOwnerRatingSentCommand(game.Id.Value, Guid.NewGuid()), CancellationToken.None);
+		var result = await _handler.Handle(new MarkOwnerValueSentCommand(game.Id.Value, Guid.NewGuid(), OwnerValueSendKind.Rating), CancellationToken.None);
 
 		result.ShouldBeFalse();
 		game.PendingRatingRequestId.ShouldBe(newer);
@@ -60,7 +61,7 @@ public sealed class MarkOwnerRatingSentCommandHandlerTests : IClassFixture<GameC
 	[Trait("AC", "192UC7")]
 	public async Task Handle_UnknownGame_ReturnsFalse()
 	{
-		var result = await _handler.Handle(new MarkOwnerRatingSentCommand(Guid.NewGuid(), Guid.NewGuid()), CancellationToken.None);
+		var result = await _handler.Handle(new MarkOwnerValueSentCommand(Guid.NewGuid(), Guid.NewGuid(), OwnerValueSendKind.Rating), CancellationToken.None);
 
 		result.ShouldBeFalse();
 	}

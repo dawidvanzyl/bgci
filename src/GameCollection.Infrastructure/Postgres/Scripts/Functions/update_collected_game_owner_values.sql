@@ -11,7 +11,10 @@ CREATE OR REPLACE FUNCTION update_collected_game_owner_values(
 	p_owner_values_imported_at timestamptz,
 	p_pending_rating_request_id uuid,
 	p_rating_send_state text,
-	p_rating_known_on_bgg numeric
+	p_rating_known_on_bgg numeric,
+	p_pending_weight_request_id uuid,
+	p_weight_send_state text,
+	p_weight_known_on_bgg integer
 )
 RETURNS void
 LANGUAGE sql
@@ -28,6 +31,9 @@ AS $body$
 		owner_values_imported_at = p_owner_values_imported_at,
 		pending_rating_request_id = p_pending_rating_request_id,
 		rating_send_state = p_rating_send_state,
-		rating_known_on_bgg = p_rating_known_on_bgg
+		rating_known_on_bgg = p_rating_known_on_bgg,
+		pending_weight_request_id = p_pending_weight_request_id,
+		weight_send_state = p_weight_send_state,
+		weight_known_on_bgg = p_weight_known_on_bgg
 	WHERE id = p_id;
 $body$;

@@ -65,7 +65,7 @@ public sealed class ClearOwnerRatingCommandHandlerTests : IClassFixture<GameColl
 		var game = CollectedGameFactory.CreateManual();
 		_context.Repositories.HasStored(game);
 
-		await Should.ThrowAsync<RatingNeedsBggGameException>(
+		await Should.ThrowAsync<OwnerValueNeedsBggGameException>(
 			() => _handler.Handle(new ClearOwnerRatingCommand(game.Id.Value), CancellationToken.None));
 	}
 

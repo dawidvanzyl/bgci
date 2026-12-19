@@ -777,7 +777,8 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 		long? collectionItemId = null,
 		int bggId = 230802,
 		string account = "owner",
-		decimal? rating = null)
+		decimal? rating = null,
+		int? weightVote = null)
 	{
 		var game = gameId ?? Guid.NewGuid();
 		Guid? rowGame = account == "owner" ? game : null;
@@ -792,6 +793,7 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 			$"{kind.ToString().ToLowerInvariant()}:{game}",
 			_createdAt,
 			rating,
+			weightVote,
 			TestContext.Current.CancellationToken);
 	}
 }

@@ -10,4 +10,5 @@ public sealed record BggWriteRequest(
 	string Account,
 	BggWriteRequestStatus Status,
 	int Attempts,
-	decimal? Rating);
+	decimal? Rating,
+	int? WeightVote = null);

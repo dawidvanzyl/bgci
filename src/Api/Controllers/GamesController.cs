@@ -1,6 +1,7 @@
 using Api.Requests;
 using Api.Responses;
 using GameCollection.Application;
+using GameCollection.Application.Abstractions;
 using GameCollection.Application.Commands;
 using GameCollection.Application.DTOs;
 using GameCollection.Application.Queries;
@@ -163,7 +164,7 @@ public class GamesController : ControllerBase
 		{
 			return NotFound();
 		}
-		catch (RatingNeedsBggGameException)
+		catch (OwnerValueNeedsBggGameException)
 		{
 			return Conflict(new RatingRefusal(RatingRefusal.HandGame));
 		}
@@ -185,7 +186,7 @@ public class GamesController : ControllerBase
 		{
 			return NotFound();
 		}
-		catch (RatingNeedsBggGameException)
+		catch (OwnerValueNeedsBggGameException)
 		{
 			return Conflict(new RatingRefusal(RatingRefusal.HandGame));
 		}
@@ -196,7 +197,7 @@ public class GamesController : ControllerBase
 	{
 		try
 		{
-			await _mediator.Send(new RetryOwnerRatingSendCommand(id), cancellationToken);
+			await _mediator.Send(new RetryOwnerValueSendCommand(id, OwnerValueSendKind.Rating), cancellationToken);
 			return Accepted();
 		}
 		catch (KeyNotFoundException)
@@ -214,7 +215,7 @@ public class GamesController : ControllerBase
 	{
 		try
 		{
-			await _mediator.Send(new CancelOwnerRatingSendCommand(id), cancellationToken);
+			await _mediator.Send(new CancelOwnerValueSendCommand(id, OwnerValueSendKind.Rating), cancellationToken);
 			return NoContent();
 		}
 		catch (KeyNotFoundException)
@@ -224,6 +225,85 @@ public class GamesController : ControllerBase
 		catch (NothingToSendException)
 		{
 			return Conflict(new RatingRefusal(RatingRefusal.NothingToSend));
+		}
+	}
+
+	[HttpPut("{id:guid}/owner-values/weight")]
+	public async Task<IActionResult> SetWeightVote(
+		Guid id,
+		[FromBody] SetWeightVoteRequest request,
+		CancellationToken cancellationToken)
+	{
+		try
+		{
+			await _mediator.Send(new SetOwnerWeightVoteCommand(id, request.WeightVote), cancellationToken);
+			return NoContent();
+		}
+		catch (KeyNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (OwnerValueNeedsBggGameException)
+		{
+			return Conflict(new WeightVoteRefusal(WeightVoteRefusal.HandGame));
+		}
+		catch (InvalidOwnerWeightVoteException)
+		{
+			return Conflict(new WeightVoteRefusal(WeightVoteRefusal.InvalidWeightVote));
+		}
+	}
+
+	[HttpDelete("{id:guid}/owner-values/weight")]
+	public async Task<IActionResult> ClearWeightVote(Guid id, CancellationToken cancellationToken)
+	{
+		try
+		{
+			await _mediator.Send(new ClearOwnerWeightVoteCommand(id), cancellationToken);
+			return NoContent();
+		}
+		catch (KeyNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (OwnerValueNeedsBggGameException)
+		{
+			return Conflict(new WeightVoteRefusal(WeightVoteRefusal.HandGame));
+		}
+	}
+
+	[HttpPost("{id:guid}/owner-values/weight/retry")]
+	public async Task<IActionResult> RetryWeightVote(Guid id, CancellationToken cancellationToken)
+	{
+		try
+		{
+			await _mediator.Send(new RetryOwnerValueSendCommand(id, OwnerValueSendKind.Weight), cancellationToken);
+			return Accepted();
+		}
+		catch (KeyNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (NothingToSendException)
+		{
+			return Conflict(new WeightVoteRefusal(WeightVoteRefusal.NothingToSend));
+		}
+	}
+
+	[HttpPost("{id:guid}/owner-values/weight/cancel")]
+	public async Task<IActionResult> CancelWeightVote(Guid id, CancellationToken cancellationToken)
+	{
+		try
+		{
+			await _mediator.Send(new CancelOwnerValueSendCommand(id, OwnerValueSendKind.Weight), cancellationToken);
+			return NoContent();
+		}
+		catch (KeyNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (NothingToSendException)
+		{
+			return Conflict(new WeightVoteRefusal(WeightVoteRefusal.NothingToSend));
 		}
 	}
 

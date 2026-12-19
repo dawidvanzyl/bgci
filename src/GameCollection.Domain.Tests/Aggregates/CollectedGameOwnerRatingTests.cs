@@ -59,13 +59,13 @@ public sealed class CollectedGameOwnerRatingTests
 
 	[Fact]
 	[Trait("AC", "192UC6")]
-	public void RestoreOwnerRating_AfterASave_PutsBackTheRatingTheMarkAndTheSendState()
+	public void RestoreSend_AfterASave_PutsBackTheRatingTheMarkAndTheSendState()
 	{
 		var older = Guid.NewGuid();
 		var game = CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(6m, null, [], null), pendingRatingRequestId: older, ratingSendState: OwnerValueSendState.Failed, ratingKnownOnBgg: 5m);
 		game.SetOwnerRating(new OwnerRating(9m), Guid.NewGuid());
 
-		game.RestoreOwnerRating(6m, older, OwnerValueSendState.Failed, 5m);
+		game.RestoreSend(new RatingSendSnapshot(6m, 5m, older, OwnerValueSendState.Failed));
 
 		game.OwnerValues.Rating.ShouldBe(6m);
 		game.PendingRatingRequestId.ShouldBe(older);
@@ -81,7 +81,7 @@ public sealed class CollectedGameOwnerRatingTests
 		var game = CollectedGameFactory.CreateStoredBgg();
 		game.SetOwnerRating(new OwnerRating(8m), requestId);
 
-		var marked = game.MarkOwnerRatingSent(requestId);
+		var marked = game.MarkOwnerValueSent(OwnerValueKind.Rating, requestId);
 
 		marked.ShouldBeTrue();
 		game.PendingRatingRequestId.ShouldBeNull();
@@ -96,7 +96,7 @@ public sealed class CollectedGameOwnerRatingTests
 		var game = CollectedGameFactory.CreateStoredBgg();
 		game.SetOwnerRating(new OwnerRating(8m), newer);
 
-		var marked = game.MarkOwnerRatingSent(Guid.NewGuid());
+		var marked = game.MarkOwnerValueSent(OwnerValueKind.Rating, Guid.NewGuid());
 
 		marked.ShouldBeFalse();
 		game.PendingRatingRequestId.ShouldBe(newer);

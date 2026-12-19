@@ -20,6 +20,7 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 	private const string AddStep = "add";
 	private const string RemoveStep = "remove";
 	private const string RatingStep = "rating";
+	private const string WeightVoteStep = "weight vote";
 	private const string LookupStep = "collection item id lookup";
 	private const int LookupAttempts = 5;
 	private const int SummaryLength = 200;
@@ -99,6 +100,114 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 			cookie => BuildSetRatingRequest(collId, body, cookie),
 			"Item updated",
 			cancellationToken);
+	}
+
+	public async Task SetWeightVoteAsync(int bggId, int? weightVote, CancellationToken cancellationToken = default)
+	{
+		long? column = null;
+		if (weightVote is { } level)
+		{
+			column = BggOwnerPollIds.WeightLevelColumns.TryGetValue(level, out var found)
+				? found
+				: throw new ArgumentOutOfRangeException(nameof(weightVote), "A weight vote must be from 1 to 5.");
+		}
+
+		var pollId = await FindWeightPollIdAsync(bggId, cancellationToken);
+		var (endpoint, body) = column is { } columnId
+			? (BggApiEndpoints.PollAnswer, new Dictionary<string, string>
+			{
+				["pollid"] = pollId,
+				["action"] = "answer",
+				[$"q{BggOwnerPollIds.WeightQuestion}r{BggOwnerPollIds.WeightRow}"] = $"c{columnId}r{BggOwnerPollIds.WeightRow}",
+			})
+			: (BggApiEndpoints.PollClear, new Dictionary<string, string> { ["pollid"] = pollId, ["action"] = "clear" });
+
+		var (result, cookie) = await SendSignedInAsync(
+			WeightVoteStep,
+			cookie => BuildVoteRequest(endpoint, body, cookie),
+			response => response.Status == HttpStatusCode.OK && !HasPoll(response.Body),
+			cancellationToken);
+
+		if (result.Status != HttpStatusCode.OK || !HasPoll(result.Body))
+		{
+			throw new BggWriteException(
+				WeightVoteStep,
+				$"BGG {WeightVoteStep} was not stored. Status {(int)result.Status}: {Describe(result.Body, cookie)}");
+		}
+	}
+
+	public Task<int?> ReadWeightVoteAsync(int bggId, CancellationToken cancellationToken = default) =>
+		ReadPollAsync(bggId, BggOwnerPollIds.WeightPoll, BggOwnerValuesParser.ParseWeightVote, cancellationToken);
+
+	private async Task<string> FindWeightPollIdAsync(int bggId, CancellationToken cancellationToken)
+	{
+		var url = string.Format(CultureInfo.InvariantCulture, BggApiEndpoints.ItemPoll, BggOwnerPollIds.WeightPoll, bggId);
+		var (result, cookie) = await SendSignedInAsync(
+			WeightVoteStep,
+			cookie => BuildGetRequest(url, cookie),
+			response => response.Status == HttpStatusCode.OK && !HasPoll(response.Body),
+			cancellationToken);
+
+		if (result.Status != HttpStatusCode.OK)
+		{
+			throw new BggWriteException(
+				WeightVoteStep,
+				$"BGG {WeightVoteStep} poll lookup failed with status {(int)result.Status}: {Describe(result.Body, cookie)}");
+		}
+
+		try
+		{
+			return BggOwnerValuesParser.ParsePollId(result.Body);
+		}
+		catch (BggOwnerValuesSignedOutException ex)
+		{
+			throw new BggWriteException(WeightVoteStep, $"BGG {WeightVoteStep} poll lookup stayed signed out: {ex.Message}");
+		}
+	}
+
+	private async Task<(StepResult Result, string Cookie)> SendSignedInAsync(
+		string step,
+		Func<string, HttpRequestMessage> buildRequest,
+		Func<StepResult, bool> isSignedOut,
+		CancellationToken cancellationToken)
+	{
+		var cookie = await _session.GetAsync(null, LoginAsync, cancellationToken);
+		var result = await SendAsync(step, buildRequest(cookie), cancellationToken);
+
+		if (IsRejectedSession(result.Status) || isSignedOut(result))
+		{
+			cookie = await _session.GetAsync(cookie, LoginAsync, cancellationToken);
+			result = await SendAsync(step, buildRequest(cookie), cancellationToken);
+		}
+
+		return (result, cookie);
+	}
+
+	private static bool HasPoll(string body)
+	{
+		try
+		{
+			using var document = JsonDocument.Parse(body);
+			return document.RootElement.ValueKind == JsonValueKind.Object
+				&& document.RootElement.TryGetProperty("poll", out var poll)
+				&& poll.ValueKind == JsonValueKind.Object;
+		}
+		catch (JsonException)
+		{
+			return false;
+		}
+	}
+
+	private HttpRequestMessage BuildVoteRequest(string endpoint, Dictionary<string, string> body, string cookie)
+	{
+		var request = new HttpRequestMessage(HttpMethod.Post, endpoint) { Content = JsonContent(body) };
+		AddWriteHeaders(request, cookie);
+		if (_http.BaseAddress is { } baseAddress)
+		{
+			request.Headers.TryAddWithoutValidation("Origin", baseAddress.GetLeftPart(UriPartial.Authority));
+		}
+
+		return request;
 	}
 
 	public async Task<decimal?> ReadRatingAsync(long collId, CancellationToken cancellationToken = default) =>

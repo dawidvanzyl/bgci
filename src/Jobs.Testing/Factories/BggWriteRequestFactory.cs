@@ -106,4 +106,34 @@ public static class BggWriteRequestFactory
 			attempts,
 			rating);
 	}
+
+	public static BggWriteRequest CreateWeightVote(
+		Guid? id = null,
+		Guid? gameId = null,
+		int bggId = DefaultBggId,
+		int? weightVote = 3,
+		BggWriteRequestStatus status = BggWriteRequestStatus.Queued,
+		int attempts = 0)
+	{
+		return new BggWriteRequest(
+			id ?? Guid.NewGuid(),
+			BggWriteKind.Weight,
+			bggId,
+			gameId ?? Guid.NewGuid(),
+			string.Empty,
+			null,
+			"owner",
+			status,
+			attempts,
+			null,
+			weightVote);
+	}
+
+	public static BggWriteRequest CreateTestWeightVote(
+		Guid? id = null,
+		int? weightVote = 3,
+		BggWriteRequestStatus status = BggWriteRequestStatus.Sent)
+	{
+		return CreateWeightVote(id: id, weightVote: weightVote, status: status) with { GameId = null, Account = "test" };
+	}
 }

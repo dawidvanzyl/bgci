@@ -1,3 +1,4 @@
+using GameCollection.Application.Abstractions;
 using GameCollection.Application.Commands;
 using GameCollection.Domain.Aggregates;
 using GameCollection.Domain.ValueObjects;
@@ -10,11 +11,11 @@ using Xunit;
 
 namespace GameCollection.Application.Tests.Commands;
 
-public sealed class MarkOwnerRatingStateCommandHandlerTests : IClassFixture<GameCollectionTestFixture>
+public sealed class MarkOwnerValueStateCommandHandlerTests : IClassFixture<GameCollectionTestFixture>
 {
 	private readonly GameCollectionTestContext _context;
 
-	public MarkOwnerRatingStateCommandHandlerTests(GameCollectionTestFixture fixture)
+	public MarkOwnerValueStateCommandHandlerTests(GameCollectionTestFixture fixture)
 	{
 		_context = fixture.CreateContext();
 	}
@@ -26,9 +27,9 @@ public sealed class MarkOwnerRatingStateCommandHandlerTests : IClassFixture<Game
 		var requestId = Guid.NewGuid();
 		var game = CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(8m, null, [], null), pendingRatingRequestId: requestId);
 		_context.Repositories.HasStored(game);
-		var handler = _context.ServiceProvider.GetRequiredService<MarkOwnerRatingFailedCommandHandler>();
+		var handler = _context.ServiceProvider.GetRequiredService<MarkOwnerValueFailedCommandHandler>();
 
-		var result = await handler.Handle(new MarkOwnerRatingFailedCommand(game.Id.Value, requestId), CancellationToken.None);
+		var result = await handler.Handle(new MarkOwnerValueFailedCommand(game.Id.Value, requestId, OwnerValueSendKind.Rating), CancellationToken.None);
 
 		result.ShouldBeTrue();
 		game.RatingSendState.ShouldBe(OwnerValueSendState.Failed);
@@ -43,9 +44,9 @@ public sealed class MarkOwnerRatingStateCommandHandlerTests : IClassFixture<Game
 		var requestId = Guid.NewGuid();
 		var game = CollectedGameFactory.CreateStoredBgg(pendingRatingRequestId: requestId);
 		_context.Repositories.HasStored(game);
-		var handler = _context.ServiceProvider.GetRequiredService<MarkOwnerRatingWaitingCommandHandler>();
+		var handler = _context.ServiceProvider.GetRequiredService<MarkOwnerValueWaitingCommandHandler>();
 
-		var result = await handler.Handle(new MarkOwnerRatingWaitingCommand(game.Id.Value, requestId), CancellationToken.None);
+		var result = await handler.Handle(new MarkOwnerValueWaitingCommand(game.Id.Value, requestId, OwnerValueSendKind.Rating), CancellationToken.None);
 
 		result.ShouldBeTrue();
 		game.RatingSendState.ShouldBe(OwnerValueSendState.WaitingForBgg);
@@ -58,9 +59,9 @@ public sealed class MarkOwnerRatingStateCommandHandlerTests : IClassFixture<Game
 		var requestId = Guid.NewGuid();
 		var game = CollectedGameFactory.CreateStoredBgg(pendingRatingRequestId: requestId, ratingSendState: OwnerValueSendState.WaitingForBgg);
 		_context.Repositories.HasStored(game);
-		var handler = _context.ServiceProvider.GetRequiredService<MarkOwnerRatingPendingCommandHandler>();
+		var handler = _context.ServiceProvider.GetRequiredService<MarkOwnerValuePendingCommandHandler>();
 
-		var result = await handler.Handle(new MarkOwnerRatingPendingCommand(game.Id.Value, requestId), CancellationToken.None);
+		var result = await handler.Handle(new MarkOwnerValuePendingCommand(game.Id.Value, requestId, OwnerValueSendKind.Rating), CancellationToken.None);
 
 		result.ShouldBeTrue();
 		game.RatingSendState.ShouldBe(OwnerValueSendState.Pending);
@@ -73,9 +74,9 @@ public sealed class MarkOwnerRatingStateCommandHandlerTests : IClassFixture<Game
 		var newer = Guid.NewGuid();
 		var game = CollectedGameFactory.CreateStoredBgg(pendingRatingRequestId: newer);
 		_context.Repositories.HasStored(game);
-		var handler = _context.ServiceProvider.GetRequiredService<MarkOwnerRatingFailedCommandHandler>();
+		var handler = _context.ServiceProvider.GetRequiredService<MarkOwnerValueFailedCommandHandler>();
 
-		var result = await handler.Handle(new MarkOwnerRatingFailedCommand(game.Id.Value, Guid.NewGuid()), CancellationToken.None);
+		var result = await handler.Handle(new MarkOwnerValueFailedCommand(game.Id.Value, Guid.NewGuid(), OwnerValueSendKind.Rating), CancellationToken.None);
 
 		result.ShouldBeFalse();
 		game.RatingSendState.ShouldBe(OwnerValueSendState.Pending);
@@ -88,9 +89,9 @@ public sealed class MarkOwnerRatingStateCommandHandlerTests : IClassFixture<Game
 	[Trait("AC", "193UC9")]
 	public async Task MarkWaiting_UnknownGame_ReturnsFalse()
 	{
-		var handler = _context.ServiceProvider.GetRequiredService<MarkOwnerRatingWaitingCommandHandler>();
+		var handler = _context.ServiceProvider.GetRequiredService<MarkOwnerValueWaitingCommandHandler>();
 
-		var result = await handler.Handle(new MarkOwnerRatingWaitingCommand(Guid.NewGuid(), Guid.NewGuid()), CancellationToken.None);
+		var result = await handler.Handle(new MarkOwnerValueWaitingCommand(Guid.NewGuid(), Guid.NewGuid(), OwnerValueSendKind.Rating), CancellationToken.None);
 
 		result.ShouldBeFalse();
 	}

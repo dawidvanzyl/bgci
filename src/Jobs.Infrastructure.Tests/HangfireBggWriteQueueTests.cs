@@ -1,3 +1,4 @@
+using GameCollection.Application.Abstractions;
 using GameCollection.Testing.Postgres;
 using Hangfire;
 using Hangfire.Common;
@@ -239,7 +240,7 @@ public sealed class HangfireBggWriteQueueTests
 		var cancellationToken = TestContext.Current.CancellationToken;
 		await Queue(database).QueueRemoveAsync(Guid.NewGuid(), 230802, null, cancellationToken);
 		await database.Repository.CreateAsync(
-			Guid.NewGuid(), BggWriteKind.Remove, 13, null, string.Empty, null, "test", "remove:other", DateTimeOffset.UtcNow, null, cancellationToken);
+			Guid.NewGuid(), BggWriteKind.Remove, 13, null, string.Empty, null, "test", "remove:other", DateTimeOffset.UtcNow, null, null, cancellationToken);
 
 		var ids = await Queue(database).GetPendingRemoveBggIdsAsync(cancellationToken);
 
@@ -412,7 +413,7 @@ public sealed class HangfireBggWriteQueueTests
 		await queue.QueueRatingAsync(requestId, Guid.NewGuid(), 230802, 777, 8m, cancellationToken);
 		await FailAsync(database, requestId);
 
-		var requeued = await queue.RetryRatingAsync(requestId, cancellationToken);
+		var requeued = await queue.RetrySendAsync(OwnerValueSendKind.Rating, requestId, cancellationToken);
 
 		requeued.ShouldBeTrue();
 		(await database.RequestsAsync()).ShouldHaveSingleItem().Status.ShouldBe("queued");
@@ -433,7 +434,7 @@ public sealed class HangfireBggWriteQueueTests
 		await queue.QueueRatingAsync(requestId, Guid.NewGuid(), 230802, 777, 8m, cancellationToken);
 		await database.ExecuteAsync($"update bgg_write_requests set status = '{status}'");
 
-		var requeued = await queue.RetryRatingAsync(requestId, cancellationToken);
+		var requeued = await queue.RetrySendAsync(OwnerValueSendKind.Rating, requestId, cancellationToken);
 
 		requeued.ShouldBeFalse();
 		(await database.RequestsAsync()).ShouldHaveSingleItem().Status.ShouldBe(status);
@@ -455,7 +456,7 @@ public sealed class HangfireBggWriteQueueTests
 		if (status == "failed")
 			await FailAsync(database, requestId);
 
-		var cancelled = await queue.CancelRatingAsync(requestId, cancellationToken);
+		var cancelled = await queue.CancelSendAsync(OwnerValueSendKind.Rating, requestId, cancellationToken);
 
 		cancelled.ShouldBeTrue();
 		(await database.RequestsAsync()).ShouldHaveSingleItem().Status.ShouldBe("cancelled");
@@ -476,7 +477,7 @@ public sealed class HangfireBggWriteQueueTests
 		await queue.QueueRatingAsync(requestId, Guid.NewGuid(), 230802, 777, 8m, cancellationToken);
 		await database.ExecuteAsync("update bgg_write_requests set status = 'sent'");
 
-		var cancelled = await queue.CancelRatingAsync(requestId, cancellationToken);
+		var cancelled = await queue.CancelSendAsync(OwnerValueSendKind.Rating, requestId, cancellationToken);
 
 		cancelled.ShouldBeFalse();
 		(await database.RequestsAsync()).ShouldHaveSingleItem().Status.ShouldBe("sent");

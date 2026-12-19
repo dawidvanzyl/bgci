@@ -11,5 +11,7 @@ public interface IBggTestWriteQueue
 
 	Task<Guid> QueueRatingAsync(int bggId, long collectionItemId, decimal? rating, CancellationToken cancellationToken = default);
 
+	Task<Guid> QueueWeightVoteAsync(int bggId, int? weightVote, CancellationToken cancellationToken = default);
+
 	Task<bool> CancelAsync(Guid requestId, CancellationToken cancellationToken = default);
 }

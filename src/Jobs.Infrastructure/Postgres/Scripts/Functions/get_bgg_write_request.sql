@@ -9,12 +9,13 @@ RETURNS TABLE (
 	account text,
 	status text,
 	attempts integer,
-	rating numeric
+	rating numeric,
+	weight_vote integer
 )
 LANGUAGE sql
 STABLE
 AS $body$
-	SELECT r.id, r.kind, r.bgg_id, r.game_id, r.name, r.collection_item_id, r.account, r.status, r.attempts, r.rating
+	SELECT r.id, r.kind, r.bgg_id, r.game_id, r.name, r.collection_item_id, r.account, r.status, r.attempts, r.rating, r.weight_vote::integer
 	FROM bgg_write_requests r
 	WHERE r.id = p_id
 $body$;

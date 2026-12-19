@@ -219,6 +219,22 @@ public sealed class JobsTestContext
 				.ReturnsAsync((int _, long _, decimal? rating, CancellationToken _) => rating is null ? clearRequestId : setRequestId);
 		}
 
+		public void TestWeightVoteQueueReturns(Guid setRequestId, Guid clearRequestId)
+		{
+			BggTestWriteQueueMock
+				.Setup(q => q.QueueWeightVoteAsync(It.IsAny<int>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
+				.ReturnsAsync((int _, int? weightVote, CancellationToken _) => weightVote is null ? clearRequestId : setRequestId);
+		}
+
+		/// <summary>Answers one weight vote read per entry, in the order the live test reads them.</summary>
+		public void TestWeightVoteReads(params int?[] weightVotes)
+		{
+			var remaining = new Queue<int?>(weightVotes);
+			BggTestCollectionReaderMock
+				.Setup(r => r.ReadWeightVoteAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+				.ReturnsAsync(() => remaining.Dequeue());
+		}
+
 		/// <summary>Answers one rating read per entry, in the order the live test reads them.</summary>
 		public void TestRatingReads(params decimal?[] ratings)
 		{
@@ -249,10 +265,17 @@ public sealed class JobsTestContext
 				.ThrowsAsync(exception);
 		}
 
-		public void MarkRatingSentReturns(bool marked)
+		public void BggWeightVoteThrows(Exception exception)
+		{
+			BggCollectionWriterMock
+				.Setup(w => w.SetWeightVoteAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
+				.ThrowsAsync(exception);
+		}
+
+		public void MarkOwnerValueSentReturns(bool marked)
 		{
 			MediatorMock
-				.Setup(m => m.Send(It.IsAny<MarkOwnerRatingSentCommand>(), It.IsAny<CancellationToken>()))
+				.Setup(m => m.Send(It.IsAny<MarkOwnerValueSentCommand>(), It.IsAny<CancellationToken>()))
 				.ReturnsAsync(marked);
 		}
 

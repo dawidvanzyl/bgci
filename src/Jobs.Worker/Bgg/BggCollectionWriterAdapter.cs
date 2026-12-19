@@ -67,6 +67,20 @@ public sealed class BggCollectionWriterAdapter : IBggCollectionWriter, IBggOwner
 			cancellationToken)));
 	}
 
+	public async Task SetWeightVoteAsync(string account, int bggId, int? weightVote, CancellationToken cancellationToken = default)
+	{
+		var (client, settings) = _accounts.Get(account);
+		RequireLogin(settings);
+		await TranslateUnavailableAsync(() => StopAfterRejectedTestLoginAsync(account, BggLiveTestSteps.WeightVote, () => WithinTimeLimitAsync(
+			"weight vote",
+			async token =>
+			{
+				await client.SetWeightVoteAsync(bggId, weightVote, token);
+				return (long)bggId;
+			},
+			cancellationToken)));
+	}
+
 	public Task<long?> FindCollectionItemIdAsync(string account, int bggId, CancellationToken cancellationToken = default)
 	{
 		var (client, settings) = _accounts.Get(account);

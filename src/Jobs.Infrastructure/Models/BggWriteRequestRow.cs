@@ -12,4 +12,5 @@ internal sealed class BggWriteRequestRow
 	public string Status { get; set; } = default!;
 	public int Attempts { get; set; }
 	public decimal? Rating { get; set; }
+	public int? WeightVote { get; set; }
 }

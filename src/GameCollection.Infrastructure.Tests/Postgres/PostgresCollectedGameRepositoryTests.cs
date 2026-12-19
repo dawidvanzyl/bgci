@@ -482,9 +482,9 @@ public sealed class PostgresCollectedGameRepositoryTests
 		game.ImportOwnerValues(new OwnerValues(6m, null, [], null), DateTime.UtcNow);
 		game.SetOwnerRating(new OwnerRating(8.5m), requestId);
 		if (state == OwnerValueSendState.WaitingForBgg)
-			game.MarkOwnerRatingWaiting(requestId);
+			game.MarkOwnerValueWaiting(OwnerValueKind.Rating, requestId);
 		if (state == OwnerValueSendState.Failed)
-			game.MarkOwnerRatingFailed(requestId);
+			game.MarkOwnerValueFailed(OwnerValueKind.Rating, requestId);
 
 		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
 
@@ -512,7 +512,7 @@ public sealed class PostgresCollectedGameRepositoryTests
 		var requestId = Guid.NewGuid();
 		game.SetOwnerRating(new OwnerRating(8.5m), requestId);
 		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
-		game.CancelOwnerRatingSend(requestId);
+		game.CancelOwnerValueSend(OwnerValueKind.Rating, requestId);
 
 		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
 
@@ -580,7 +580,7 @@ public sealed class PostgresCollectedGameRepositoryTests
 		var requestId = Guid.NewGuid();
 		game.SetOwnerRating(new OwnerRating(8.5m), requestId);
 		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
-		game.MarkOwnerRatingSent(requestId);
+		game.MarkOwnerValueSent(OwnerValueKind.Rating, requestId);
 
 		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
 

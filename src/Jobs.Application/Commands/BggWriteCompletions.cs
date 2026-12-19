@@ -60,6 +60,11 @@ internal static class BggWriteCompletions
 			fields["rating"] = request.Rating;
 		}
 
+		if (request.Kind == BggWriteKind.Weight)
+		{
+			fields["weightVote"] = request.WeightVote;
+		}
+
 		var payload = JsonSerializer.Serialize(fields);
 
 		return new BggWriteCompletion(

@@ -84,6 +84,13 @@ public sealed class GameCollectionTestContext
 				.ThrowsAsync(exception);
 		}
 
+		public void QueueWeightVoteThrows(Exception exception)
+		{
+			BggWriteQueueMock
+				.Setup(q => q.QueueWeightVoteAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
+				.ThrowsAsync(exception);
+		}
+
 		public void QueueRemoveThrows(Exception exception)
 		{
 			BggWriteQueueMock

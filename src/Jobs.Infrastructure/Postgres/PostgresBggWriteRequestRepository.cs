@@ -34,6 +34,7 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 		string idempotencyKey,
 		DateTimeOffset createdAt,
 		decimal? rating,
+		int? weightVote,
 		CancellationToken cancellationToken = default)
 	{
 		await using var connection = new NpgsqlConnection(_connectionString);
@@ -48,6 +49,7 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 		parameters.Add("p_idempotency_key", idempotencyKey);
 		parameters.Add("p_created_at", createdAt);
 		parameters.Add("p_rating", rating);
+		parameters.Add("p_weight_vote", weightVote);
 		return await connection.ExecuteScalarAsync<bool>(Call("create_bgg_write_request", parameters, cancellationToken));
 	}
 
@@ -163,14 +165,14 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 		await connection.ExecuteAsync(Call("log_bgg_write_attempt", parameters, cancellationToken));
 	}
 
-	public async Task<int> CancelUnsentRatingAsync(Guid requestId, string jobType, DateTimeOffset at, CancellationToken cancellationToken = default)
+	public async Task<int> CancelOlderUnsentAsync(Guid requestId, string jobType, DateTimeOffset at, CancellationToken cancellationToken = default)
 	{
 		await using var connection = new NpgsqlConnection(_connectionString);
 		var parameters = new DynamicParameters();
 		parameters.Add("p_request_id", requestId);
 		parameters.Add("p_job_type", jobType);
 		parameters.Add("p_at", at);
-		return await connection.ExecuteScalarAsync<int>(Call("cancel_unsent_bgg_rating", parameters, cancellationToken));
+		return await connection.ExecuteScalarAsync<int>(Call("cancel_older_unsent_bgg_owner_value", parameters, cancellationToken));
 	}
 
 	public async Task<string?> CancelUnsentAsync(Guid requestId, string account, string jobType, DateTimeOffset at, CancellationToken cancellationToken = default)
@@ -301,6 +303,7 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 		BggWriteKind.Add => "add",
 		BggWriteKind.Remove => "remove",
 		BggWriteKind.Rating => "rating",
+		BggWriteKind.Weight => "weight",
 		_ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
 	};
 
@@ -434,6 +437,7 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 				"add" => BggWriteKind.Add,
 				"remove" => BggWriteKind.Remove,
 				"rating" => BggWriteKind.Rating,
+				"weight" => BggWriteKind.Weight,
 				_ => throw new InvalidOperationException($"Unknown BGG write kind '{row.Kind}'.")
 			},
 			row.BggId,
@@ -450,5 +454,6 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 				_ => throw new InvalidOperationException($"Unknown BGG write status '{row.Status}'.")
 			},
 			row.Attempts,
-			row.Rating);
+			row.Rating,
+			row.WeightVote);
 }

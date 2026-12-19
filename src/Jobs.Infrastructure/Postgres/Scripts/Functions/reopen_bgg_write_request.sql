@@ -35,7 +35,8 @@ BEGIN
 			'name', reopened.name,
 			'collectionItemId', reopened.collection_item_id,
 			'account', reopened.account,
-			'rating', reopened.rating
+			'rating', reopened.rating,
+			'weightVote', reopened.weight_vote
 		),
 		'retried by the owner',
 		NULL,

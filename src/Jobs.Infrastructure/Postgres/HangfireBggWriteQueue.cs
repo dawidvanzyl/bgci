@@ -74,17 +74,39 @@ public sealed class HangfireBggWriteQueue : IBggWriteQueue
 			BggAccounts.Owner,
 			$"rating:{gameId}:{requestId}",
 			rating,
+			null,
 			id => _jobs.Create<IBggRatingJob>(j => j.RunAsync(id, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
 			cancellationToken);
 		if (!created)
 			throw new InvalidOperationException($"The rating request {requestId} was not created.");
 
-		await CancelOlderRatingsAsync(requestId, gameId);
+		await CancelOlderAsync(requestId, gameId, RunBggRatingCommandHandler.JobType);
 	}
 
-	public async Task<bool> RetryRatingAsync(Guid requestId, CancellationToken cancellationToken = default)
+	public async Task QueueWeightVoteAsync(Guid requestId, Guid gameId, int bggId, int? weightVote, CancellationToken cancellationToken = default)
 	{
-		var jobId = await _requests.ReopenAsync(requestId, BggAccounts.Owner, RunBggRatingCommandHandler.JobType, _timeProvider.GetUtcNow(), cancellationToken);
+		var created = await _enqueuer.EnqueueAsync(
+			requestId,
+			BggWriteKind.Weight,
+			bggId,
+			gameId,
+			string.Empty,
+			null,
+			BggAccounts.Owner,
+			$"weight:{gameId}:{requestId}",
+			null,
+			weightVote,
+			id => _jobs.Create<IBggWeightVoteJob>(j => j.RunAsync(id, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
+			cancellationToken);
+		if (!created)
+			throw new InvalidOperationException($"The weight vote request {requestId} was not created.");
+
+		await CancelOlderAsync(requestId, gameId, RunBggWeightVoteCommandHandler.JobType);
+	}
+
+	public async Task<bool> RetrySendAsync(OwnerValueSendKind kind, Guid requestId, CancellationToken cancellationToken = default)
+	{
+		var jobId = await _requests.ReopenAsync(requestId, BggAccounts.Owner, JobTypeOf(kind), _timeProvider.GetUtcNow(), cancellationToken);
 		if (jobId is null)
 			return false;
 
@@ -92,9 +114,9 @@ public sealed class HangfireBggWriteQueue : IBggWriteQueue
 		return true;
 	}
 
-	public async Task<bool> CancelRatingAsync(Guid requestId, CancellationToken cancellationToken = default)
+	public async Task<bool> CancelSendAsync(OwnerValueSendKind kind, Guid requestId, CancellationToken cancellationToken = default)
 	{
-		var jobId = await _requests.CancelUnsentAsync(requestId, BggAccounts.Owner, RunBggRatingCommandHandler.JobType, _timeProvider.GetUtcNow(), cancellationToken);
+		var jobId = await _requests.CancelUnsentAsync(requestId, BggAccounts.Owner, JobTypeOf(kind), _timeProvider.GetUtcNow(), cancellationToken);
 		if (jobId is null)
 			return false;
 
@@ -108,16 +130,23 @@ public sealed class HangfireBggWriteQueue : IBggWriteQueue
 	public Task<IReadOnlyList<int>> GetPendingRemoveBggIdsAsync(CancellationToken cancellationToken = default) =>
 		_requests.GetPendingRemoveBggIdsAsync(BggAccounts.Owner, cancellationToken);
 
-	private async Task CancelOlderRatingsAsync(Guid requestId, Guid gameId)
+	private static string JobTypeOf(OwnerValueSendKind kind) => kind switch
+	{
+		OwnerValueSendKind.Rating => RunBggRatingCommandHandler.JobType,
+		OwnerValueSendKind.Weight => RunBggWeightVoteCommandHandler.JobType,
+		_ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
+	};
+
+	private async Task CancelOlderAsync(Guid requestId, Guid gameId, string jobType)
 	{
 		try
 		{
-			await _requests.CancelUnsentRatingAsync(requestId, RunBggRatingCommandHandler.JobType, _timeProvider.GetUtcNow(), CancellationToken.None);
+			await _requests.CancelOlderUnsentAsync(requestId, jobType, _timeProvider.GetUtcNow(), CancellationToken.None);
 		}
 		catch (Exception ex)
 		{
-			// The new request is already queued, so a caller that cancelled must not see a failure that restores the old rating. It runs after the older ones, so the newest rating is still the last one written to BGG.
-			_logger.LogWarning(ex, "The older rating requests of game {GameId} were not cancelled after request {RequestId} was queued.", gameId, requestId);
+			// The new request is already queued, so a caller that cancelled must not see a failure that restores the old value. It runs after the older ones, so the newest value is still the last one written to BGG.
+			_logger.LogWarning(ex, "The older {JobType} requests of game {GameId} were not cancelled after request {RequestId} was queued.", jobType, gameId, requestId);
 		}
 	}
 
@@ -141,6 +170,7 @@ public sealed class HangfireBggWriteQueue : IBggWriteQueue
 			BggAccounts.Owner,
 			$"{kind.ToString().ToLowerInvariant()}:{gameId}",
 			rating,
+			null,
 			createJob,
 			cancellationToken);
 	}

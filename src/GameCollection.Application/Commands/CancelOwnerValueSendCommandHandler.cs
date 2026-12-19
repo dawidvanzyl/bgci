@@ -6,44 +6,43 @@ using MediatR;
 
 namespace GameCollection.Application.Commands;
 
-public class CancelOwnerRatingSendCommandHandler : IRequestHandler<CancelOwnerRatingSendCommand>
+public class CancelOwnerValueSendCommandHandler : IRequestHandler<CancelOwnerValueSendCommand>
 {
 	private readonly ICollectedGameRepository _repository;
 	private readonly IBggWriteQueue _bggWriteQueue;
 
-	public CancelOwnerRatingSendCommandHandler(ICollectedGameRepository repository, IBggWriteQueue bggWriteQueue)
+	public CancelOwnerValueSendCommandHandler(ICollectedGameRepository repository, IBggWriteQueue bggWriteQueue)
 	{
 		_repository = repository;
 		_bggWriteQueue = bggWriteQueue;
 	}
 
-	public async Task Handle(CancelOwnerRatingSendCommand request, CancellationToken cancellationToken)
+	public async Task Handle(CancelOwnerValueSendCommand request, CancellationToken cancellationToken)
 	{
+		var kind = request.Kind.ToDomain();
 		var game = await _repository.GetByIdAsync(GameId.From(request.GameId), cancellationToken)
 			?? throw new KeyNotFoundException($"Game {request.GameId} was not found.");
-		if (game.PendingRatingRequestId is not { } requestId)
+		if (game.PendingRequestIdOf(kind) is not { } requestId)
 			throw new NothingToSendException(request.GameId);
 
-		var rating = game.OwnerValues.Rating;
-		var sendState = game.RatingSendState;
-		var known = game.RatingKnownOnBgg;
-		game.CancelOwnerRatingSend(requestId);
+		var snapshot = game.TakeSendSnapshot(kind);
+		game.CancelOwnerValueSend(kind, requestId);
 		await _repository.UpdateOwnerValuesAsync(game, cancellationToken);
 
 		bool cancelled;
 		try
 		{
-			cancelled = await _bggWriteQueue.CancelRatingAsync(requestId, cancellationToken);
+			cancelled = await _bggWriteQueue.CancelSendAsync(request.Kind, requestId, cancellationToken);
 		}
 		catch
 		{
-			await RestoreAsync(game.Id, current => current.UndoOwnerRatingCancel(requestId, rating, sendState, known));
+			await RestoreAsync(game.Id, current => current.UndoOwnerValueCancel(requestId, snapshot));
 			throw;
 		}
 
 		if (!cancelled)
 		{
-			await RestoreAsync(game.Id, current => current.KeepSentOwnerRating(rating));
+			await RestoreAsync(game.Id, current => current.KeepSentOwnerValue(snapshot));
 			throw new NothingToSendException(request.GameId);
 		}
 	}

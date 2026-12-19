@@ -12,7 +12,9 @@ public static class CollectedGameDtoFactory
 		int? ratingCount = null,
 		DateTime? lastChangedAt = null,
 		string? ownerRatingStatus = null,
-		bool ownerRatingWaitsForBgg = false)
+		bool ownerRatingWaitsForBgg = false,
+		string? ownerWeightStatus = null,
+		bool ownerWeightWaitsForBgg = false)
 	{
 		return new CollectedGameDto(
 			Id: gameId,
@@ -52,6 +54,8 @@ public static class CollectedGameDtoFactory
 			OwnerBestPlayerCounts: [],
 			OwnerAgeVote: null,
 			OwnerRatingStatus: ownerRatingStatus,
-			OwnerRatingWaitsForBgg: ownerRatingWaitsForBgg);
+			OwnerRatingWaitsForBgg: ownerRatingWaitsForBgg,
+			OwnerWeightStatus: ownerWeightStatus,
+			OwnerWeightWaitsForBgg: ownerWeightWaitsForBgg);
 	}
 }

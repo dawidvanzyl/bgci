@@ -38,5 +38,7 @@ public record CollectedGameDto(
 	List<string> OwnerBestPlayerCounts,
 	int? OwnerAgeVote,
 	string? OwnerRatingStatus,
-	bool OwnerRatingWaitsForBgg
+	bool OwnerRatingWaitsForBgg,
+	string? OwnerWeightStatus,
+	bool OwnerWeightWaitsForBgg
 );

@@ -48,4 +48,7 @@ internal class GameRow
 	public Guid? PendingRatingRequestId { get; set; }
 	public string? RatingSendState { get; set; }
 	public decimal? RatingKnownOnBgg { get; set; }
+	public Guid? PendingWeightRequestId { get; set; }
+	public string? WeightSendState { get; set; }
+	public int? WeightKnownOnBgg { get; set; }
 }

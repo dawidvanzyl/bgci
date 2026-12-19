@@ -1,3 +1,4 @@
+using GameCollection.Application.Abstractions;
 using GameCollection.Application.Commands;
 using GameCollection.Domain.Aggregates;
 using GameCollection.Domain.ValueObjects;
@@ -10,15 +11,15 @@ using Xunit;
 
 namespace GameCollection.Application.Tests.Commands;
 
-public sealed class RetryOwnerRatingSendCommandHandlerTests : IClassFixture<GameCollectionTestFixture>
+public sealed class RetryOwnerValueSendCommandHandlerTests : IClassFixture<GameCollectionTestFixture>
 {
 	private readonly GameCollectionTestContext _context;
-	private readonly RetryOwnerRatingSendCommandHandler _handler;
+	private readonly RetryOwnerValueSendCommandHandler _handler;
 
-	public RetryOwnerRatingSendCommandHandlerTests(GameCollectionTestFixture fixture)
+	public RetryOwnerValueSendCommandHandlerTests(GameCollectionTestFixture fixture)
 	{
 		_context = fixture.CreateContext();
-		_handler = _context.ServiceProvider.GetRequiredService<RetryOwnerRatingSendCommandHandler>();
+		_handler = _context.ServiceProvider.GetRequiredService<RetryOwnerValueSendCommandHandler>();
 	}
 
 	[Fact]
@@ -33,11 +34,11 @@ public sealed class RetryOwnerRatingSendCommandHandlerTests : IClassFixture<Game
 			.Setup(r => r.UpdateOwnerValuesAsync(It.IsAny<CollectedGame>(), It.IsAny<CancellationToken>()))
 			.Callback((CollectedGame g, CancellationToken _) => order.Add($"save:{g.RatingSendState}"));
 		_context.Services.BggWriteQueueMock
-			.Setup(q => q.RetryRatingAsync(requestId, It.IsAny<CancellationToken>()))
+			.Setup(q => q.RetrySendAsync(OwnerValueSendKind.Rating, requestId, It.IsAny<CancellationToken>()))
 			.Callback(() => order.Add("requeue"))
 			.ReturnsAsync(true);
 
-		await _handler.Handle(new RetryOwnerRatingSendCommand(game.Id.Value), CancellationToken.None);
+		await _handler.Handle(new RetryOwnerValueSendCommand(game.Id.Value, OwnerValueSendKind.Rating), CancellationToken.None);
 
 		order.ShouldBe(["save:Pending", "requeue"]);
 		game.RatingSendState.ShouldBe(OwnerValueSendState.Pending);
@@ -52,10 +53,10 @@ public sealed class RetryOwnerRatingSendCommandHandlerTests : IClassFixture<Game
 		var game = CollectedGameFactory.CreateStoredBgg(pendingRatingRequestId: requestId, ratingSendState: OwnerValueSendState.Failed);
 		_context.Repositories.HasStored(game);
 		_context.Services.BggWriteQueueMock
-			.Setup(q => q.RetryRatingAsync(requestId, It.IsAny<CancellationToken>()))
+			.Setup(q => q.RetrySendAsync(OwnerValueSendKind.Rating, requestId, It.IsAny<CancellationToken>()))
 			.ReturnsAsync(false);
 
-		await Should.ThrowAsync<NothingToSendException>(() => _handler.Handle(new RetryOwnerRatingSendCommand(game.Id.Value), CancellationToken.None));
+		await Should.ThrowAsync<NothingToSendException>(() => _handler.Handle(new RetryOwnerValueSendCommand(game.Id.Value, OwnerValueSendKind.Rating), CancellationToken.None));
 
 		game.RatingSendState.ShouldBe(OwnerValueSendState.Failed);
 	}
@@ -68,10 +69,10 @@ public sealed class RetryOwnerRatingSendCommandHandlerTests : IClassFixture<Game
 		var game = CollectedGameFactory.CreateStoredBgg(pendingRatingRequestId: requestId, ratingSendState: OwnerValueSendState.WaitingForBgg);
 		_context.Repositories.HasStored(game);
 		_context.Services.BggWriteQueueMock
-			.Setup(q => q.RetryRatingAsync(requestId, It.IsAny<CancellationToken>()))
+			.Setup(q => q.RetrySendAsync(OwnerValueSendKind.Rating, requestId, It.IsAny<CancellationToken>()))
 			.ThrowsAsync(new InvalidOperationException("queue is down"));
 
-		await Should.ThrowAsync<InvalidOperationException>(() => _handler.Handle(new RetryOwnerRatingSendCommand(game.Id.Value), CancellationToken.None));
+		await Should.ThrowAsync<InvalidOperationException>(() => _handler.Handle(new RetryOwnerValueSendCommand(game.Id.Value, OwnerValueSendKind.Rating), CancellationToken.None));
 
 		game.RatingSendState.ShouldBe(OwnerValueSendState.WaitingForBgg);
 	}
@@ -88,10 +89,10 @@ public sealed class RetryOwnerRatingSendCommandHandlerTests : IClassFixture<Game
 			.Setup(r => r.GetByIdAsync(game.Id, It.IsAny<CancellationToken>()))
 			.ReturnsAsync(() => ++loads == 1 ? game : sentGame);
 		_context.Services.BggWriteQueueMock
-			.Setup(q => q.RetryRatingAsync(requestId, It.IsAny<CancellationToken>()))
+			.Setup(q => q.RetrySendAsync(OwnerValueSendKind.Rating, requestId, It.IsAny<CancellationToken>()))
 			.ReturnsAsync(false);
 
-		await Should.ThrowAsync<NothingToSendException>(() => _handler.Handle(new RetryOwnerRatingSendCommand(game.Id.Value), CancellationToken.None));
+		await Should.ThrowAsync<NothingToSendException>(() => _handler.Handle(new RetryOwnerValueSendCommand(game.Id.Value, OwnerValueSendKind.Rating), CancellationToken.None));
 
 		_context.Repositories.CollectedGameRepositoryMock.Verify(r => r.UpdateOwnerValuesAsync(sentGame, It.IsAny<CancellationToken>()), Times.Never);
 		sentGame.PendingRatingRequestId.ShouldBeNull();
@@ -104,15 +105,15 @@ public sealed class RetryOwnerRatingSendCommandHandlerTests : IClassFixture<Game
 		var game = CollectedGameFactory.CreateStoredBgg();
 		_context.Repositories.HasStored(game);
 
-		await Should.ThrowAsync<NothingToSendException>(() => _handler.Handle(new RetryOwnerRatingSendCommand(game.Id.Value), CancellationToken.None));
+		await Should.ThrowAsync<NothingToSendException>(() => _handler.Handle(new RetryOwnerValueSendCommand(game.Id.Value, OwnerValueSendKind.Rating), CancellationToken.None));
 
-		_context.Services.BggWriteQueueMock.Verify(q => q.RetryRatingAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+		_context.Services.BggWriteQueueMock.Verify(q => q.RetrySendAsync(OwnerValueSendKind.Rating, It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
 	}
 
 	[Fact]
 	[Trait("AC", "193UC5")]
 	public async Task Handle_UnknownGame_ThrowsKeyNotFound()
 	{
-		await Should.ThrowAsync<KeyNotFoundException>(() => _handler.Handle(new RetryOwnerRatingSendCommand(Guid.NewGuid()), CancellationToken.None));
+		await Should.ThrowAsync<KeyNotFoundException>(() => _handler.Handle(new RetryOwnerValueSendCommand(Guid.NewGuid(), OwnerValueSendKind.Rating), CancellationToken.None));
 	}
 }

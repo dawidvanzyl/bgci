@@ -1,3 +1,4 @@
+using GameCollection.Application.Abstractions;
 using GameCollection.Application.Commands;
 using GameCollection.Domain.Aggregates;
 using GameCollection.Domain.ValueObjects;
@@ -78,7 +79,7 @@ public sealed class SetOwnerRatingCommandHandlerTests : IClassFixture<GameCollec
 		var game = CollectedGameFactory.CreateManual();
 		_context.Repositories.HasStored(game);
 
-		await Should.ThrowAsync<RatingNeedsBggGameException>(
+		await Should.ThrowAsync<OwnerValueNeedsBggGameException>(
 			() => _handler.Handle(new SetOwnerRatingCommand(game.Id.Value, 8m), CancellationToken.None));
 
 		_context.Repositories.CollectedGameRepositoryMock.Verify(
@@ -131,8 +132,8 @@ public sealed class SetOwnerRatingCommandHandlerTests : IClassFixture<GameCollec
 		await Should.ThrowAsync<InvalidOperationException>(
 			() => _handler.Handle(new SetOwnerRatingCommand(game.Id.Value, 9m), CancellationToken.None));
 
-		var marked = _context.ServiceProvider.GetRequiredService<MarkOwnerRatingSentCommandHandler>();
-		var result = await marked.Handle(new MarkOwnerRatingSentCommand(game.Id.Value, older), CancellationToken.None);
+		var marked = _context.ServiceProvider.GetRequiredService<MarkOwnerValueSentCommandHandler>();
+		var result = await marked.Handle(new MarkOwnerValueSentCommand(game.Id.Value, older, OwnerValueSendKind.Rating), CancellationToken.None);
 
 		result.ShouldBeTrue();
 		game.PendingRatingRequestId.ShouldBeNull();
