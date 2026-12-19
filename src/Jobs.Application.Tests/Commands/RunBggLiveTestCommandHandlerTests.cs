@@ -194,6 +194,27 @@ public sealed class RunBggLiveTestCommandHandlerTests : IClassFixture<JobsTestFi
 
 	[Fact]
 	[Trait("AC", "194UC6")]
+	public async Task Handle_WeightVoteStepFails_CancelsTheUnsentVoteRequestsBeforeItQueuesTheCleanupClear()
+	{
+		_context.Services.TestCollectionLists([_leftoverItemId], [], [_addedItemId], []);
+		_context.Services.TestWeightVoteReads(2, null);
+		var calls = new List<string>();
+		_context.Services.BggTestWriteQueueMock
+			.Setup(q => q.CancelWeightVoteAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+			.Callback((Guid id, CancellationToken _) => calls.Add(id == _weightSetId ? "cancel-vote" : "cancel-other"))
+			.ReturnsAsync(true);
+		_context.Services.BggTestWriteQueueMock
+			.Setup(q => q.QueueWeightVoteAsync(_bggId, null, It.IsAny<CancellationToken>()))
+			.Callback((int _, int? _, CancellationToken _) => calls.Add("queue-clear"))
+			.ReturnsAsync(_weightClearId);
+
+		await Should.ThrowAsync<BggLiveTestFailedException>(RunToTheEndAsync);
+
+		calls.ShouldBe(["cancel-vote", "queue-clear"]);
+	}
+
+	[Fact]
+	[Trait("AC", "194UC6")]
 	public async Task Handle_WeightVoteStillThereAfterTheClear_FailsTheWeightVoteStep()
 	{
 		_context.Services.TestCollectionLists([_leftoverItemId], [], [_addedItemId], []);

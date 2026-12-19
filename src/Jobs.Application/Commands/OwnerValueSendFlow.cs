@@ -7,8 +7,6 @@ using MediatR;
 
 namespace Jobs.Application.Commands;
 
-internal sealed record OwnerValueSent(long? CollectionItemId, string Result);
-
 internal sealed class OwnerValueSendFlow
 {
 	private const string _ownerAccount = "owner";

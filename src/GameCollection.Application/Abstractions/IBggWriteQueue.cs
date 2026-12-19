@@ -9,8 +9,8 @@ namespace GameCollection.Application.Abstractions;
 /// <see cref="QueueRemoveAsync"/> cancels the unfinished add of the same game, and queues a remove
 /// only when that add may have reached BGG.
 /// <see cref="QueueRatingAsync"/> queues the new request first and then cancels the older unsent rating
-/// requests of the game. <see cref="QueueWeightVoteAsync"/> does the same for the weight votes of the game.
 /// requests of the game. When it throws, nothing was queued and nothing was cancelled.
+/// <see cref="QueueWeightVoteAsync"/> does the same for the weight votes of the game.
 /// </summary>
 public interface IBggWriteQueue
 {

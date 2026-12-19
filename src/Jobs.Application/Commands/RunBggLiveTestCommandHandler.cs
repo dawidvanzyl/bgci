@@ -154,6 +154,7 @@ public class RunBggLiveTestCommandHandler : IRequestHandler<RunBggLiveTestComman
 		run.WeightVoteQueued = true;
 		run.WeightVoteCleared = false;
 		var requestId = await QueueAsync(run, _queue.QueueWeightVoteAsync(_bggId, weightVote, cancellationToken));
+		run.WeightVoteRequestIds.Add(requestId);
 		await WaitForSentAsync(run, requestId, cancellationToken);
 
 		var readBack = await _reader.ReadWeightVoteAsync(_bggId, cancellationToken);
@@ -171,6 +172,9 @@ public class RunBggLiveTestCommandHandler : IRequestHandler<RunBggLiveTestComman
 	{
 		try
 		{
+			foreach (var requestId in run.WeightVoteRequestIds.ToList())
+				await _queue.CancelWeightVoteAsync(requestId, cancellationToken);
+
 			await VoteAndReadBackAsync(run, null, cancellationToken);
 		}
 		catch (Exception ex) when (!cancellationToken.IsCancellationRequested)

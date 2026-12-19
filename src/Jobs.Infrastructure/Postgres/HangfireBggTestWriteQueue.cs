@@ -69,6 +69,9 @@ public sealed class HangfireBggTestWriteQueue : IBggTestWriteQueue
 			requestId => _jobs.Create<IBggWeightVoteJob>(j => j.RunAsync(requestId, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
 			cancellationToken);
 
+	public Task<bool> CancelWeightVoteAsync(Guid requestId, CancellationToken cancellationToken = default) =>
+		_requests.CancelAsync(requestId, RunBggWeightVoteCommandHandler.JobType, _timeProvider.GetUtcNow(), cancellationToken);
+
 	public Task<bool> CancelAsync(Guid requestId, CancellationToken cancellationToken = default) =>
 		_requests.CancelAsync(requestId, RunBggAddCommandHandler.JobType, _timeProvider.GetUtcNow(), cancellationToken);
 

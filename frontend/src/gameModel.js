@@ -3,9 +3,8 @@ import { decimalOrNull, wholeOrNull } from './helpers.js';
 import { ratingCountText } from './ratingCount.js';
 import { relativeDate } from './relativeDate.js';
 import { timeToNextRun } from './relativeTime.js';
-import { statusCallout, valueSends } from './sendStatusModel.js';
+import { VALUE_NAMES, statusCallout, valueSends } from './sendStatusModel.js';
 import { playTimeOf } from './shelfFilters.js';
-import { VALUE_NAMES } from './sendStatusModel.js';
 import { weightLevel, weightText, weightTooltipText, weightVoteText } from './weightLevels.js';
 
 const STATUS_WORDS = { sent: 'Sent', pending: 'Pending', failed: 'Failed', hand: 'By hand' };
