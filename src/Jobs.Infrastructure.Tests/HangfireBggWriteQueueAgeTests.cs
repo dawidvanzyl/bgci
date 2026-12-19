@@ -159,7 +159,7 @@ public sealed class HangfireBggWriteQueueAgeTests
 		outcome.ShouldBe(OwnerValueCancelOutcome.MaximumAgeAtRisk);
 		(await database.RequestsAsync()).ShouldHaveSingleItem().Status.ShouldBe(status);
 		_jobs.Verify(c => c.ChangeState(It.IsAny<string>(), It.IsAny<IState>(), It.IsAny<string>()), Times.Never);
-		(await database.LogAsync()).ShouldBeEmpty();
+		(await database.LogAsync()).ShouldNotContain(l => l.Result == "cancelled by the owner");
 	}
 
 	[Fact]

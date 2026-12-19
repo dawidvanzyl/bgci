@@ -51,6 +51,42 @@ public sealed class BggJobTests
 	}
 
 	[Fact]
+	[Trait("AC", "195UC4")]
+	public async Task RunAsync_AgeVoteWaitsForAnEarlierRequest_ThrowsTheWaitException()
+	{
+		_mediator
+			.Setup(m => m.Send(It.IsAny<RunBggAgeVoteCommand>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(BggJobRun.Waiting());
+
+		await Should.ThrowAsync<WaitForEarlierRequestException>(
+			() => new BggAgeVoteJob(_mediator.Object, _runningJobs).RunAsync(Guid.NewGuid(), null, CancellationToken.None));
+	}
+
+	[Fact]
+	[Trait("AC", "195UC8")]
+	public async Task RunAsync_AgeVoteWaitsForBgg_ThrowsTheWaitForBggException()
+	{
+		_mediator
+			.Setup(m => m.Send(It.IsAny<RunBggAgeVoteCommand>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(BggJobRun.WaitingForBgg());
+
+		await Should.ThrowAsync<WaitForBggException>(
+			() => new BggAgeVoteJob(_mediator.Object, _runningJobs).RunAsync(Guid.NewGuid(), null, CancellationToken.None));
+	}
+
+	[Fact]
+	[Trait("AC", "195UC4")]
+	public async Task RunAsync_AgeVoteFinishes_ReturnsTheResult()
+	{
+		var voted = Result("age vote");
+		_mediator
+			.Setup(m => m.Send(It.IsAny<RunBggAgeVoteCommand>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(BggJobRun.Finished(voted));
+
+		(await new BggAgeVoteJob(_mediator.Object, _runningJobs).RunAsync(Guid.NewGuid(), null, CancellationToken.None)).ShouldBeSameAs(voted);
+	}
+
+	[Fact]
 	[Trait("AC", "112UC6")]
 	public async Task RunAsync_AddWaitsForAnEarlierRequest_ThrowsTheWaitException()
 	{

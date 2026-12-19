@@ -166,6 +166,59 @@ public sealed class BggTestCollectionReaderTests
 		exception.Kind.ShouldBe(BggLiveTestFailureKind.ReadFailed);
 	}
 
+	[Fact]
+	[Trait("AC", "195UC4")]
+	public async Task ReadAgeVotesAsync_ClientReturnsBothAges_ReturnsThem()
+	{
+		var client = new Mock<IBggWriteClient>();
+		client.Setup(c => c.ReadAgeVotesAsync(13, It.IsAny<CancellationToken>())).ReturnsAsync((10, 14));
+		var reader = CreateReaderFor(client.Object);
+
+		(await reader.ReadAgeVotesAsync(13, TestContext.Current.CancellationToken)).ShouldBe((10, 14));
+	}
+
+	[Fact]
+	[Trait("AC", "195UC4")]
+	public async Task ReadAgeVotesAsync_WriteClientFails_ThrowsReadFailed()
+	{
+		var client = new Mock<IBggWriteClient>();
+		client.Setup(c => c.ReadAgeVotesAsync(13, It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new BggWriteUnavailableException("age vote", "BGG age vote request failed."));
+		var reader = CreateReaderFor(client.Object);
+
+		var exception = await Should.ThrowAsync<BggTestReadException>(() => reader.ReadAgeVotesAsync(13, TestContext.Current.CancellationToken));
+
+		exception.Kind.ShouldBe(BggLiveTestFailureKind.ReadFailed);
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task PrepareMaximumAgeAsyncAndClearAgePollAsync_UseTheClearThatKeepsOrDropsTheMaximumAge()
+	{
+		var client = new Mock<IBggWriteClient>();
+		var reader = CreateReaderFor(client.Object);
+
+		await reader.PrepareMaximumAgeAsync(13, 14, TestContext.Current.CancellationToken);
+		await reader.ClearAgePollAsync(13, TestContext.Current.CancellationToken);
+
+		client.Verify(c => c.ClearAgeVoteAsync(13, 14, It.IsAny<CancellationToken>()), Times.Once);
+		client.Verify(c => c.ClearAgeVoteAsync(13, null, It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task ClearAgePollAsync_WriteClientFails_ThrowsWriteRefused()
+	{
+		var client = new Mock<IBggWriteClient>();
+		client.Setup(c => c.ClearAgeVoteAsync(13, null, It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new BggWriteException("age vote", "BGG age vote was not stored."));
+		var reader = CreateReaderFor(client.Object);
+
+		var exception = await Should.ThrowAsync<BggTestReadException>(() => reader.ClearAgePollAsync(13, TestContext.Current.CancellationToken));
+
+		exception.Kind.ShouldBe(BggLiveTestFailureKind.WriteRefused);
+	}
+
 	private BggTestCollectionReader CreateReaderFor(IBggWriteClient client)
 	{
 		var accounts = new Mock<IBggAccountClients>();

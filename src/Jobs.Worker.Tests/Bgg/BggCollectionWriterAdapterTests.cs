@@ -169,6 +169,94 @@ public sealed class BggCollectionWriterAdapterTests
 	}
 
 	[Fact]
+	[Trait("AC", "195UC4")]
+	public async Task SetAgeVoteAsync_ClientReturns_SetsTheAgeVoteOfTheGameWithTheMaximumAgeToKeep()
+	{
+		await CreateAdapter().SetAgeVoteAsync("owner", 13, 10, 14, CancellationToken.None);
+
+		_client.Verify(c => c.SetAgeVoteAsync(13, 10, 14, It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task ClearAgeVoteAsync_ClientReturns_ClearsTheAgePollAndKeepsTheMaximumAge()
+	{
+		await CreateAdapter().ClearAgeVoteAsync("owner", 13, 14, CancellationToken.None);
+
+		_client.Verify(c => c.ClearAgeVoteAsync(13, 14, It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task ReadMaximumAgeAsync_ClientReturnsTheAge_ReturnsIt()
+	{
+		_client.Setup(c => c.ReadMaximumAgeAsync(13, It.IsAny<CancellationToken>())).ReturnsAsync(14);
+
+		(await CreateAdapter().ReadMaximumAgeAsync("owner", 13, CancellationToken.None)).ShouldBe(14);
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task ReadMaximumAgeAsync_AnswerCannotBeRead_ThrowsTheUnreadableException()
+	{
+		_client.Setup(c => c.ReadMaximumAgeAsync(13, It.IsAny<CancellationToken>())).ThrowsAsync(new BggOwnerValuesReadException("A poll question has no results."));
+
+		await Should.ThrowAsync<BggOwnerValuesUnreadableException>(() => CreateAdapter().ReadMaximumAgeAsync("owner", 13, CancellationToken.None));
+	}
+
+	[Fact]
+	[Trait("AC", "195UC8")]
+	public async Task SetAgeVoteAsync_ExceedsTheTimeLimit_ThrowsAWriteExceptionForTheAgeVoteStep()
+	{
+		_client.Setup(c => c.SetAgeVoteAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
+			.Returns((int _, int _, int? _, CancellationToken token) => Task.Delay(Timeout.Infinite, token));
+
+		var vote = CreateAdapter().SetAgeVoteAsync("owner", 13, 10, null, CancellationToken.None);
+		vote.IsCompleted.ShouldBeFalse();
+		_time.Advance(TimeSpan.FromSeconds(60));
+
+		(await Should.ThrowAsync<BggWriteException>(() => vote)).Step.ShouldBe("age vote");
+	}
+
+	[Fact]
+	[Trait("AC", "195UC8")]
+	public async Task SetAgeVoteAndClearAgeVoteAsync_NotConfigured_ThrowWithoutCallingBgg()
+	{
+		await Should.ThrowAsync<BggWriteException>(() => CreateAdapter("", "secret").SetAgeVoteAsync("owner", 13, 10, null, CancellationToken.None));
+		await Should.ThrowAsync<BggWriteException>(() => CreateAdapter("", "secret").ClearAgeVoteAsync("owner", 13, null, CancellationToken.None));
+
+		_client.VerifyNoOtherCalls();
+	}
+
+	[Fact]
+	[Trait("AC", "195UC8")]
+	public async Task SetAgeVoteAsync_TestAccountLoginRejected_EndsTheJobAtOnce()
+	{
+		_client.Setup(c => c.SetAgeVoteAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new BggWriteException("login", "BGG login failed with status 401: Invalid login"));
+		var accounts = new Mock<IBggAccountClients>();
+		accounts
+			.Setup(a => a.Get("test"))
+			.Returns(new BggAccountClient(_client.Object, new BggSettings { Username = "tester", Password = "secret", BearerToken = "token" }));
+
+		await Should.ThrowAsync<BggFinalAttemptException>(
+			() => new BggCollectionWriterAdapter(accounts.Object, _time).SetAgeVoteAsync("test", 13, 10, null, CancellationToken.None));
+	}
+
+	[Fact]
+	[Trait("AC", "195UC8")]
+	public async Task SetAgeVoteAsync_BggUnavailable_ThrowsTheJobExceptionWithTheOriginalAsCause()
+	{
+		var original = new BggWriteUnavailableException("age vote", "BGG age vote failed with status 503: try later");
+		_client.Setup(c => c.SetAgeVoteAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int?>(), It.IsAny<CancellationToken>())).ThrowsAsync(original);
+
+		var exception = await Should.ThrowAsync<BggWriteUnavailableJobException>(
+			() => CreateAdapter().SetAgeVoteAsync("owner", 13, 10, null, CancellationToken.None));
+
+		exception.InnerException.ShouldBeSameAs(original);
+	}
+
+	[Fact]
 	[Trait("AC", "194UC4")]
 	public async Task SetWeightVoteAsync_ClientReturns_SetsTheVoteOfTheGame()
 	{
