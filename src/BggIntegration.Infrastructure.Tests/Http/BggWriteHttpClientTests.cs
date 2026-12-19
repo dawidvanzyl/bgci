@@ -963,6 +963,152 @@ public sealed class BggWriteHttpClientTests
 		exception.ShouldNotBeOfType<BggOwnerValuesReadException>();
 	}
 
+	[Theory]
+	[Trait("AC", "195UC1")]
+	[InlineData(2, 68221)]
+	[InlineData(10, 68227)]
+	[InlineData(21, 68232)]
+	public async Task SetAgeVoteAsync_AgeBggAllows_AnswersTheMinimumAgeColumnOfThatAge(int age, long column)
+	{
+		_handler.Script("pollview", PollView("a1"));
+
+		await CreateClient().SetAgeVoteAsync(13, age, null, Token);
+
+		_handler.Requests.Select(r => r.Route).ShouldBe(["login", "pollview", "pollvote"]);
+		_handler.Of("pollview").Single().Query.ShouldBe("?action=view&itempolltype=playerage&objectid=13&objecttype=thing");
+		_handler.Of("pollvote").Single().Body.ShouldBe($$$"""{"pollid":"a1","action":"answer","q6930r68233":"c{{{column}}}r68233"}""");
+	}
+
+	[Fact]
+	[Trait("AC", "195UC4")]
+	public async Task SetAgeVoteAsync_NothingToKeep_PostsOnlyTheMinimumAgeAnswerWithTheWriteHeaders()
+	{
+		_handler.Script("pollview", PollView("a1"));
+
+		await CreateClient().SetAgeVoteAsync(13, 10, null, Token);
+
+		var vote = _handler.Of("pollvote").Single();
+		vote.Body.ShouldNotContain("q6931");
+		vote.Method.ShouldBe("POST");
+		vote.ContentType.ShouldBe("application/json");
+		vote.Headers["X-KL-Ajax-Request"].ShouldBe("Ajax_Request");
+		vote.Headers["Origin"].ShouldBe("http://bgg.test");
+		_handler.Of("pollclear").ShouldBeEmpty();
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task SetAgeVoteAsync_WithAMaximumAgeToKeep_PostsTheMinimumAgeAnswerThenTheMaximumAgeAnswer()
+	{
+		_handler.Script("pollview", PollView("a1"));
+
+		await CreateClient().SetAgeVoteAsync(13, 8, 14, Token);
+
+		_handler.Requests.Select(r => r.Route).ShouldBe(["login", "pollview", "pollvote", "pollvote"]);
+		var votes = _handler.Of("pollvote");
+		votes[0].Body.ShouldBe("""{"pollid":"a1","action":"answer","q6930r68233":"c68226r68233"}""");
+		votes[1].Body.ShouldBe("""{"pollid":"a1","action":"answer","q6931r68246":"c68242r68246"}""");
+	}
+
+	[Theory]
+	[Trait("AC", "195UC2")]
+	[InlineData(7, null)]
+	[InlineData(0, null)]
+	[InlineData(22, null)]
+	[InlineData(10, 7)]
+	[InlineData(68227, null)]
+	public async Task SetAgeVoteAsync_AgeNotOneOfTheBggAges_ThrowsBeforeAnyCall(int age, int? keep)
+	{
+		await Should.ThrowAsync<ArgumentOutOfRangeException>(() => CreateClient().SetAgeVoteAsync(13, age, keep, Token));
+
+		_handler.Requests.ShouldBeEmpty();
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task SetAgeVoteAsync_MaximumAgeAnswerNotStored_FailsForTheAgeVoteStep()
+	{
+		_handler.Script("pollview", PollView("a1"));
+		_handler.Script("pollvote", Answer(HttpStatusCode.OK, """{"poll":{"pollid":"a1"}}"""), Answer(HttpStatusCode.OK, "<html>requires you to login</html>"), Answer(HttpStatusCode.OK, "<html>requires you to login</html>"));
+
+		var exception = await Should.ThrowAsync<BggWriteException>(() => CreateClient().SetAgeVoteAsync(13, 8, 14, Token));
+
+		exception.Step.ShouldBe("age vote");
+		exception.Message.ShouldContain("BGG age vote was not stored");
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task ClearAgeVoteAsync_WithAMaximumAgeToKeep_ClearsThePollThenAnswersTheMaximumAge()
+	{
+		_handler.Script("pollview", PollView("a1"));
+
+		await CreateClient().ClearAgeVoteAsync(13, 14, Token);
+
+		_handler.Requests.Select(r => r.Route).ShouldBe(["login", "pollview", "pollclear", "pollvote"]);
+		_handler.Of("pollclear").Single().Body.ShouldBe("""{"pollid":"a1","action":"clear"}""");
+		_handler.Of("pollvote").Single().Body.ShouldBe("""{"pollid":"a1","action":"answer","q6931r68246":"c68242r68246"}""");
+	}
+
+	[Fact]
+	[Trait("AC", "195UC6")]
+	public async Task ClearAgeVoteAsync_NothingToKeep_PostsOnlyTheClear()
+	{
+		_handler.Script("pollview", PollView("a1"));
+
+		await CreateClient().ClearAgeVoteAsync(13, null, Token);
+
+		_handler.Requests.Select(r => r.Route).ShouldBe(["login", "pollview", "pollclear"]);
+	}
+
+	[Fact]
+	[Trait("AC", "195UC2")]
+	public async Task ClearAgeVoteAsync_MaximumAgeNotOneOfTheBggAges_ThrowsBeforeAnyCall()
+	{
+		await Should.ThrowAsync<ArgumentOutOfRangeException>(() => CreateClient().ClearAgeVoteAsync(13, 7, Token));
+
+		_handler.Requests.ShouldBeEmpty();
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task ReadMaximumAgeAsync_AnswerOnTheMaximumAgeRow_ReturnsItAndIgnoresTheMinimumAge()
+	{
+		_handler.Script("pollview", PollView("a1"));
+		_handler.Script("pollresults", PollResults("""{"results":{"answers":[{"choiceidrow":68233,"choiceidcolumn":68227},{"choiceidrow":68246,"choiceidcolumn":68242}],"question":{"choicesr":[]}}}"""));
+
+		var maximum = await CreateClient().ReadMaximumAgeAsync(13, Token);
+
+		maximum.ShouldBe(14);
+		_handler.Of("pollview").Single().Query.ShouldBe("?action=view&itempolltype=playerage&objectid=13&objecttype=thing");
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task ReadMaximumAgeAsync_ResultsSignedOutTwice_Throws()
+	{
+		_handler.Script("pollview", PollView("a1"), PollView("a1"));
+		_handler.Script("pollresults", Answer(HttpStatusCode.OK, "<html>login</html>"), Answer(HttpStatusCode.OK, "<html>login</html>"));
+
+		await Should.ThrowAsync<BggOwnerValuesSignedOutException>(() => CreateClient().ReadMaximumAgeAsync(13, Token));
+
+		_handler.Of("pollclear").ShouldBeEmpty();
+	}
+
+	[Fact]
+	[Trait("AC", "195UC4")]
+	public async Task ReadAgeVotesAsync_BothAgesAnswered_ReturnsBothFromOneRead()
+	{
+		_handler.Script("pollview", PollView("a1"));
+		_handler.Script("pollresults", PollResults("""{"results":{"answers":[{"choiceidrow":68233,"choiceidcolumn":68227},{"choiceidrow":68246,"choiceidcolumn":68242}],"question":{"choicesr":[]}}}"""));
+
+		var (minimum, maximum) = await CreateClient().ReadAgeVotesAsync(13, Token);
+
+		minimum.ShouldBe(10);
+		maximum.ShouldBe(14);
+		_handler.Of("pollresults").Count.ShouldBe(1);
+	}
+
 	private void ScriptOwnerReads(string weightAnswers = """{"choiceidrow":844150,"choiceidcolumn":844146}""")
 	{
 		_handler.Script("item", OwnerItem());

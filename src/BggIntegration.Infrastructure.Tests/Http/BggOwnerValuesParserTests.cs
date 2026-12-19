@@ -87,6 +87,29 @@ public sealed class BggOwnerValuesParserTests
 	}
 
 	[Fact]
+	[Trait("AC", "195UC5")]
+	public void ParseMaximumAge_MinimumAndMaximumAnswered_ReturnsTheMaximumAndIgnoresTheMinimum()
+	{
+		var body = Results(Question(Answer(68233, 68227), Answer(68246, 68242)));
+
+		BggOwnerValuesParser.ParseMaximumAge(body).ShouldBe(14);
+	}
+
+	[Fact]
+	[Trait("AC", "195UC6")]
+	public void ParseMaximumAge_OnlyTheMinimumAnswered_ReturnsNull()
+	{
+		BggOwnerValuesParser.ParseMaximumAge(Results(Question(Answer(68233, 68227)))).ShouldBeNull();
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public void ParseMaximumAge_UnknownColumn_Throws()
+	{
+		Should.Throw<BggOwnerValuesReadException>(() => BggOwnerValuesParser.ParseMaximumAge(Results(Question(Answer(68246, 999)))));
+	}
+
+	[Fact]
 	[Trait("AC", "191UC4")]
 	public void ParseAgeVote_OnlyTheMaximumAnswered_ReturnsNull()
 	{
