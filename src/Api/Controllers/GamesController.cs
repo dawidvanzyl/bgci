@@ -307,6 +307,89 @@ public class GamesController : ControllerBase
 		}
 	}
 
+	[HttpPut("{id:guid}/owner-values/age")]
+	public async Task<IActionResult> SetAgeVote(
+		Guid id,
+		[FromBody] SetAgeVoteRequest request,
+		CancellationToken cancellationToken)
+	{
+		try
+		{
+			await _mediator.Send(new SetOwnerAgeVoteCommand(id, request.AgeVote), cancellationToken);
+			return NoContent();
+		}
+		catch (KeyNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (OwnerValueNeedsBggGameException)
+		{
+			return Conflict(new AgeVoteRefusal(AgeVoteRefusal.HandGame));
+		}
+		catch (InvalidOwnerAgeVoteException)
+		{
+			return Conflict(new AgeVoteRefusal(AgeVoteRefusal.InvalidAgeVote));
+		}
+	}
+
+	[HttpDelete("{id:guid}/owner-values/age")]
+	public async Task<IActionResult> ClearAgeVote(Guid id, CancellationToken cancellationToken)
+	{
+		try
+		{
+			await _mediator.Send(new ClearOwnerAgeVoteCommand(id), cancellationToken);
+			return NoContent();
+		}
+		catch (KeyNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (OwnerValueNeedsBggGameException)
+		{
+			return Conflict(new AgeVoteRefusal(AgeVoteRefusal.HandGame));
+		}
+	}
+
+	[HttpPost("{id:guid}/owner-values/age/retry")]
+	public async Task<IActionResult> RetryAgeVote(Guid id, CancellationToken cancellationToken)
+	{
+		try
+		{
+			await _mediator.Send(new RetryOwnerValueSendCommand(id, OwnerValueSendKind.Age), cancellationToken);
+			return Accepted();
+		}
+		catch (KeyNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (NothingToSendException)
+		{
+			return Conflict(new AgeVoteRefusal(AgeVoteRefusal.NothingToSend));
+		}
+	}
+
+	[HttpPost("{id:guid}/owner-values/age/cancel")]
+	public async Task<IActionResult> CancelAgeVote(Guid id, CancellationToken cancellationToken)
+	{
+		try
+		{
+			await _mediator.Send(new CancelOwnerValueSendCommand(id, OwnerValueSendKind.Age), cancellationToken);
+			return NoContent();
+		}
+		catch (KeyNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (NothingToSendException)
+		{
+			return Conflict(new AgeVoteRefusal(AgeVoteRefusal.NothingToSend));
+		}
+		catch (AgeVoteNotCancellableException)
+		{
+			return Conflict(new AgeVoteRefusal(AgeVoteRefusal.ClearReachedBgg));
+		}
+	}
+
 	[HttpDelete("{id:guid}")]
 	public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
 	{

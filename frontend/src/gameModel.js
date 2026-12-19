@@ -1,6 +1,7 @@
 import { staleReason } from './freshness.js';
 import { decimalOrNull, wholeOrNull } from './helpers.js';
 import { ratingCountText } from './ratingCount.js';
+import { ageVoteText, boxAgeNote } from './ageModel.js';
 import { relativeDate } from './relativeDate.js';
 import { timeToNextRun } from './relativeTime.js';
 import { VALUE_NAMES, statusCallout, valueSends } from './sendStatusModel.js';
@@ -136,7 +137,7 @@ function playersCell(game) {
 }
 
 function ageCell(game) {
-	const note = game.minAge ? `The box says ${game.minAge}+` : null;
+	const note = boxAgeNote(game);
 	if (game.bggCommunityAge == null) return cell('age', 'Age', NO_VOTES_TEXT, { note, noVotes: true });
 	return cell('age', 'Age', `${game.bggCommunityAge} and up`, { note });
 }
@@ -164,11 +165,12 @@ const FAILED_CHIP = { key: 'failed', word: 'Failed' };
 const VALUE_FIELDS = {
 	rating: { value: 'ownerRating', status: 'ownerRatingStatus', text: ratingText },
 	weight: { value: 'ownerWeightVote', status: 'ownerWeightStatus', text: weightVoteText },
+	age: { value: 'ownerAgeVote', status: 'ownerAgeStatus', text: ageVoteText },
 };
 
 const hasValueOrSend = (game, key) => game[VALUE_FIELDS[key].value] != null || game[VALUE_FIELDS[key].status] != null;
 
-/** A rating or a weight vote: its value with a Change control, Cleared with its chip, or + Add yours beside another value. */
+/** A rating, a weight vote or an age vote: its value with a Change control, Cleared with its chip, or + Add yours beside another value. */
 function valueYoursCell(game, key, other, open) {
 	const field = VALUE_FIELDS[key];
 	const label = VALUE_NAMES[key].short;
@@ -190,14 +192,14 @@ export function yoursTable(game, { open = false } = {}) {
 		rating: hasValueOrSend(game, 'rating'),
 		weight: hasValueOrSend(game, 'weight'),
 		players: counts.length > 0,
-		age: game.ownerAgeVote != null,
+		age: hasValueOrSend(game, 'age'),
 	};
 	const besides = (key) => Object.entries(held).some(([other, has]) => other !== key && has);
 	const cells = [
 		valueYoursCell(game, 'rating', besides('rating'), open),
 		valueYoursCell(game, 'weight', besides('weight'), open),
 		held.players ? yoursCell('players', 'Player count', `Best with ${counts.join(', ')}`) : null,
-		held.age ? yoursCell('age', 'Age', `${game.ownerAgeVote} and up`) : null,
+		valueYoursCell(game, 'age', besides('age'), open),
 	].filter(Boolean);
 	return { cells, emptyText: cells.length ? null : YOURS_EMPTY_TEXT, addYours: cells.length === 0 };
 }
@@ -285,11 +287,18 @@ function reasonOf(error) {
 
 const CHECK_AND_RETRY = 'Check that the app is running, then try again.';
 
+const AGE_CLEAR_REACHED_BGG_CODE = 'age-clear-reached-bgg';
+
+const AGE_CANCEL_REFUSED =
+	'The change was not cancelled. BGG already has part of it, so it will be sent again by itself.';
+
 export const valueErrorText = (key, clearing) =>
 	`The ${VALUE_NAMES[key].long} was not ${clearing ? 'cleared' : 'saved'}. ${CHECK_AND_RETRY}`;
 
-export const sendErrorText = (kind) =>
-	`The change was not ${kind === 'retry' ? 'retried' : 'cancelled'}. ${CHECK_AND_RETRY}`;
+export const sendErrorText = (kind, error) =>
+	kind === 'cancel' && reasonOf(error) === AGE_CLEAR_REACHED_BGG_CODE
+		? AGE_CANCEL_REFUSED
+		: `The change was not ${kind === 'retry' ? 'retried' : 'cancelled'}. ${CHECK_AND_RETRY}`;
 
 export const saveErrorText = (error) =>
 	reasonOf(error) === READ_ONLY_CODE ? READ_ONLY_REASON : `The game was not saved. ${CHECK_AND_RETRY}`;

@@ -16,6 +16,13 @@ public sealed class BggWriteKindMappingTests
 		kind.ToSendKind().ShouldBe(expected);
 	}
 
+	[Fact]
+	[Trait("AC", "195UC3")]
+	public void ToSendKind_Age_MapsToTheAgeSendKind()
+	{
+		BggWriteKind.Age.ToSendKind().ShouldBe(OwnerValueSendKind.Age);
+	}
+
 	[Theory]
 	[Trait("AC", "194UC4")]
 	[InlineData(BggWriteKind.Add)]

@@ -127,6 +127,9 @@ public class RunBggLiveTestCommandHandler : IRequestHandler<RunBggLiveTestComman
 		await VoteAndReadBackAsync(run, 3, cancellationToken);
 		await VoteAndReadBackAsync(run, null, cancellationToken);
 
+		run.Phase = BggLiveTestSteps.AgeVote;
+		await AgeVotesAsync(run, cancellationToken);
+
 		run.Phase = BggLiveTestSteps.Remove;
 		await RemoveAsync(run, collectionItemId, cancellationToken);
 		if (!await WaitUntilAsync(listed => listed.Count == 0, cancellationToken))
@@ -168,6 +171,60 @@ public class RunBggLiveTestCommandHandler : IRequestHandler<RunBggLiveTestComman
 		run.WeightVoteCleared = weightVote is null;
 	}
 
+	private async Task AgeVotesAsync(BggLiveTestRun run, CancellationToken cancellationToken)
+	{
+		const int maximumAge = 14;
+		run.AgeVoteStarted = true;
+		run.AgePollCleaned = false;
+		await _reader.PrepareMaximumAgeAsync(_bggId, maximumAge, cancellationToken);
+		await ExpectAgeVotesAsync(null, maximumAge, cancellationToken);
+
+		await QueueAgeAndReadBackAsync(run, 10, 10, maximumAge, cancellationToken);
+		await QueueAgeAndReadBackAsync(run, null, null, maximumAge, cancellationToken);
+
+		await _reader.ClearAgePollAsync(_bggId, cancellationToken);
+		await ExpectAgeVotesAsync(null, null, cancellationToken);
+		run.AgePollCleaned = true;
+	}
+
+	private async Task QueueAgeAndReadBackAsync(BggLiveTestRun run, int? ageVote, int? expectedMinimum, int? expectedMaximum, CancellationToken cancellationToken)
+	{
+		var requestId = await QueueAsync(run, _queue.QueueAgeVoteAsync(_bggId, ageVote, cancellationToken));
+		run.AgeVoteRequestIds.Add(requestId);
+		await WaitForSentAsync(run, requestId, cancellationToken);
+		await ExpectAgeVotesAsync(expectedMinimum, expectedMaximum, cancellationToken);
+	}
+
+	private async Task ExpectAgeVotesAsync(int? expectedMinimum, int? expectedMaximum, CancellationToken cancellationToken)
+	{
+		var (minimum, maximum) = await _reader.ReadAgeVotesAsync(_bggId, cancellationToken);
+		if (minimum != expectedMinimum || maximum != expectedMaximum)
+		{
+			throw Fail(
+				BggLiveTestSteps.AgeVote,
+				BggLiveTestFailureKind.WriteRefused,
+				$"The age votes read back are {AgeText(minimum)}/{AgeText(maximum)}, not {AgeText(expectedMinimum)}/{AgeText(expectedMaximum)}.");
+		}
+	}
+
+	private static string AgeText(int? age) =>
+		age is { } value ? value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "empty";
+
+	private async Task ClearLeftAgeVoteAsync(BggLiveTestRun run, CancellationToken cancellationToken)
+	{
+		try
+		{
+			foreach (var requestId in run.AgeVoteRequestIds.ToList())
+				await _queue.CancelAgeVoteAsync(requestId, cancellationToken);
+
+			await _reader.ClearAgePollAsync(_bggId, cancellationToken);
+		}
+		catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+		{
+			run.Failures.Add(Classify(ex, BggLiveTestSteps.AgeVote));
+		}
+	}
+
 	private async Task ClearLeftWeightVoteAsync(BggLiveTestRun run, CancellationToken cancellationToken)
 	{
 		try
@@ -195,6 +252,9 @@ public class RunBggLiveTestCommandHandler : IRequestHandler<RunBggLiveTestComman
 		{
 			if (run.WeightVoteQueued && !run.WeightVoteCleared)
 				await ClearLeftWeightVoteAsync(run, linked.Token);
+
+			if (run.AgeVoteStarted && !run.AgePollCleaned)
+				await ClearLeftAgeVoteAsync(run, linked.Token);
 
 			if (run.AddRequestId is { } addRequestId)
 				await _queue.CancelAsync(addRequestId, linked.Token);

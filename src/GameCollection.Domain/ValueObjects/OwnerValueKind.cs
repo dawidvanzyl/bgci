@@ -3,5 +3,6 @@ namespace GameCollection.Domain.ValueObjects;
 public enum OwnerValueKind
 {
 	Rating,
-	Weight
+	Weight,
+	Age
 }

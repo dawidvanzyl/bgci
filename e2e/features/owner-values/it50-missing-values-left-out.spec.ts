@@ -8,16 +8,13 @@ import { GamePage } from '../../pages/GamePage';
 
 async function expectRatingOnly(page: Page): Promise<GamePage> {
 	const gamePage = new GamePage(page);
-	await expect(gamePage.yoursHeadings).toHaveText(['Rating', 'Weight']);
+	await expect(gamePage.yoursHeadings).toHaveText(['Rating', 'Weight', 'Age']);
 	await expect(gamePage.yoursCell('rating')).toHaveText('8.5');
 	await expect(gamePage.yoursCell('weight')).toHaveText(addYoursText);
-	await expect(gamePage.yoursTable.getByRole('cell')).toHaveCount(2);
-	for (const key of ['players', 'age'] as const) {
-		await expect(gamePage.yoursCell(key)).toHaveCount(0);
-	}
-	for (const name of ['Player count', 'Age']) {
-		await expect(gamePage.yoursHeadings.filter({ hasText: name })).toHaveCount(0);
-	}
+	await expect(gamePage.yoursCell('age')).toHaveText(addYoursText);
+	await expect(gamePage.yoursTable.getByRole('cell')).toHaveCount(3);
+	await expect(gamePage.yoursCell('players')).toHaveCount(0);
+	await expect(gamePage.yoursHeadings.filter({ hasText: 'Player count' })).toHaveCount(0);
 	const cells = await gamePage.yoursTable.getByRole('cell').allTextContents();
 	for (const text of cells) {
 		expect(text.trim()).not.toBe('');

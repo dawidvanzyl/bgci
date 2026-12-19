@@ -21,6 +21,7 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 	private const string RemoveStep = "remove";
 	private const string RatingStep = "rating";
 	private const string WeightVoteStep = "weight vote";
+	private const string AgeVoteStep = "age vote";
 	private const string LookupStep = "collection item id lookup";
 	private const int LookupAttempts = 5;
 	private const int SummaryLength = 200;
@@ -112,18 +113,90 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 				: throw new ArgumentOutOfRangeException(nameof(weightVote), "A weight vote must be from 1 to 5.");
 		}
 
-		var pollId = await FindWeightPollIdAsync(bggId, cancellationToken);
-		var (endpoint, body) = column is { } columnId
-			? (BggApiEndpoints.PollAnswer, new Dictionary<string, string>
-			{
-				["pollid"] = pollId,
-				["action"] = "answer",
-				[$"q{BggOwnerPollIds.WeightQuestion}r{BggOwnerPollIds.WeightRow}"] = $"c{columnId}r{BggOwnerPollIds.WeightRow}",
-			})
-			: (BggApiEndpoints.PollClear, new Dictionary<string, string> { ["pollid"] = pollId, ["action"] = "clear" });
+		var pollId = await FindPollIdAsync(WeightVoteStep, BggOwnerPollIds.WeightPoll, bggId, cancellationToken);
+		if (column is { } columnId)
+		{
+			await SendVoteAsync(
+				WeightVoteStep,
+				BggApiEndpoints.PollAnswer,
+				AnswerBody(pollId, BggOwnerPollIds.WeightQuestion, BggOwnerPollIds.WeightRow, columnId),
+				cancellationToken);
+		}
+		else
+		{
+			await SendVoteAsync(WeightVoteStep, BggApiEndpoints.PollClear, ClearBody(pollId), cancellationToken);
+		}
+	}
 
+	public async Task SetAgeVoteAsync(int bggId, int ageVote, int? keepMaximumAge, CancellationToken cancellationToken = default)
+	{
+		var minimumColumn = BggOwnerPollIds.MinimumAgeLevelColumns.TryGetValue(ageVote, out var found)
+			? found
+			: throw new ArgumentOutOfRangeException(nameof(ageVote), "An age vote must be one of the BGG ages.");
+		var maximumColumn = MaximumAgeColumn(keepMaximumAge);
+
+		var pollId = await FindPollIdAsync(AgeVoteStep, BggOwnerPollIds.AgePoll, bggId, cancellationToken);
+		await SendVoteAsync(
+			AgeVoteStep,
+			BggApiEndpoints.PollAnswer,
+			AnswerBody(pollId, BggOwnerPollIds.MinimumAgeQuestion, BggOwnerPollIds.MinimumAgeRow, minimumColumn),
+			cancellationToken);
+		await AnswerMaximumAgeAsync(pollId, maximumColumn, cancellationToken);
+	}
+
+	public async Task ClearAgeVoteAsync(int bggId, int? keepMaximumAge, CancellationToken cancellationToken = default)
+	{
+		var maximumColumn = MaximumAgeColumn(keepMaximumAge);
+
+		var pollId = await FindPollIdAsync(AgeVoteStep, BggOwnerPollIds.AgePoll, bggId, cancellationToken);
+		await SendVoteAsync(AgeVoteStep, BggApiEndpoints.PollClear, ClearBody(pollId), cancellationToken);
+		await AnswerMaximumAgeAsync(pollId, maximumColumn, cancellationToken);
+	}
+
+	public Task<int?> ReadMaximumAgeAsync(int bggId, CancellationToken cancellationToken = default) =>
+		ReadPollAsync(bggId, BggOwnerPollIds.AgePoll, BggOwnerValuesParser.ParseMaximumAge, cancellationToken);
+
+	public Task<(int? Minimum, int? Maximum)> ReadAgeVotesAsync(int bggId, CancellationToken cancellationToken = default) =>
+		ReadPollAsync(
+			bggId,
+			BggOwnerPollIds.AgePoll,
+			results => (BggOwnerValuesParser.ParseAgeVote(results), BggOwnerValuesParser.ParseMaximumAge(results)),
+			cancellationToken);
+
+	private static long? MaximumAgeColumn(int? keepMaximumAge) =>
+		keepMaximumAge is { } age
+			? BggOwnerPollIds.MaximumAgeLevelColumns.TryGetValue(age, out var column)
+				? column
+				: throw new ArgumentOutOfRangeException(nameof(keepMaximumAge), "A maximum age must be one of the BGG ages.")
+			: null;
+
+	private async Task AnswerMaximumAgeAsync(string pollId, long? maximumColumn, CancellationToken cancellationToken)
+	{
+		if (maximumColumn is { } column)
+		{
+			await SendVoteAsync(
+				AgeVoteStep,
+				BggApiEndpoints.PollAnswer,
+				AnswerBody(pollId, BggOwnerPollIds.MaximumAgeQuestion, BggOwnerPollIds.MaximumAgeRow, column),
+				cancellationToken);
+		}
+	}
+
+	private static Dictionary<string, string> AnswerBody(string pollId, long question, long row, long column) =>
+		new()
+		{
+			["pollid"] = pollId,
+			["action"] = "answer",
+			[$"q{question}r{row}"] = $"c{column}r{row}",
+		};
+
+	private static Dictionary<string, string> ClearBody(string pollId) =>
+		new() { ["pollid"] = pollId, ["action"] = "clear" };
+
+	private async Task SendVoteAsync(string step, string endpoint, Dictionary<string, string> body, CancellationToken cancellationToken)
+	{
 		var (result, cookie) = await SendSignedInAsync(
-			WeightVoteStep,
+			step,
 			cookie => BuildVoteRequest(endpoint, body, cookie),
 			response => response.Status == HttpStatusCode.OK && !HasPoll(response.Body),
 			cancellationToken);
@@ -131,19 +204,19 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 		if (result.Status != HttpStatusCode.OK || !HasPoll(result.Body))
 		{
 			throw new BggWriteException(
-				WeightVoteStep,
-				$"BGG {WeightVoteStep} was not stored. Status {(int)result.Status}: {Describe(result.Body, cookie)}");
+				step,
+				$"BGG {step} was not stored. Status {(int)result.Status}: {Describe(result.Body, cookie)}");
 		}
 	}
 
 	public Task<int?> ReadWeightVoteAsync(int bggId, CancellationToken cancellationToken = default) =>
 		ReadPollAsync(bggId, BggOwnerPollIds.WeightPoll, BggOwnerValuesParser.ParseWeightVote, cancellationToken);
 
-	private async Task<string> FindWeightPollIdAsync(int bggId, CancellationToken cancellationToken)
+	private async Task<string> FindPollIdAsync(string step, string pollType, int bggId, CancellationToken cancellationToken)
 	{
-		var url = string.Format(CultureInfo.InvariantCulture, BggApiEndpoints.ItemPoll, BggOwnerPollIds.WeightPoll, bggId);
+		var url = string.Format(CultureInfo.InvariantCulture, BggApiEndpoints.ItemPoll, pollType, bggId);
 		var (result, cookie) = await SendSignedInAsync(
-			WeightVoteStep,
+			step,
 			cookie => BuildGetRequest(url, cookie),
 			response => response.Status == HttpStatusCode.OK && !HasPoll(response.Body),
 			cancellationToken);
@@ -151,8 +224,8 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 		if (result.Status != HttpStatusCode.OK)
 		{
 			throw new BggWriteException(
-				WeightVoteStep,
-				$"BGG {WeightVoteStep} poll lookup failed with status {(int)result.Status}: {Describe(result.Body, cookie)}");
+				step,
+				$"BGG {step} poll lookup failed with status {(int)result.Status}: {Describe(result.Body, cookie)}");
 		}
 
 		try
@@ -161,7 +234,7 @@ public sealed partial class BggWriteHttpClient : IBggWriteClient
 		}
 		catch (BggOwnerValuesSignedOutException ex)
 		{
-			throw new BggWriteException(WeightVoteStep, $"BGG {WeightVoteStep} poll lookup stayed signed out: {ex.Message}");
+			throw new BggWriteException(step, $"BGG {step} poll lookup stayed signed out: {ex.Message}");
 		}
 	}
 

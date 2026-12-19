@@ -10,6 +10,7 @@ const ACTION_LABELS = { retry: 'Retry now', cancel: 'Cancel send', cancelClear: 
 const SEND_FIELDS = [
 	{ key: 'rating', value: 'ownerRating', status: 'ownerRatingStatus', waits: 'ownerRatingWaitsForBgg' },
 	{ key: 'weight', value: 'ownerWeightVote', status: 'ownerWeightStatus', waits: 'ownerWeightWaitsForBgg' },
+	{ key: 'age', value: 'ownerAgeVote', status: 'ownerAgeStatus', waits: 'ownerAgeWaitsForBgg' },
 ];
 
 export function valueSends(game) {

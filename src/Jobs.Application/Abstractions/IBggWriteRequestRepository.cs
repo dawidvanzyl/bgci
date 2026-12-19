@@ -10,6 +10,10 @@ public interface IBggWriteRequestRepository
 
 	Task<bool> HasUnfinishedEarlierRequestAsync(Guid requestId, CancellationToken cancellationToken = default);
 
+	Task<(bool Read, int? KeptMaximumAge)> CarryKeptMaximumAgeAsync(Guid requestId, CancellationToken cancellationToken = default);
+
+	Task<int?> RecordKeptMaximumAgeAsync(Guid requestId, int? maximumAge, DateTimeOffset at, CancellationToken cancellationToken = default);
+
 	Task CompleteAsync(BggWriteCompletion completion, CancellationToken cancellationToken = default);
 
 	Task LogAttemptAsync(BggWriteCompletion attempt, CancellationToken cancellationToken = default);

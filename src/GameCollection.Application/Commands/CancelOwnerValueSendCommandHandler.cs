@@ -29,10 +29,10 @@ public class CancelOwnerValueSendCommandHandler : IRequestHandler<CancelOwnerVal
 		game.CancelOwnerValueSend(kind, requestId);
 		await _repository.UpdateOwnerValuesAsync(game, cancellationToken);
 
-		bool cancelled;
+		OwnerValueCancelOutcome outcome;
 		try
 		{
-			cancelled = await _bggWriteQueue.CancelSendAsync(request.Kind, requestId, cancellationToken);
+			outcome = await _bggWriteQueue.CancelSendAsync(request.Kind, requestId, cancellationToken);
 		}
 		catch
 		{
@@ -40,10 +40,14 @@ public class CancelOwnerValueSendCommandHandler : IRequestHandler<CancelOwnerVal
 			throw;
 		}
 
-		if (!cancelled)
+		switch (outcome)
 		{
-			await RestoreAsync(game.Id, current => current.KeepSentOwnerValue(snapshot));
-			throw new NothingToSendException(request.GameId);
+			case OwnerValueCancelOutcome.NothingToCancel:
+				await RestoreAsync(game.Id, current => current.KeepSentOwnerValue(snapshot));
+				throw new NothingToSendException(request.GameId);
+			case OwnerValueCancelOutcome.MaximumAgeAtRisk:
+				await RestoreAsync(game.Id, current => current.UndoOwnerValueCancel(requestId, snapshot));
+				throw new AgeVoteNotCancellableException(request.GameId);
 		}
 	}
 

@@ -1,5 +1,6 @@
 import { expect, test } from '../../fixtures/base';
 import { refreshTestTimeoutMs } from '../../fixtures/bggRefresh';
+import { addYoursText } from '../../fixtures/ownerRating';
 import { importByRefresh } from '../../fixtures/ownerValues';
 import { GamePage } from '../../pages/GamePage';
 
@@ -23,7 +24,7 @@ test.describe('Yours — the maximum age is not my age', { tag: ['@75IT2'] }, ()
 		await gamePage.goto(id);
 
 		await expect(gamePage.yoursCell('rating')).toHaveText('7.0');
-		await expect(gamePage.yoursCell('age')).toHaveCount(0);
-		await expect(gamePage.yoursHeadings.filter({ hasText: 'Age' })).toHaveCount(0);
+		await expect(gamePage.yoursCell('age')).toHaveText(addYoursText);
+		await expect(gamePage.yoursTable).not.toContainText('14');
 	});
 });

@@ -90,7 +90,10 @@ public static class CollectedGameFactory
 		decimal? ratingKnownOnBgg = null,
 		Guid? pendingWeightRequestId = null,
 		OwnerValueSendState? weightSendState = null,
-		int? weightKnownOnBgg = null)
+		int? weightKnownOnBgg = null,
+		Guid? pendingAgeRequestId = null,
+		OwnerValueSendState? ageSendState = null,
+		int? ageKnownOnBgg = null)
 	{
 		var added = addedAt ?? new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 		return CollectedGame.Reconstitute(
@@ -134,7 +137,10 @@ public static class CollectedGameFactory
 			ratingKnownOnBgg: ratingKnownOnBgg,
 			pendingWeightRequestId: pendingWeightRequestId,
 			weightSendState: pendingWeightRequestId is null ? null : weightSendState ?? OwnerValueSendState.Pending,
-			weightKnownOnBgg: weightKnownOnBgg);
+			weightKnownOnBgg: weightKnownOnBgg,
+			pendingAgeRequestId: pendingAgeRequestId,
+			ageSendState: pendingAgeRequestId is null ? null : ageSendState ?? OwnerValueSendState.Pending,
+			ageKnownOnBgg: ageKnownOnBgg);
 	}
 
 	public static CollectedGame CreateFromBgg(

@@ -91,6 +91,8 @@ public sealed class DatabaseMigrationRunnerTests
 		var expected = new List<TestDatabase.ColumnInfo>
 		{
 			Column("added_at", "timestamp with time zone", "timestamptz", false),
+			Column("age_known_on_bgg", "smallint", "int2", true),
+			Column("age_send_state", "text", "text", true),
 			Column("artists", "ARRAY", "_text", false),
 			Column("best_player_count_max", "integer", "int4", true),
 			Column("best_player_count_min", "integer", "int4", true),
@@ -127,6 +129,7 @@ public sealed class DatabaseMigrationRunnerTests
 			Column("owner_values_imported_at", "timestamp with time zone", "timestamptz", true),
 			Column("owner_weight_vote", "integer", "int4", true),
 			Column("parent_game_id", "uuid", "uuid", true),
+			Column("pending_age_request_id", "uuid", "uuid", true),
 			Column("pending_rating_request_id", "uuid", "uuid", true),
 			Column("pending_weight_request_id", "uuid", "uuid", true),
 			Column("rating_known_on_bgg", "numeric", "numeric", true),

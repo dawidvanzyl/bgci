@@ -613,6 +613,14 @@ body.m .rg.opt { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .rv ~ .sheet-actions { margin-top: 18px; }
 .scrim h2:has(~ .opt:not(.rg)) { margin-bottom: 2px; }
 .opt:not(.rg) ~ .sheet-actions { margin-top: 16px; }
+.grp { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-top: 1px solid var(--line); }
+.grp .mlab { margin: 0; }
+.grp .opt button { min-width: 44px; min-height: 44px; }
+.grp small { display: block; color: var(--muted); font-size: 12.5px; }
+body.m .grp .opt { gap: 4px; }
+body.m .grp .opt button { min-width: 40px; padding: 0; }
+.scrim h2:has(~ .grp) { margin-bottom: 2px; }
+.grp ~ .sheet-actions { margin-top: 16px; }
 
 /* ── Phone game page ──────────────────────────────────────── */
 .mhead { position: sticky; top: 0; z-index: 85; display: flex; align-items: center; height: 50px; padding: 0 4px; background: var(--bg); }

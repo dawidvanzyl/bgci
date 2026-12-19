@@ -51,4 +51,7 @@ internal class GameRow
 	public Guid? PendingWeightRequestId { get; set; }
 	public string? WeightSendState { get; set; }
 	public int? WeightKnownOnBgg { get; set; }
+	public Guid? PendingAgeRequestId { get; set; }
+	public string? AgeSendState { get; set; }
+	public int? AgeKnownOnBgg { get; set; }
 }

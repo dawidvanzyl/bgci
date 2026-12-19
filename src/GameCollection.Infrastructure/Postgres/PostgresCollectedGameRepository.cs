@@ -129,6 +129,9 @@ public sealed class PostgresCollectedGameRepository : ICollectedGameRepository
 		parameters.Add("p_pending_weight_request_id", game.PendingWeightRequestId);
 		parameters.Add("p_weight_send_state", game.WeightSendState is { } weightState ? SendStateText(weightState) : null);
 		parameters.Add("p_weight_known_on_bgg", game.WeightKnownOnBgg);
+		parameters.Add("p_pending_age_request_id", game.PendingAgeRequestId);
+		parameters.Add("p_age_send_state", game.AgeSendState is { } ageState ? SendStateText(ageState) : null);
+		parameters.Add("p_age_known_on_bgg", game.AgeKnownOnBgg);
 		await connection.ExecuteAsync(Call("update_collected_game_owner_values", parameters, cancellationToken));
 	}
 
@@ -267,7 +270,10 @@ public sealed class PostgresCollectedGameRepository : ICollectedGameRepository
 			ratingKnownOnBgg: row.RatingKnownOnBgg,
 			pendingWeightRequestId: row.PendingWeightRequestId,
 			weightSendState: row.WeightSendState is null ? null : ParseSendState(row.WeightSendState),
-			weightKnownOnBgg: row.WeightKnownOnBgg
+			weightKnownOnBgg: row.WeightKnownOnBgg,
+			pendingAgeRequestId: row.PendingAgeRequestId,
+			ageSendState: row.AgeSendState is null ? null : ParseSendState(row.AgeSendState),
+			ageKnownOnBgg: row.AgeKnownOnBgg
 		);
 
 		game.SetExpansionCount(row.ExpansionCount);

@@ -1,3 +1,4 @@
+import { agePayload, ageSheetState, ageSheetView, pickAge } from './ageModel.js';
 import { cancelSend, deleteGame, fetchGameHistory, retrySend, saveGame, saveOwnerValue } from './api.js';
 import { coverFlag } from './coverFlag.js';
 import { freshnessReader } from './freshness.js';
@@ -11,7 +12,14 @@ import {
 	valueErrorText,
 } from './gameModel.js';
 import * as phone from './gamePhone.js';
-import { actionsSheetHtml, editSheetHtml, ratingSheetHtml, removeSheetHtml, weightSheetHtml } from './gameSheets.js';
+import {
+	actionsSheetHtml,
+	ageSheetHtml,
+	editSheetHtml,
+	ratingSheetHtml,
+	removeSheetHtml,
+	weightSheetHtml,
+} from './gameSheets.js';
 import * as desktop from './gameView.js';
 import { clearButtonLoading, setButtonLoading } from './helpers.js';
 import { renderHistory } from './historyView.js';
@@ -38,6 +46,7 @@ const FIRST_CONTROL = {
 	actions: () => 'sheet-close',
 	rating: (sheet) => (sheet.rating.whole == null ? 'rating-whole-1' : `rating-whole-${sheet.rating.whole}`),
 	weight: (sheet) => (sheet.weight.level == null ? 'weight-level-1' : `weight-level-${sheet.weight.level}`),
+	age: (sheet) => (sheet.age.age == null ? 'age-value-2' : `age-value-${sheet.age.age}`),
 };
 
 let handlers;
@@ -167,6 +176,10 @@ function sheetHtml(kind, game, states) {
 		const callout = sheetCallout(sendOf(game, 'weight'), { phone: isPhone() });
 		return weightSheetHtml(states.weight, weightSheetView(states.weight, game), { phone: isPhone(), callout });
 	}
+	if (kind === 'age') {
+		const callout = sheetCallout(sendOf(game, 'age'), { phone: isPhone() });
+		return ageSheetHtml(states.age, ageSheetView(states.age, game), { phone: isPhone(), callout });
+	}
 	return actionsSheetHtml(game, model);
 }
 
@@ -185,6 +198,7 @@ function openSheet(kind, control) {
 	const states = {
 		rating: kind === 'rating' ? ratingSheetState(game) : null,
 		weight: kind === 'weight' ? weightSheetState(game) : null,
+		age: kind === 'age' ? ageSheetState(game) : null,
 	};
 	const sheet = { kind, id: game.id, opener, busy: false, ...states, elements: sheetElements(kind, game, states) };
 	sheets.open(sheet);
@@ -325,8 +339,8 @@ async function sendAction(control, kind) {
 		const write = startWrite(control, label);
 		try {
 			await call(game.id, key);
-		} catch {
-			write.fail(sendErrorText(kind));
+		} catch (error) {
+			write.fail(sendErrorText(kind, error));
 			return;
 		}
 		write.succeed();
@@ -335,9 +349,9 @@ async function sendAction(control, kind) {
 		setButtonLoading(control, label);
 		try {
 			await call(game.id, key);
-		} catch {
+		} catch (error) {
 			page.querySelectorAll('.callout .acts button').forEach((button) => (button.disabled = false));
-			showPageSendError(control, sendErrorText(kind));
+			showPageSendError(control, sendErrorText(kind, error));
 			return;
 		}
 	}
@@ -379,6 +393,9 @@ const ACTIONS = {
 	'save-weight': (control) =>
 		writeOwnerValue(control, 'weight', weightPayload(sheets.current().weight), 'Saving…', false),
 	'clear-weight': (control) => writeOwnerValue(control, 'weight', clearPayload(), 'Clearing…', true),
+	'age-value': (control) => changeValue('age', (state) => pickAge(state, Number(control.dataset.value))),
+	'save-age': (control) => writeOwnerValue(control, 'age', agePayload(sheets.current().age), 'Saving…', false),
+	'clear-age': (control) => writeOwnerValue(control, 'age', clearPayload(), 'Clearing…', true),
 };
 
 function onClick(event) {

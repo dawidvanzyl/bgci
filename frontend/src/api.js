@@ -47,7 +47,9 @@ export async function saveGame(payload, id) {
 	if (!res.ok) throw new Error(await res.text());
 }
 
-/** Saves my rating or my weight vote, or clears it when the payload says so. */
+const VALUE_BODY_FIELDS = { rating: 'rating', weight: 'weightVote', age: 'ageVote' };
+
+/** Saves my rating, my weight vote or my age vote, or clears it when the payload says so. */
 export async function saveOwnerValue(id, key, payload) {
 	const url = `${API}/games/${id}/owner-values/${key}`;
 	const res = payload.clear
@@ -55,7 +57,7 @@ export async function saveOwnerValue(id, key, payload) {
 		: await fetch(url, {
 				method: 'PUT',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify(key === 'weight' ? { weightVote: payload.weightVote } : { rating: payload.rating }),
+				body: JSON.stringify({ [VALUE_BODY_FIELDS[key]]: payload[VALUE_BODY_FIELDS[key]] }),
 			});
 	if (!res.ok) throw new Error(await res.text());
 }

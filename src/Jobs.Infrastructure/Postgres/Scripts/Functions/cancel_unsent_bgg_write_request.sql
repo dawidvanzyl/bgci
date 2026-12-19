@@ -16,6 +16,7 @@ BEGIN
 	WHERE id = p_id
 		AND account = p_account
 		AND status IN ('queued', 'failed')
+		AND NOT (kind = 'age' AND maximum_age_read_at IS NOT NULL)
 	RETURNING * INTO cancelled;
 
 	IF NOT FOUND THEN
@@ -36,7 +37,9 @@ BEGIN
 			'collectionItemId', cancelled.collection_item_id,
 			'account', cancelled.account,
 			'rating', cancelled.rating,
-			'weightVote', cancelled.weight_vote
+			'weightVote', cancelled.weight_vote,
+			'ageVote', cancelled.age_vote,
+			'keptMaximumAge', cancelled.kept_maximum_age
 		),
 		'cancelled by the owner',
 		NULL,

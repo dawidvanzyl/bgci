@@ -81,6 +81,51 @@ public sealed class BggCollectionWriterAdapter : IBggCollectionWriter, IBggOwner
 			cancellationToken)));
 	}
 
+	public async Task SetAgeVoteAsync(string account, int bggId, int ageVote, int? keepMaximumAge, CancellationToken cancellationToken = default)
+	{
+		var (client, settings) = _accounts.Get(account);
+		RequireLogin(settings);
+		await TranslateUnavailableAsync(() => StopAfterRejectedTestLoginAsync(account, BggLiveTestSteps.AgeVote, () => WithinTimeLimitAsync(
+			"age vote",
+			async token =>
+			{
+				await client.SetAgeVoteAsync(bggId, ageVote, keepMaximumAge, token);
+				return (long)bggId;
+			},
+			cancellationToken)));
+	}
+
+	public async Task<int?> ReadMaximumAgeAsync(string account, int bggId, CancellationToken cancellationToken = default)
+	{
+		var (client, settings) = _accounts.Get(account);
+		RequireLogin(settings);
+		try
+		{
+			return await TranslateUnavailableAsync(() => WithinTimeLimitAsync(
+				"maximum age read",
+				token => client.ReadMaximumAgeAsync(bggId, token),
+				cancellationToken));
+		}
+		catch (BggOwnerValuesReadException ex)
+		{
+			throw new BggOwnerValuesUnreadableException(ex.Message, ex);
+		}
+	}
+
+	public async Task ClearAgeVoteAsync(string account, int bggId, int? keepMaximumAge, CancellationToken cancellationToken = default)
+	{
+		var (client, settings) = _accounts.Get(account);
+		RequireLogin(settings);
+		await TranslateUnavailableAsync(() => StopAfterRejectedTestLoginAsync(account, BggLiveTestSteps.AgeVote, () => WithinTimeLimitAsync(
+			"age vote",
+			async token =>
+			{
+				await client.ClearAgeVoteAsync(bggId, keepMaximumAge, token);
+				return (long)bggId;
+			},
+			cancellationToken)));
+	}
+
 	public Task<long?> FindCollectionItemIdAsync(string account, int bggId, CancellationToken cancellationToken = default)
 	{
 		var (client, settings) = _accounts.Get(account);

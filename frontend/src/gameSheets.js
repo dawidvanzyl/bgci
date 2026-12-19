@@ -3,6 +3,7 @@ import { sheetCalloutHtml, viewOnBggLink } from './gameMarkup.js';
 import { esc } from './helpers.js';
 import { RATING_WHOLES } from './ratingModel.js';
 import { bottomSheet } from './shelfMarkup.js';
+import { AGE_OPTIONS } from './ageModel.js';
 import { WEIGHT_OPTIONS } from './weightModel.js';
 
 const sheetBox = (testId, role, title, content) =>
@@ -92,11 +93,11 @@ function weightBodyHtml(state, callout) {
 	return `${sheetCalloutHtml(callout, 'weight')}<div class="opt" role="group" aria-label="Your weight vote">${levels}</div>${errorLine('weight-error')}`;
 }
 
-const clearVoteButton = (view, className) =>
-	view.canClear ? pill('Clear vote', 'weight-clear', 'clear-weight', className) : '';
+const clearVoteButton = (key, view, className) =>
+	view.canClear ? pill('Clear vote', `${key}-clear`, `clear-${key}`, className) : '';
 
-const saveVoteButton = (view) =>
-	pill('Save', 'weight-save', 'save-weight', 'pill primary', view.canSave ? '' : ' disabled');
+const saveVoteButton = (key, view) =>
+	pill('Save', `${key}-save`, `save-${key}`, 'pill primary', view.canSave ? '' : ' disabled');
 
 /** The weight sheet: a modal on a wide page and a bottom sheet on a phone, where the close button is Cancel. */
 export function weightSheetHtml(state, view, { phone, callout = null }) {
@@ -106,10 +107,33 @@ export function weightSheetHtml(state, view, { phone, callout = null }) {
 			'weight-sheet',
 			'Your weight vote',
 			body,
-			`${clearVoteButton(view, 'pill')}${saveVoteButton(view)}`
+			`${clearVoteButton('weight', view, 'pill')}${saveVoteButton('weight', view)}`
 		);
-	const actions = `<div class="sheet-actions">${saveVoteButton(view)}${pill('Cancel', 'weight-cancel', 'close-sheet')}${clearVoteButton(view, 'pill end')}</div>`;
+	const actions = `<div class="sheet-actions">${saveVoteButton('weight', view)}${pill('Cancel', 'weight-cancel', 'close-sheet')}${clearVoteButton('weight', view, 'pill end')}</div>`;
 	return sheetBox('weight-sheet', 'dialog', 'Your weight vote', `${body}${actions}`);
+}
+
+function ageBodyHtml(state, view, callout) {
+	const ages = AGE_OPTIONS.map(
+		(age) =>
+			`<button type="button" aria-pressed="${state.age === age}" data-act="age-value" data-value="${age}" data-testid="age-value-${age}">${age}</button>`
+	).join('');
+	const note = view.boxNote ? `<small data-testid="age-box-note">${esc(view.boxNote)}</small>` : '';
+	return `${sheetCalloutHtml(callout, 'age')}<div class="grp"><div class="mlab">Age, and up</div><div class="opt num" role="group" aria-label="Age">${ages}</div>${note}</div>${errorLine('age-error')}`;
+}
+
+/** The age sheet: a modal on a wide page and a bottom sheet on a phone, where the close button is Cancel. */
+export function ageSheetHtml(state, view, { phone, callout = null }) {
+	const body = ageBodyHtml(state, view, callout);
+	if (phone)
+		return bottomSheet(
+			'age-sheet',
+			'Your age vote',
+			body,
+			`${clearVoteButton('age', view, 'pill')}${saveVoteButton('age', view)}`
+		);
+	const actions = `<div class="sheet-actions">${saveVoteButton('age', view)}${pill('Cancel', 'age-cancel', 'close-sheet')}${clearVoteButton('age', view, 'pill end')}</div>`;
+	return sheetBox('age-sheet', 'dialog', 'Your age vote', `${body}${actions}`);
 }
 
 export function actionsSheetHtml(game, { canEdit, expansionCount }) {

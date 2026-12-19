@@ -57,6 +57,8 @@ public sealed class GameCollectionTestFixture
 		services.AddTransient<ClearOwnerRatingCommandHandler>();
 		services.AddTransient<SetOwnerWeightVoteCommandHandler>();
 		services.AddTransient<ClearOwnerWeightVoteCommandHandler>();
+		services.AddTransient<SetOwnerAgeVoteCommandHandler>();
+		services.AddTransient<ClearOwnerAgeVoteCommandHandler>();
 		services.AddTransient<MarkOwnerValueSentCommandHandler>();
 		services.AddTransient<MarkOwnerValueFailedCommandHandler>();
 		services.AddTransient<MarkOwnerValueWaitingCommandHandler>();

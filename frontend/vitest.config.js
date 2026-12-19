@@ -229,6 +229,23 @@ export default defineConfig({
 				name: '193UC15',
 				description: 'A value sheet shows the pend or fail callout of its value and focus has a target',
 			},
+			{
+				name: '195UC5',
+				description: 'A cancel refused because BGG already has part of an age clear shows its own message',
+			},
+			{
+				name: '195UC9',
+				description: 'The age choices build the options 2 to 21 with the box age note when the box age is known',
+			},
+			{
+				name: '195UC10',
+				description: 'A chosen age builds a payload with the age, and a clear builds the clear flag',
+			},
+			{
+				name: '195UC11',
+				description: 'A pending, failed or cleared age vote shows its age or Cleared with its chip',
+			},
+			{ name: '195UC12', description: 'A missing age vote beside other values shows + Add yours' },
 		],
 	},
 });

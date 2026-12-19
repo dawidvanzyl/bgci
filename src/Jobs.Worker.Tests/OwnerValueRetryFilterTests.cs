@@ -54,6 +54,19 @@ public sealed class OwnerValueRetryFilterTests
 	}
 
 	[Fact]
+	[Trait("AC", "195UC8")]
+	public void OnStateElection_AgeVoteOwnerFailure_SchedulesTheFirstRetryLikeAnyOwnerValue()
+	{
+		var filter = new OwnerValueRetryFilter(_policy);
+		var context = Elect(new FailedState(new OwnerValueSendException("BGG age vote was not stored.", new InvalidOperationException())), 0);
+
+		filter.OnStateElection(context);
+
+		context.CandidateState.ShouldBeOfType<ScheduledState>();
+		_connection.Verify(c => c.SetJobParameter("1", "RetryCount", "1"), Times.Once);
+	}
+
+	[Fact]
 	[Trait("AC", "193UC2")]
 	public void OnStateElection_TestAccountFailureAddOrRemove_IsLeftToTheRetryPolicy()
 	{

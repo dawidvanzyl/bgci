@@ -11,4 +11,7 @@ public sealed record BggWriteRequest(
 	BggWriteRequestStatus Status,
 	int Attempts,
 	decimal? Rating,
-	int? WeightVote = null);
+	int? WeightVote = null,
+	int? AgeVote = null,
+	int? KeptMaximumAge = null,
+	bool MaximumAgeRead = false);

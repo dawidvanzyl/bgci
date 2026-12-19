@@ -48,6 +48,9 @@ RETURNS TABLE (
 	pending_weight_request_id uuid,
 	weight_send_state text,
 	weight_known_on_bgg integer,
+	pending_age_request_id uuid,
+	age_send_state text,
+	age_known_on_bgg integer,
 	expansion_count integer
 )
 LANGUAGE sql
@@ -102,6 +105,9 @@ AS $body$
 		g.pending_weight_request_id,
 		g.weight_send_state,
 		g.weight_known_on_bgg,
+		g.pending_age_request_id,
+		g.age_send_state,
+		g.age_known_on_bgg,
 		(SELECT count(*)::integer FROM collected_games e WHERE e.parent_game_id = g.id)
 	FROM collected_games g
 	WHERE g.id = ANY(p_ids)

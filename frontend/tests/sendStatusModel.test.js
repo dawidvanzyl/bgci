@@ -136,3 +136,39 @@ describe('focusTargetAfterRedraw', () => {
 		expect(focusTargetAfterRedraw('rating', (testId) => present.includes(testId))).toBe(expected);
 	});
 });
+
+describe('valueSends of an age vote', () => {
+	it('lists the unsent age vote after the weight vote', { tags: ['195UC11'] }, () => {
+		const sends = valueSends(
+			createGame({
+				bggId: 13,
+				ownerWeightVote: 3,
+				ownerWeightStatus: 'pending',
+				ownerAgeVote: null,
+				ownerAgeStatus: 'failed',
+			})
+		);
+
+		expect(sends).toEqual([
+			{ key: 'weight', status: 'pending', cleared: false, waitsForBgg: false },
+			{ key: 'age', status: 'failed', cleared: true, waitsForBgg: false },
+		]);
+	});
+
+	it('names the age vote in the failed page callout', { tags: ['195UC11'] }, () => {
+		const [age] = valueSends(createGame({ bggId: 13, ownerAgeVote: 10, ownerAgeStatus: 'failed' }));
+
+		const callout = statusCallout([age], { bggReachable: true });
+
+		expect(callout.key).toBe('age');
+		expect(callout.text).toBe('Your age vote was not sent to BGG. Box Dragon tries again by itself.');
+	});
+
+	it('reports a waiting age vote', { tags: ['195UC11'] }, () => {
+		const [age] = valueSends(
+			createGame({ bggId: 13, ownerAgeVote: 10, ownerAgeStatus: 'pending', ownerAgeWaitsForBgg: true })
+		);
+
+		expect(age.waitsForBgg).toBe(true);
+	});
+});

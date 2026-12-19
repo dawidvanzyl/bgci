@@ -469,6 +469,77 @@ const handleRating = async (req, url, res) => {
 };
 
 /**
+ * The age vote POST of the `playerage` poll. An answer with the key `q6930r68233` sets the minimum age, one with the key
+ * `q6931r68246` sets the maximum age, and a key that is absent leaves that age as it is. A clear removes both ages. The
+ * column id is stored as sent, so a bad send is seen. It is one write attempt with the action `age`, as the weight vote
+ * is one with the action `weight`.
+ */
+const handleAgeVote = async (res, { body, pollId, bggId, session, signedIn }, req) => {
+	const sent = {};
+	if (body.action === 'clear') {
+		sent.clear = true;
+	} else {
+		const ageOf = (answer, columns, row) => {
+			if (typeof answer !== 'string') {
+				return undefined;
+			}
+			const column = Number(new RegExp(`^c(\\d+)r${row}$`).exec(answer)?.[1]);
+			const index = columns.indexOf(column);
+			return index === -1 ? column : ages[index];
+		};
+		const minAge = ageOf(body[`q6930r${minAgeRow}`], minAgeColumns, minAgeRow);
+		const maxAge = ageOf(body[`q6931r${maxAgeRow}`], maxAgeColumns, maxAgeRow);
+		if (minAge !== undefined) {
+			sent.minAge = minAge;
+		}
+		if (maxAge !== undefined) {
+			sent.maxAge = maxAge;
+		}
+	}
+	if (!signedIn) {
+		const now = Date.now();
+		state.rejectedWrites++;
+		state.attempts.push({
+			action: 'age',
+			...sent,
+			username: null,
+			bggId,
+			collId: null,
+			outcome: 'rejected',
+			startedAt: now,
+			endedAt: now,
+		});
+		return send(res, 200, signedOutPage, 'text/html');
+	}
+	const attempt = {
+		action: 'age',
+		...sent,
+		username: session.username,
+		bggId,
+		collId: null,
+		outcome: null,
+		startedAt: Date.now(),
+		endedAt: null,
+	};
+	return runWrite(req, res, session, attempt, (own) => {
+		const current = { ...own.ownerValues.get(bggId) };
+		if (sent.clear) {
+			current.minAge = null;
+			current.maxAge = null;
+		}
+		if (sent.minAge !== undefined) {
+			current.minAge = sent.minAge;
+		}
+		if (sent.maxAge !== undefined) {
+			current.maxAge = sent.maxAge;
+		}
+		own.ownerValues.set(bggId, current);
+		own.writes.push({ action: 'age', username: session.username, bggId, collId: null, ...sent });
+		return { poll: { pollid: pollId } };
+	});
+};
+
+/**
  * The two vote POSTs of the poll, as the reference table "Poll votes" records them. A signed-in vote is one write
  * attempt with the action `weight`. A vote with no valid session, or while signed-out vote posts or signed-out votes
  * are on, answers HTTP 200 with the login page, changes nothing and is recorded as a rejected attempt.
@@ -492,6 +563,9 @@ const handleVote = async (req, res) => {
 	}
 	const session = validSession(req);
 	const signedIn = signedInForPolls(req) && !state.signedOutVotePosts;
+	if (type === 'playerage') {
+		return handleAgeVote(res, { body, pollId, bggId, session, signedIn }, req);
+	}
 	if (type !== 'boardgameweight' || level === undefined) {
 		return signedIn ? send(res, 200, { poll: { pollid: pollId } }) : send(res, 200, signedOutPage, 'text/html');
 	}
@@ -613,6 +687,15 @@ const handleControl = async (req, url, res) => {
 		}
 		state.gameMetrics.set(bggId, { ...state.gameMetrics.get(bggId), ...metrics });
 		return send(res, 200, {});
+	}
+
+	if (url.pathname === '/__control/owner-values' && req.method === 'GET') {
+		const own = state.ownerValues.get(Number(url.searchParams.get('bggId'))) ?? {};
+		return send(
+			res,
+			200,
+			Object.fromEntries(ownerKeys.filter((key) => own[key] !== undefined).map((key) => [key, own[key]]))
+		);
 	}
 
 	if (url.pathname === '/__control/owner-values') {

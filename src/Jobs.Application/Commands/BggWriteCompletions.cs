@@ -65,6 +65,12 @@ internal static class BggWriteCompletions
 			fields["weightVote"] = request.WeightVote;
 		}
 
+		if (request.Kind == BggWriteKind.Age)
+		{
+			fields["ageVote"] = request.AgeVote;
+			fields["keptMaximumAge"] = request.KeptMaximumAge;
+		}
+
 		var payload = JsonSerializer.Serialize(fields);
 
 		return new BggWriteCompletion(

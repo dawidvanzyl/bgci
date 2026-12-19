@@ -65,7 +65,8 @@ internal sealed class JobsTestDatabase
 		var rows = await connection.QueryAsync<RequestRow>(new CommandDefinition(
 			"""
 			select id, kind, bgg_id as BggId, game_id as GameId, name, collection_item_id as CollectionItemId, account,
-				idempotency_key as IdempotencyKey, status, job_id as JobId, attempts, rating, weight_vote::integer as WeightVote
+				idempotency_key as IdempotencyKey, status, job_id as JobId, attempts, rating, weight_vote::integer as WeightVote,
+				age_vote::integer as AgeVote, kept_maximum_age::integer as KeptMaximumAge, maximum_age_read_at as MaximumAgeReadAt
 			from bgg_write_requests
 			order by created_at
 			"""));
@@ -98,7 +99,10 @@ internal sealed class JobsTestDatabase
 		string? JobId,
 		int Attempts,
 		decimal? Rating,
-		int? WeightVote);
+		int? WeightVote,
+		int? AgeVote = null,
+		int? KeptMaximumAge = null,
+		DateTime? MaximumAgeReadAt = null);
 
 	public sealed record LogRow(
 		Guid? RequestId,

@@ -9,6 +9,7 @@ internal static class OwnerValueSendKindMapping
 	{
 		OwnerValueSendKind.Rating => OwnerValueKind.Rating,
 		OwnerValueSendKind.Weight => OwnerValueKind.Weight,
+		OwnerValueSendKind.Age => OwnerValueKind.Age,
 		_ => throw new ArgumentOutOfRangeException(nameof(kind))
 	};
 }
