@@ -9,7 +9,7 @@ CREATE OR REPLACE FUNCTION create_bgg_write_request(
 	p_idempotency_key text,
 	p_created_at timestamptz,
 	p_rating numeric,
-	p_weight_vote smallint
+	p_weight_vote integer
 )
 RETURNS boolean
 LANGUAGE sql

@@ -764,6 +764,96 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 		await Should.ThrowAsync<Npgsql.PostgresException>(() => CreateAsync(database, kind: BggWriteKind.Add, rating: 8m));
 	}
 
+	[Theory]
+	[Trait("AC", "194UC2")]
+	[InlineData(0)]
+	[InlineData(6)]
+	public async Task CreateAsync_WeightVoteOutsideOneToFive_IsRefusedByTheDatabase(int weightVote)
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+
+		await Should.ThrowAsync<Npgsql.PostgresException>(
+			() => CreateAsync(database, kind: BggWriteKind.Weight, weightVote: weightVote));
+	}
+
+	[Fact]
+	[Trait("AC", "194UC2")]
+	public async Task CreateAsync_WeightVoteOnARatingRequest_IsRefusedByTheDatabase()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+
+		await Should.ThrowAsync<Npgsql.PostgresException>(
+			() => CreateAsync(database, kind: BggWriteKind.Rating, weightVote: 3));
+	}
+
+	[Fact]
+	[Trait("AC", "194UC4")]
+	public async Task GetAsync_WeightRequest_ReturnsTheVote()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var id = Guid.NewGuid();
+		await CreateAsync(database, id, kind: BggWriteKind.Weight, weightVote: 3);
+
+		var request = await database.Repository.GetAsync(id, TestContext.Current.CancellationToken);
+
+		request.ShouldNotBeNull();
+		request.Kind.ShouldBe(BggWriteKind.Weight);
+		request.WeightVote.ShouldBe(3);
+		request.Rating.ShouldBeNull();
+	}
+
+	[Fact]
+	[Trait("AC", "194UC6")]
+	public async Task GetAsync_ClearWeightRequest_ReturnsNoVote()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var id = Guid.NewGuid();
+		await CreateAsync(database, id, kind: BggWriteKind.Weight, weightVote: null);
+
+		var request = await database.Repository.GetAsync(id, TestContext.Current.CancellationToken);
+
+		request.ShouldNotBeNull();
+		request.WeightVote.ShouldBeNull();
+	}
+
+	[Fact]
+	[Trait("AC", "194UC8")]
+	public async Task CancelUnsentAsync_WeightRequest_WritesOneLogRowWithTheVoteInThePayload()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var id = Guid.NewGuid();
+		await CreateAsync(database, id, kind: BggWriteKind.Weight, weightVote: 4);
+
+		await database.Repository.CancelUnsentAsync(id, "owner", "BGG weight vote", _createdAt, TestContext.Current.CancellationToken);
+
+		var log = (await database.LogAsync()).ShouldHaveSingleItem();
+		log.JobType.ShouldBe("BGG weight vote");
+		using var payload = System.Text.Json.JsonDocument.Parse(log.Payload);
+		payload.RootElement.GetProperty("kind").GetString().ShouldBe("weight");
+		payload.RootElement.GetProperty("weightVote").GetInt32().ShouldBe(4);
+	}
+
+	[Theory]
+	[Trait("AC", "194UC4")]
+	[InlineData(BggWriteRequestStatus.Queued, true)]
+	[InlineData(BggWriteRequestStatus.Failed, false)]
+	public async Task HasUnfinishedEarlierRequestAsync_EarlierRatingOfTheSameGame_HoldsBackAWeightVoteOnlyWhileItIsQueued(
+		BggWriteRequestStatus status,
+		bool expected)
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var gameId = Guid.NewGuid();
+		var rating = Guid.NewGuid();
+		var weight = Guid.NewGuid();
+		await CreateAsync(database, rating, gameId, BggWriteKind.Rating, rating: 7m);
+		await SetUpJobAsync(database, rating, 101, "Enqueued");
+		if (status != BggWriteRequestStatus.Queued)
+			await CompleteAsync(database, rating, status);
+		await CreateAsync(database, weight, gameId, BggWriteKind.Weight, weightVote: 3);
+
+		(await database.Repository.HasUnfinishedEarlierRequestAsync(weight, TestContext.Current.CancellationToken)).ShouldBe(expected);
+	}
+
 	private static Task CompleteAsync(JobsTestDatabase database, Guid id, BggWriteRequestStatus status) =>
 		database.Repository.CompleteAsync(
 			new BggWriteCompletion(id, status, null, "BGG remove", "owner", "{}", null, null, 1, _createdAt, _createdAt),

@@ -362,7 +362,7 @@ public sealed class HangfireBggWriteQueueTests
 		var cancellationToken = TestContext.Current.CancellationToken;
 		var gameId = Guid.NewGuid();
 		var newest = Guid.NewGuid();
-		await database.ExecuteAsync("drop function cancel_unsent_bgg_rating(uuid, text, timestamptz)");
+		await database.ExecuteAsync("drop function cancel_older_unsent_bgg_owner_value(uuid, text, timestamptz)");
 
 		await Queue(database).QueueRatingAsync(newest, gameId, 230802, 777, 9m, cancellationToken);
 
@@ -380,7 +380,7 @@ public sealed class HangfireBggWriteQueueTests
 		await Queue(database).QueueRatingAsync(older, gameId, 230802, 777, 6m, TestContext.Current.CancellationToken);
 		await database.ExecuteAsync(
 			"""
-			create or replace function cancel_unsent_bgg_rating(p_request_id uuid, p_job_type text, p_at timestamptz)
+			create or replace function cancel_older_unsent_bgg_owner_value(p_request_id uuid, p_job_type text, p_at timestamptz)
 			returns integer language plpgsql as $$
 			begin
 				perform pg_sleep(1.5);
@@ -400,6 +400,113 @@ public sealed class HangfireBggWriteQueueTests
 		var rows = (await database.RequestsAsync()).ToDictionary(r => r.Id);
 		rows[older].Status.ShouldBe("cancelled");
 		rows[newest].Status.ShouldBe("queued");
+	}
+
+	[Fact]
+	[Trait("AC", "194UC3")]
+	public async Task QueueWeightVoteAsync_VoteOfAGame_InsertsOneWeightRequestWithItsOwnKeyAndCreatesOneJob()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var gameId = Guid.NewGuid();
+		var requestId = Guid.NewGuid();
+
+		await Queue(database).QueueWeightVoteAsync(requestId, gameId, 230802, 3, TestContext.Current.CancellationToken);
+
+		var request = (await database.RequestsAsync()).ShouldHaveSingleItem();
+		request.Id.ShouldBe(requestId);
+		request.Kind.ShouldBe("weight");
+		request.BggId.ShouldBe(230802);
+		request.GameId.ShouldBe(gameId);
+		request.WeightVote.ShouldBe(3);
+		request.Rating.ShouldBeNull();
+		request.CollectionItemId.ShouldBeNull();
+		request.Account.ShouldBe("owner");
+		request.IdempotencyKey.ShouldBe($"weight:{gameId}:{requestId}");
+		request.Status.ShouldBe("queued");
+		request.JobId.ShouldBe("101");
+
+		var (job, state) = CreatedJob();
+		job.Type.ShouldBe(typeof(IBggWeightVoteJob));
+		job.Args[0].ShouldBe(requestId);
+		state.ShouldBeOfType<EnqueuedState>().Queue.ShouldBe("bgg");
+	}
+
+	[Fact]
+	[Trait("AC", "194UC6")]
+	public async Task QueueWeightVoteAsync_NullVote_InsertsAWeightRequestWithNoValue()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+
+		await Queue(database).QueueWeightVoteAsync(Guid.NewGuid(), Guid.NewGuid(), 230802, null, TestContext.Current.CancellationToken);
+
+		var request = (await database.RequestsAsync()).ShouldHaveSingleItem();
+		request.Kind.ShouldBe("weight");
+		request.WeightVote.ShouldBeNull();
+	}
+
+	[Fact]
+	[Trait("AC", "194UC3")]
+	public async Task QueueWeightVoteAsync_OlderWeightVotesAndARatingOfTheGame_CancelsOnlyTheWeightVotesWithOneLogRecordEach()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var gameId = Guid.NewGuid();
+		var queue = Queue(database);
+		var failed = Guid.NewGuid();
+		var queued = Guid.NewGuid();
+		var rating = Guid.NewGuid();
+		var newest = Guid.NewGuid();
+		await queue.QueueWeightVoteAsync(failed, gameId, 230802, 2, cancellationToken);
+		await database.Repository.CompleteAsync(
+			new BggWriteCompletion(failed, BggWriteRequestStatus.Failed, null, "BGG weight vote", "owner", "{}", null, "boom", 3, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow),
+			cancellationToken);
+		await queue.QueueRatingAsync(rating, gameId, 230802, 777, 6m, cancellationToken);
+		await queue.QueueWeightVoteAsync(queued, gameId, 230802, 3, cancellationToken);
+
+		await queue.QueueWeightVoteAsync(newest, gameId, 230802, 5, cancellationToken);
+
+		var rows = (await database.RequestsAsync()).ToDictionary(r => r.Id);
+		rows[failed].Status.ShouldBe("cancelled");
+		rows[queued].Status.ShouldBe("cancelled");
+		rows[rating].Status.ShouldBe("queued");
+		rows[newest].Status.ShouldBe("queued");
+		var replaced = (await database.LogAsync()).Where(l => l.Result == "replaced by a newer weight vote").ToList();
+		replaced.Select(l => l.RequestId).ShouldBe([failed, queued], ignoreOrder: true);
+		replaced.ShouldAllBe(l => l.JobType == "BGG weight vote");
+	}
+
+	[Fact]
+	[Trait("AC", "194UC3")]
+	public async Task RetrySendAsyncAndCancelSendAsync_Weight_LogTheWeightJobType()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var retried = Guid.NewGuid();
+		var cancelled = Guid.NewGuid();
+		var queue = Queue(database);
+		await queue.QueueWeightVoteAsync(retried, Guid.NewGuid(), 230802, 3, cancellationToken);
+		await FailAsync(database, retried);
+		await queue.QueueWeightVoteAsync(cancelled, Guid.NewGuid(), 230802, 4, cancellationToken);
+
+		(await queue.RetrySendAsync(OwnerValueSendKind.Weight, retried, cancellationToken)).ShouldBeTrue();
+		(await queue.CancelSendAsync(OwnerValueSendKind.Weight, cancelled, cancellationToken)).ShouldBeTrue();
+
+		var log = (await database.LogAsync()).Where(l => l.Result is "retried by the owner" or "cancelled by the owner").ToList();
+		log.Count.ShouldBe(2);
+		log.ShouldAllBe(l => l.JobType == "BGG weight vote");
+	}
+
+	[Fact]
+	[Trait("AC", "194UC3")]
+	public async Task RetrySendAsyncAndCancelSendAsync_UnknownKind_Throws()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var queue = Queue(database);
+
+		await Should.ThrowAsync<ArgumentOutOfRangeException>(
+			() => queue.RetrySendAsync((OwnerValueSendKind)99, Guid.NewGuid(), TestContext.Current.CancellationToken));
+		await Should.ThrowAsync<ArgumentOutOfRangeException>(
+			() => queue.CancelSendAsync((OwnerValueSendKind)99, Guid.NewGuid(), TestContext.Current.CancellationToken));
 	}
 
 	[Fact]

@@ -128,12 +128,15 @@ public sealed class DatabaseMigrationRunnerTests
 			Column("owner_weight_vote", "integer", "int4", true),
 			Column("parent_game_id", "uuid", "uuid", true),
 			Column("pending_rating_request_id", "uuid", "uuid", true),
+			Column("pending_weight_request_id", "uuid", "uuid", true),
 			Column("rating_known_on_bgg", "numeric", "numeric", true),
 			Column("rating_send_state", "text", "text", true),
 			Column("play_time_minutes", "integer", "int4", true),
 			Column("publishers", "ARRAY", "_text", false),
 			Column("subdomains", "ARRAY", "_text", false),
 			Column("updated_at", "timestamp with time zone", "timestamptz", false),
+			Column("weight_known_on_bgg", "smallint", "int2", true),
+			Column("weight_send_state", "text", "text", true),
 			Column("year", "integer", "int4", true)
 		}.OrderBy(column => column.Name, StringComparer.Ordinal).ToList();
 		(await database.ColumnsAsync("collected_games")).ShouldBe(expected);
