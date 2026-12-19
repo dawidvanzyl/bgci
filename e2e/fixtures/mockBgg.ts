@@ -1,11 +1,17 @@
 /** A write that mock BGG accepted. The username comes from the login of the session. */
 export interface BggWrite {
-	action: 'add' | 'remove' | 'rating' | 'weight';
+	action: 'add' | 'remove' | 'rating' | 'weight' | 'age';
 	username: string;
 	bggId?: number;
 	collId: number | null;
 	/** The level of a weight write, 1 to 5, or `clear`. */
 	level?: number | 'clear';
+	/** The minimum age an age write set. */
+	minAge?: number;
+	/** The maximum age an age write set. */
+	maxAge?: number;
+	/** True when an age write cleared the age vote, which removes both ages. */
+	clear?: boolean;
 	/** The rating of a rating write, as the request sent it. */
 	rating?: number | string | null;
 	/** True when the rating request still held the comment and the status of the item. */
@@ -14,7 +20,13 @@ export interface BggWrite {
 
 /** One add or remove that reached mock BGG, accepted or not. The times are milliseconds since the epoch. */
 export interface BggAttempt {
-	action: 'add' | 'remove' | 'rating' | 'weight';
+	action: 'add' | 'remove' | 'rating' | 'weight' | 'age';
+	/** The minimum age an age attempt sets. */
+	minAge?: number;
+	/** The maximum age an age attempt sets. */
+	maxAge?: number;
+	/** True when an age attempt clears the age vote. */
+	clear?: boolean;
 	/** The level of a weight attempt, 1 to 5, or `clear`. */
 	level?: number | 'clear';
 	/** The rating of a rating attempt, as the request sent it. */
@@ -268,7 +280,7 @@ export class MockBgg {
 
 	/** The write attempts of the given kind that have started, in start order. */
 	async attempts(
-		action: 'add' | 'remove' | 'rating' | 'weight',
+		action: 'add' | 'remove' | 'rating' | 'weight' | 'age',
 		predicate: (attempt: BggAttempt) => boolean = () => true
 	): Promise<BggAttempt[]> {
 		return (await this.report()).attempts.filter((attempt) => attempt.action === action && predicate(attempt));
@@ -287,6 +299,20 @@ export class MockBgg {
 	/** The weight writes that mock BGG accepted for the game, in order, with their level or `clear`. */
 	async weightWrites(bggId: number): Promise<BggWrite[]> {
 		return (await this.acceptedWrites()).filter((write) => write.action === 'weight' && write.bggId === bggId);
+	}
+
+	/** The age writes that mock BGG accepted for the game, in order, with what each set or cleared. */
+	async ageWrites(bggId: number): Promise<BggWrite[]> {
+		return (await this.acceptedWrites()).filter((write) => write.action === 'age' && write.bggId === bggId);
+	}
+
+	/** The owner values that mock BGG holds for the game now. A value that was never set or was cleared is absent or null. */
+	async ownerValues(bggId: number): Promise<BggOwnerValues> {
+		const response = await fetch(`${this.baseUrl}/__control/owner-values?bggId=${bggId}`);
+		if (!response.ok) {
+			throw new Error(`Mock BGG owner-values returned ${response.status}`);
+		}
+		return (await response.json()) as BggOwnerValues;
 	}
 
 	/** Calls the BGG thing endpoint and returns every item in the response. */

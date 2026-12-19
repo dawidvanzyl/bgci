@@ -3,7 +3,14 @@ import { expect } from '../fixtures/expect';
 import { jobsUrl } from '../fixtures/urls';
 
 export type JobName =
-	'BGG add' | 'BGG remove' | 'BGG refresh' | 'BGG sync' | 'BGG owner import' | 'BGG rating' | 'BGG weight vote';
+	| 'BGG add'
+	| 'BGG remove'
+	| 'BGG refresh'
+	| 'BGG sync'
+	| 'BGG owner import'
+	| 'BGG rating'
+	| 'BGG weight vote'
+	| 'BGG age vote';
 
 export interface WaitOptions {
 	/** The longest wait in milliseconds. */

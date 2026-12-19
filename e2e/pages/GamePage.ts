@@ -114,6 +114,24 @@ export class GamePage {
 	readonly weightClear: Locator;
 	/** Phone: the close button of the bottom sheet. It cancels. */
 	readonly weightClose: Locator;
+	/** The control of the Age cell with an age vote: `Change`. */
+	readonly ageChange: Locator;
+	/** The control of the Age cell with no age vote: `+ Add yours`. */
+	readonly ageAdd: Locator;
+	/** The chip of the Age cell while its send waits or after it failed. */
+	readonly ageChip: Locator;
+	/** The age sheet: the desktop modal or the phone bottom sheet. */
+	readonly ageSheet: Locator;
+	/** The group of the twelve age buttons. */
+	readonly ageGroup: Locator;
+	/** The note of the box age in the age sheet. */
+	readonly ageBoxNote: Locator;
+	readonly ageSave: Locator;
+	/** Desktop only. */
+	readonly ageCancel: Locator;
+	readonly ageClear: Locator;
+	/** Phone: the close button of the bottom sheet. It cancels. */
+	readonly ageClose: Locator;
 	/** The `Add yours` button of the line with no values. */
 	readonly yoursAdd: Locator;
 	/** The rating sheet: the desktop modal or the phone bottom sheet. */
@@ -189,6 +207,16 @@ export class GamePage {
 		this.weightCancel = this.weightSheet.getByTestId('weight-cancel');
 		this.weightClear = this.weightSheet.getByTestId('weight-clear');
 		this.weightClose = this.weightSheet.getByTestId('sheet-close');
+		this.ageChange = this.root.getByTestId('yours-age-change');
+		this.ageAdd = this.root.getByTestId('yours-age-add');
+		this.ageChip = this.root.getByTestId('yours-age-chip');
+		this.ageSheet = sheets.getByTestId('age-sheet');
+		this.ageGroup = this.ageSheet.getByRole('group', { name: 'Age', exact: true });
+		this.ageBoxNote = this.ageSheet.getByTestId('age-box-note');
+		this.ageSave = this.ageSheet.getByTestId('age-save');
+		this.ageCancel = this.ageSheet.getByTestId('age-cancel');
+		this.ageClear = this.ageSheet.getByTestId('age-clear');
+		this.ageClose = this.ageSheet.getByTestId('sheet-close');
 		this.ratingSendPending = this.ratingSheet.getByTestId('rating-send-pending');
 		this.ratingSendFailed = this.ratingSheet.getByTestId('rating-send-failed');
 		this.ratingRetry = this.ratingSheet.getByTestId('rating-retry');
@@ -350,6 +378,51 @@ export class GamePage {
 			await this.weightClose.click();
 		}
 		await this.weightSheet.waitFor({ state: 'hidden' });
+	}
+
+	/** The twelve age buttons of the age sheet, in order. */
+	get ageButtons(): Locator {
+		return this.ageGroup.getByRole('button');
+	}
+
+	/** The age button of the age sheet, such as 10. */
+	ageButton(n: number): Locator {
+		return this.ageSheet.getByTestId(`age-value-${n}`);
+	}
+
+	/** Opens the age sheet from `Change`, or from `+ Add yours` when the game has no age vote. */
+	async openAgeSheet(): Promise<void> {
+		await this.ageChange.or(this.ageAdd).first().waitFor();
+		if (await this.ageChange.isVisible()) {
+			await this.ageChange.click();
+		} else {
+			await this.ageAdd.click();
+		}
+		await this.ageSheet.waitFor();
+	}
+
+	async pickAge(n: number): Promise<void> {
+		await this.ageButton(n).click();
+	}
+
+	async saveAge(): Promise<void> {
+		await this.ageSave.click();
+		await this.ageSheet.waitFor({ state: 'hidden' });
+	}
+
+	async clearAgeVote(): Promise<void> {
+		await this.ageClear.click();
+		await this.ageSheet.waitFor({ state: 'hidden' });
+	}
+
+	/** Cancel on the desktop, the close button on a phone. */
+	async cancelAgeSheet(): Promise<void> {
+		if (await this.ageCancel.isVisible()) {
+			await this.ageCancel.click();
+		} else {
+			await this.ageClose.click();
+		}
+		await this.ageSheet.waitFor({ state: 'hidden' });
 	}
 
 	/** Picks `Retry now` in the page callout. */
