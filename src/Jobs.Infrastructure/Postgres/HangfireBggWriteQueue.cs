@@ -75,6 +75,7 @@ public sealed class HangfireBggWriteQueue : IBggWriteQueue
 			$"rating:{gameId}:{requestId}",
 			rating,
 			null,
+			null,
 			id => _jobs.Create<IBggRatingJob>(j => j.RunAsync(id, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
 			cancellationToken);
 		if (!created)
@@ -96,12 +97,35 @@ public sealed class HangfireBggWriteQueue : IBggWriteQueue
 			$"weight:{gameId}:{requestId}",
 			null,
 			weightVote,
+			null,
 			id => _jobs.Create<IBggWeightVoteJob>(j => j.RunAsync(id, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
 			cancellationToken);
 		if (!created)
 			throw new InvalidOperationException($"The weight vote request {requestId} was not created.");
 
 		await CancelOlderAsync(requestId, gameId, RunBggWeightVoteCommandHandler.JobType);
+	}
+
+	public async Task QueueAgeVoteAsync(Guid requestId, Guid gameId, int bggId, int? ageVote, CancellationToken cancellationToken = default)
+	{
+		var created = await _enqueuer.EnqueueAsync(
+			requestId,
+			BggWriteKind.Age,
+			bggId,
+			gameId,
+			string.Empty,
+			null,
+			BggAccounts.Owner,
+			$"age:{gameId}:{requestId}",
+			null,
+			null,
+			ageVote,
+			id => _jobs.Create<IBggAgeVoteJob>(j => j.RunAsync(id, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
+			cancellationToken);
+		if (!created)
+			throw new InvalidOperationException($"The age vote request {requestId} was not created.");
+
+		await CancelOlderAsync(requestId, gameId, RunBggAgeVoteCommandHandler.JobType);
 	}
 
 	public async Task<bool> RetrySendAsync(OwnerValueSendKind kind, Guid requestId, CancellationToken cancellationToken = default)
@@ -114,14 +138,19 @@ public sealed class HangfireBggWriteQueue : IBggWriteQueue
 		return true;
 	}
 
-	public async Task<bool> CancelSendAsync(OwnerValueSendKind kind, Guid requestId, CancellationToken cancellationToken = default)
+	public async Task<OwnerValueCancelOutcome> CancelSendAsync(OwnerValueSendKind kind, Guid requestId, CancellationToken cancellationToken = default)
 	{
 		var jobId = await _requests.CancelUnsentAsync(requestId, BggAccounts.Owner, JobTypeOf(kind), _timeProvider.GetUtcNow(), cancellationToken);
-		if (jobId is null)
-			return false;
+		if (jobId is not null)
+		{
+			_jobs.Delete(jobId);
+			return OwnerValueCancelOutcome.Cancelled;
+		}
 
-		_jobs.Delete(jobId);
-		return true;
+		var request = await _requests.GetAsync(requestId, cancellationToken);
+		return request is { Kind: BggWriteKind.Age, MaximumAgeRead: true, Status: BggWriteRequestStatus.Queued or BggWriteRequestStatus.Failed }
+			? OwnerValueCancelOutcome.MaximumAgeAtRisk
+			: OwnerValueCancelOutcome.NothingToCancel;
 	}
 
 	public Task<bool> HasUnresolvedRemoveAsync(int bggId, CancellationToken cancellationToken = default) =>
@@ -134,6 +163,7 @@ public sealed class HangfireBggWriteQueue : IBggWriteQueue
 	{
 		OwnerValueSendKind.Rating => RunBggRatingCommandHandler.JobType,
 		OwnerValueSendKind.Weight => RunBggWeightVoteCommandHandler.JobType,
+		OwnerValueSendKind.Age => RunBggAgeVoteCommandHandler.JobType,
 		_ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
 	};
 
@@ -170,6 +200,7 @@ public sealed class HangfireBggWriteQueue : IBggWriteQueue
 			BggAccounts.Owner,
 			$"{kind.ToString().ToLowerInvariant()}:{gameId}",
 			rating,
+			null,
 			null,
 			createJob,
 			cancellationToken);

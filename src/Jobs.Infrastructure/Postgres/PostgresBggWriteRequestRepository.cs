@@ -35,6 +35,7 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 		DateTimeOffset createdAt,
 		decimal? rating,
 		int? weightVote,
+		int? ageVote,
 		CancellationToken cancellationToken = default)
 	{
 		await using var connection = new NpgsqlConnection(_connectionString);
@@ -50,6 +51,7 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 		parameters.Add("p_created_at", createdAt);
 		parameters.Add("p_rating", rating);
 		parameters.Add("p_weight_vote", weightVote);
+		parameters.Add("p_age_vote", ageVote);
 		return await connection.ExecuteScalarAsync<bool>(Call("create_bgg_write_request", parameters, cancellationToken));
 	}
 
@@ -129,6 +131,25 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 		parameters.Add("p_job_type", jobType);
 		parameters.Add("p_at", at);
 		return await connection.ExecuteScalarAsync<int?>(Call("cancel_unfinished_bgg_add", parameters, cancellationToken));
+	}
+
+	public async Task<(bool Read, int? KeptMaximumAge)> CarryKeptMaximumAgeAsync(Guid requestId, CancellationToken cancellationToken = default)
+	{
+		await using var connection = new NpgsqlConnection(_connectionString);
+		var parameters = new DynamicParameters();
+		parameters.Add("p_request_id", requestId);
+		var row = await connection.QuerySingleAsync<KeptMaximumAgeRow>(Call("carry_bgg_kept_maximum_age", parameters, cancellationToken));
+		return (row.MaximumAgeRead, row.KeptMaximumAge);
+	}
+
+	public async Task<int?> RecordKeptMaximumAgeAsync(Guid requestId, int? maximumAge, DateTimeOffset at, CancellationToken cancellationToken = default)
+	{
+		await using var connection = new NpgsqlConnection(_connectionString);
+		var parameters = new DynamicParameters();
+		parameters.Add("p_request_id", requestId);
+		parameters.Add("p_maximum_age", maximumAge);
+		parameters.Add("p_at", at);
+		return await connection.ExecuteScalarAsync<int?>(Call("record_bgg_kept_maximum_age", parameters, cancellationToken));
 	}
 
 	public async Task CompleteAsync(BggWriteCompletion completion, CancellationToken cancellationToken = default)
@@ -304,6 +325,7 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 		BggWriteKind.Remove => "remove",
 		BggWriteKind.Rating => "rating",
 		BggWriteKind.Weight => "weight",
+		BggWriteKind.Age => "age",
 		_ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
 	};
 
@@ -438,6 +460,7 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 				"remove" => BggWriteKind.Remove,
 				"rating" => BggWriteKind.Rating,
 				"weight" => BggWriteKind.Weight,
+				"age" => BggWriteKind.Age,
 				_ => throw new InvalidOperationException($"Unknown BGG write kind '{row.Kind}'.")
 			},
 			row.BggId,
@@ -455,5 +478,8 @@ public sealed class PostgresBggWriteRequestRepository : IBggWriteRequestReposito
 			},
 			row.Attempts,
 			row.Rating,
-			row.WeightVote);
+			row.WeightVote,
+			row.AgeVote,
+			row.KeptMaximumAge,
+			row.MaximumAgeReadAt is not null);
 }

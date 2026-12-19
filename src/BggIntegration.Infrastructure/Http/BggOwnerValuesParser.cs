@@ -63,6 +63,12 @@ public static class BggOwnerValuesParser
 		return SingleColumn(poll.Answers.Where(a => a.Row == BggOwnerPollIds.MinimumAgeRow), BggOwnerPollIds.MinimumAgeColumns);
 	}
 
+	public static int? ParseMaximumAge(string results)
+	{
+		var poll = ReadResults(results);
+		return SingleColumn(poll.Answers.Where(a => a.Row == BggOwnerPollIds.MaximumAgeRow), BggOwnerPollIds.MaximumAgeColumns);
+	}
+
 	public static List<string> ParseBestPlayerCounts(string results)
 	{
 		var poll = ReadResults(results);

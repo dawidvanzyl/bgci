@@ -8,7 +8,10 @@ internal static class BggOwnerPollIds
 
 	internal const long WeightQuestion = 90859;
 	internal const long WeightRow = 844150;
+	internal const long MinimumAgeQuestion = 6930;
+	internal const long MaximumAgeQuestion = 6931;
 	internal const long MinimumAgeRow = 68233;
+	internal const long MaximumAgeRow = 68246;
 	internal const long BestColumn = 24621;
 	internal const long RecommendedColumn = 24622;
 	internal const long NotRecommendedColumn = 24623;
@@ -39,4 +42,24 @@ internal static class BggOwnerPollIds
 		[68231] = 18,
 		[68232] = 21,
 	};
+
+	internal static readonly IReadOnlyDictionary<int, long> MinimumAgeLevelColumns = MinimumAgeColumns.ToDictionary(c => c.Value, c => c.Key);
+
+	internal static readonly IReadOnlyDictionary<long, int> MaximumAgeColumns = new Dictionary<long, int>
+	{
+		[68234] = 2,
+		[68235] = 3,
+		[68236] = 4,
+		[68237] = 5,
+		[68238] = 6,
+		[68239] = 8,
+		[68240] = 10,
+		[68241] = 12,
+		[68242] = 14,
+		[68243] = 16,
+		[68244] = 18,
+		[68245] = 21,
+	};
+
+	internal static readonly IReadOnlyDictionary<int, long> MaximumAgeLevelColumns = MaximumAgeColumns.ToDictionary(c => c.Value, c => c.Key);
 }

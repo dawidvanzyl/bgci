@@ -9,6 +9,7 @@ public static class BggWriteKindMapping
 	{
 		BggWriteKind.Rating => OwnerValueSendKind.Rating,
 		BggWriteKind.Weight => OwnerValueSendKind.Weight,
+		BggWriteKind.Age => OwnerValueSendKind.Age,
 		_ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "This kind is not an owner value.")
 	};
 }

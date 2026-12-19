@@ -18,6 +18,12 @@ internal sealed class BggLiveTestRun
 
 	public bool WeightVoteCleared { get; set; }
 
+	public bool AgeVoteStarted { get; set; }
+
+	public List<Guid> AgeVoteRequestIds { get; } = [];
+
+	public bool AgePollCleaned { get; set; }
+
 	public Guid? AddRequestId { get; set; }
 
 	public long? AddedCollectionItemId { get; set; }

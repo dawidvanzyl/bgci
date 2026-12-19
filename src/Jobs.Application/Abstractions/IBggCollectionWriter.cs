@@ -13,5 +13,11 @@ public interface IBggCollectionWriter
 
 	Task SetWeightVoteAsync(string account, int bggId, int? weightVote, CancellationToken cancellationToken = default);
 
+	Task SetAgeVoteAsync(string account, int bggId, int ageVote, int? keepMaximumAge, CancellationToken cancellationToken = default);
+
+	Task<int?> ReadMaximumAgeAsync(string account, int bggId, CancellationToken cancellationToken = default);
+
+	Task ClearAgeVoteAsync(string account, int bggId, int? keepMaximumAge, CancellationToken cancellationToken = default);
+
 	Task<long?> FindCollectionItemIdAsync(string account, int bggId, CancellationToken cancellationToken = default);
 }

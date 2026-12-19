@@ -30,6 +30,7 @@ internal sealed class BggWriteRequestEnqueuer
 		string idempotencyKey,
 		decimal? rating,
 		int? weightVote,
+		int? ageVote,
 		Func<Guid, string> createJob,
 		CancellationToken cancellationToken)
 	{
@@ -45,6 +46,7 @@ internal sealed class BggWriteRequestEnqueuer
 			_timeProvider.GetUtcNow(),
 			rating,
 			weightVote,
+			ageVote,
 			cancellationToken);
 		if (!created)
 			return false;

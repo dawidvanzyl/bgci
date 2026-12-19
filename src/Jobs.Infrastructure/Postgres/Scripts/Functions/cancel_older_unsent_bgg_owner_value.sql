@@ -21,7 +21,7 @@ AS $body$
 			AND r.account = newer.account
 			AND r.seq < newer.seq
 			AND r.status IN ('queued', 'failed')
-		RETURNING r.id, r.kind, r.bgg_id, r.game_id, r.name, r.collection_item_id, r.account, r.attempts, r.rating, r.weight_vote
+		RETURNING r.id, r.kind, r.bgg_id, r.game_id, r.name, r.collection_item_id, r.account, r.attempts, r.rating, r.weight_vote, r.age_vote, r.kept_maximum_age
 	),
 	logged AS (
 		INSERT INTO bgg_job_log (request_id, job_type, account, payload, result, error, attempts, started_at, ended_at)
@@ -38,9 +38,11 @@ AS $body$
 				'collectionItemId', c.collection_item_id,
 				'account', c.account,
 				'rating', c.rating,
-				'weightVote', c.weight_vote
+				'weightVote', c.weight_vote,
+				'ageVote', c.age_vote,
+				'keptMaximumAge', c.kept_maximum_age
 			),
-			CASE c.kind WHEN 'weight' THEN 'replaced by a newer weight vote' ELSE 'replaced by a newer rating' END,
+			CASE c.kind WHEN 'weight' THEN 'replaced by a newer weight vote' WHEN 'age' THEN 'replaced by a newer age vote' ELSE 'replaced by a newer rating' END,
 			NULL,
 			c.attempts,
 			p_at,

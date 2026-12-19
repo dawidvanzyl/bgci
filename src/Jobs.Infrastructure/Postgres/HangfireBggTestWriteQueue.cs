@@ -33,6 +33,7 @@ public sealed class HangfireBggTestWriteQueue : IBggTestWriteQueue
 			null,
 			null,
 			null,
+			null,
 			requestId => _jobs.Create<IBggAddJob>(j => j.RunAsync(requestId, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
 			cancellationToken);
 
@@ -42,6 +43,7 @@ public sealed class HangfireBggTestWriteQueue : IBggTestWriteQueue
 			bggId,
 			string.Empty,
 			collectionItemId,
+			null,
 			null,
 			null,
 			requestId => _jobs.Create<IBggRemoveJob>(j => j.RunAsync(requestId, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
@@ -55,6 +57,7 @@ public sealed class HangfireBggTestWriteQueue : IBggTestWriteQueue
 			collectionItemId,
 			rating,
 			null,
+			null,
 			requestId => _jobs.Create<IBggRatingJob>(j => j.RunAsync(requestId, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
 			cancellationToken);
 
@@ -66,11 +69,27 @@ public sealed class HangfireBggTestWriteQueue : IBggTestWriteQueue
 			null,
 			null,
 			weightVote,
+			null,
 			requestId => _jobs.Create<IBggWeightVoteJob>(j => j.RunAsync(requestId, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
+			cancellationToken);
+
+	public Task<Guid> QueueAgeVoteAsync(int bggId, int? ageVote, CancellationToken cancellationToken = default) =>
+		QueueAsync(
+			BggWriteKind.Age,
+			bggId,
+			string.Empty,
+			null,
+			null,
+			null,
+			ageVote,
+			requestId => _jobs.Create<IBggAgeVoteJob>(j => j.RunAsync(requestId, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
 			cancellationToken);
 
 	public Task<bool> CancelWeightVoteAsync(Guid requestId, CancellationToken cancellationToken = default) =>
 		_requests.CancelAsync(requestId, RunBggWeightVoteCommandHandler.JobType, _timeProvider.GetUtcNow(), cancellationToken);
+
+	public Task<bool> CancelAgeVoteAsync(Guid requestId, CancellationToken cancellationToken = default) =>
+		_requests.CancelAsync(requestId, RunBggAgeVoteCommandHandler.JobType, _timeProvider.GetUtcNow(), cancellationToken);
 
 	public Task<bool> CancelAsync(Guid requestId, CancellationToken cancellationToken = default) =>
 		_requests.CancelAsync(requestId, RunBggAddCommandHandler.JobType, _timeProvider.GetUtcNow(), cancellationToken);
@@ -82,6 +101,7 @@ public sealed class HangfireBggTestWriteQueue : IBggTestWriteQueue
 		long? collectionItemId,
 		decimal? rating,
 		int? weightVote,
+		int? ageVote,
 		Func<Guid, string> createJob,
 		CancellationToken cancellationToken)
 	{
@@ -98,6 +118,7 @@ public sealed class HangfireBggTestWriteQueue : IBggTestWriteQueue
 			key,
 			rating,
 			weightVote,
+			ageVote,
 			createJob,
 			cancellationToken);
 

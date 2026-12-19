@@ -13,6 +13,10 @@ public interface IBggTestWriteQueue
 
 	Task<Guid> QueueWeightVoteAsync(int bggId, int? weightVote, CancellationToken cancellationToken = default);
 
+	Task<Guid> QueueAgeVoteAsync(int bggId, int? ageVote, CancellationToken cancellationToken = default);
+
+	Task<bool> CancelAgeVoteAsync(Guid requestId, CancellationToken cancellationToken = default);
+
 	Task<bool> CancelWeightVoteAsync(Guid requestId, CancellationToken cancellationToken = default);
 
 	Task<bool> CancelAsync(Guid requestId, CancellationToken cancellationToken = default);

@@ -121,7 +121,7 @@ internal sealed class OwnerValueSendFlow
 			await _mediator.Send(new MarkOwnerValueSentCommand(sentGameId, request.Id, kind), cancellationToken);
 
 		await _requests.CompleteAsync(
-			BggWriteCompletions.Sent(request, _jobType, sent.CollectionItemId, sent.Result, attempts, startedAt, _timeProvider.GetUtcNow()),
+			BggWriteCompletions.Sent(request with { KeptMaximumAge = sent.KeptMaximumAge ?? request.KeptMaximumAge }, _jobType, sent.CollectionItemId, sent.Result, attempts, startedAt, _timeProvider.GetUtcNow()),
 			cancellationToken);
 		return BggWriteResults.Of(request, sent.Result, sent.CollectionItemId);
 	}

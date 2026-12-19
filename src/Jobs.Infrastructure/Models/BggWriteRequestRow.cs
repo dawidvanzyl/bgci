@@ -13,4 +13,7 @@ internal sealed class BggWriteRequestRow
 	public int Attempts { get; set; }
 	public decimal? Rating { get; set; }
 	public int? WeightVote { get; set; }
+	public int? AgeVote { get; set; }
+	public int? KeptMaximumAge { get; set; }
+	public DateTime? MaximumAgeReadAt { get; set; }
 }

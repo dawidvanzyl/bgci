@@ -36,7 +36,9 @@ BEGIN
 			'collectionItemId', reopened.collection_item_id,
 			'account', reopened.account,
 			'rating', reopened.rating,
-			'weightVote', reopened.weight_vote
+			'weightVote', reopened.weight_vote,
+			'ageVote', reopened.age_vote,
+			'keptMaximumAge', reopened.kept_maximum_age
 		),
 		'retried by the owner',
 		NULL,

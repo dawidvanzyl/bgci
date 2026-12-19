@@ -10,12 +10,16 @@ RETURNS TABLE (
 	status text,
 	attempts integer,
 	rating numeric,
-	weight_vote integer
+	weight_vote integer,
+	age_vote integer,
+	kept_maximum_age integer,
+	maximum_age_read_at timestamptz
 )
 LANGUAGE sql
 STABLE
 AS $body$
-	SELECT r.id, r.kind, r.bgg_id, r.game_id, r.name, r.collection_item_id, r.account, r.status, r.attempts, r.rating, r.weight_vote::integer
+	SELECT r.id, r.kind, r.bgg_id, r.game_id, r.name, r.collection_item_id, r.account, r.status, r.attempts, r.rating, r.weight_vote::integer,
+		r.age_vote::integer, r.kept_maximum_age::integer, r.maximum_age_read_at
 	FROM bgg_write_requests r
 	WHERE r.id = p_id
 $body$;
