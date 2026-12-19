@@ -54,7 +54,10 @@ test.describe('Weight vote — the chip shows while the send waits', { tag: ['@7
 							(attempt) => attempt.bggId === catanBggId && attempt.outcome === 'rejected'
 						)
 					).length,
-				{ message: 'Mock BGG records two rejected weight votes: the vote, and the repeat after a new login', timeout: 60_000 }
+				{
+					message: 'Mock BGG records two rejected weight votes: the vote, and the repeat after a new login',
+					timeout: 60_000,
+				}
 			)
 			.toBeGreaterThanOrEqual(2);
 		await gamePage.reload();

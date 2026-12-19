@@ -21,12 +21,7 @@ async function requeueSentVote(jobsDashboard: JobsDashboardPage): Promise<void> 
 }
 
 test.describe('Weight vote — re-sending never creates a duplicate vote', { tag: ['@75IT46'] }, () => {
-	test("S1 — a sent weight vote's job run again sends nothing", async ({
-		page,
-		request,
-		mockBgg,
-		jobsDashboard,
-	}) => {
+	test("S1 — a sent weight vote's job run again sends nothing", async ({ page, request, mockBgg, jobsDashboard }) => {
 		const id = await addCatanAndImport(request, mockBgg, jobsDashboard, { weightVote: 2 });
 		const gamePage = new GamePage(page);
 		await voteAdeptAndSend(gamePage, jobsDashboard, id);
