@@ -9,6 +9,7 @@ import {
 	ratingText,
 	removeNote,
 	saveErrorText,
+	sendErrorText,
 	valueErrorText,
 	yoursTable,
 } from '../src/gameModel.js';
@@ -408,12 +409,13 @@ describe('the Yours table', () => {
 		expect(yoursOf(ownerGame({ ownerRating: rating })).cells[0].value).toBe(text);
 	});
 
-	it('leaves out the player count and age cells of the values I do not have', { tags: ['191UC16'] }, () => {
+	it('leaves out the player count cell of the values I do not have', { tags: ['191UC16'] }, () => {
 		const table = yoursOf(ownerGame({ ownerRating: 8.5 }));
 
 		expect(table.cells.map(({ key, label, value }) => ({ key, label, value }))).toEqual([
 			{ key: 'rating', label: 'Rating', value: '8.5' },
 			{ key: 'weight', label: 'Weight', value: '+ Add yours' },
+			{ key: 'age', label: 'Age', value: '+ Add yours' },
 		]);
 		expect(table.emptyText).toBeNull();
 	});
@@ -489,7 +491,7 @@ describe('the Yours table', () => {
 	});
 
 	it(
-		'opens the rating and weight cells with + Add yours and no line when the table is opened',
+		'opens the rating, weight and age cells with + Add yours and no line when the table is opened',
 		{ tags: ['192UC18'] },
 		() => {
 			const table = yoursTable(ownerGame({}), { open: true });
@@ -497,6 +499,7 @@ describe('the Yours table', () => {
 			expect(table.cells.map(({ key, value, control }) => ({ key, value, control }))).toEqual([
 				{ key: 'rating', value: '+ Add yours', control: 'add' },
 				{ key: 'weight', value: '+ Add yours', control: 'add' },
+				{ key: 'age', value: '+ Add yours', control: 'add' },
 			]);
 			expect(table.emptyText).toBeNull();
 			expect(table.addYours).toBe(false);
@@ -506,7 +509,7 @@ describe('the Yours table', () => {
 	it('passes the opened state from the page model to the table', { tags: ['192UC18'] }, () => {
 		const model = modelOf(ownerGame({}), { yoursOpen: true });
 
-		expect(model.yoursTable.cells).toHaveLength(2);
+		expect(model.yoursTable.cells).toHaveLength(3);
 	});
 });
 
@@ -559,14 +562,19 @@ describe('value send callouts and chips', () => {
 		});
 	});
 
-	it('offers + Add yours for the rating and the weight vote when the table is opened', { tags: ['194UC12'] }, () => {
-		const table = yoursTable(ownerGame({}), { open: true });
+	it(
+		'offers + Add yours for the rating, the weight vote and the age vote when the table is opened',
+		{ tags: ['194UC12'] },
+		() => {
+			const table = yoursTable(ownerGame({}), { open: true });
 
-		expect(table.cells.map(({ key, control }) => ({ key, control }))).toEqual([
-			{ key: 'rating', control: 'add' },
-			{ key: 'weight', control: 'add' },
-		]);
-	});
+			expect(table.cells.map(({ key, control }) => ({ key, control }))).toEqual([
+				{ key: 'rating', control: 'add' },
+				{ key: 'weight', control: 'add' },
+				{ key: 'age', control: 'add' },
+			]);
+		}
+	);
 
 	it('keeps the table for a pending clear of another value', { tags: ['194UC12'] }, () => {
 		const table = yoursOf(ownerGame({ ownerWeightStatus: 'pending' }));
@@ -574,7 +582,79 @@ describe('value send callouts and chips', () => {
 		expect(table.cells.map(({ key, value }) => ({ key, value }))).toEqual([
 			{ key: 'rating', value: '+ Add yours' },
 			{ key: 'weight', value: 'Cleared' },
+			{ key: 'age', value: '+ Add yours' },
 		]);
+	});
+
+	it('shows a pending age vote with its age and a Pending chip', { tags: ['195UC11'] }, () => {
+		const cell = yoursOf(ownerGame({ ownerAgeVote: 10, ownerAgeStatus: 'pending' })).cells.find(
+			({ key }) => key === 'age'
+		);
+
+		expect(cell).toEqual({
+			key: 'age',
+			label: 'Age',
+			value: '10 and up',
+			control: 'change',
+			chip: { key: 'pending', word: 'Pending' },
+		});
+	});
+
+	it('shows a failed age vote with its age and a Failed chip', { tags: ['195UC11'] }, () => {
+		const cell = yoursOf(ownerGame({ ownerAgeVote: 10, ownerAgeStatus: 'failed' })).cells.find(
+			({ key }) => key === 'age'
+		);
+
+		expect(cell).toMatchObject({ value: '10 and up', control: 'change', chip: { key: 'failed', word: 'Failed' } });
+	});
+
+	it('shows a cleared age vote as Cleared with its chip and no control', { tags: ['195UC11'] }, () => {
+		const pending = yoursOf(ownerGame({ ownerAgeStatus: 'pending' })).cells.find(({ key }) => key === 'age');
+		const failed = yoursOf(ownerGame({ ownerAgeStatus: 'failed' })).cells.find(({ key }) => key === 'age');
+
+		expect(pending).toEqual({
+			key: 'age',
+			label: 'Age',
+			value: 'Cleared',
+			control: null,
+			chip: { key: 'pending', word: 'Pending' },
+		});
+		expect(failed).toMatchObject({ value: 'Cleared', control: null, chip: { key: 'failed', word: 'Failed' } });
+	});
+
+	it('shows a stored age vote with a Change control and no chip', { tags: ['195UC11'] }, () => {
+		const cell = yoursOf(ownerGame({ ownerAgeVote: 21 })).cells.find(({ key }) => key === 'age');
+
+		expect(cell).toEqual({ key: 'age', label: 'Age', value: '21 and up', control: 'change', chip: null });
+	});
+
+	it('offers + Add yours for a missing age vote beside a rating', { tags: ['195UC12'] }, () => {
+		const cell = yoursOf(ownerGame({ ownerRating: 8 })).cells.find(({ key }) => key === 'age');
+
+		expect(cell).toEqual({ key: 'age', label: 'Age', value: '+ Add yours', control: 'add', chip: null });
+	});
+
+	it('offers no table for a hand-added game with an age vote field', { tags: ['195UC12'] }, () => {
+		expect(yoursTable({ ...ownerGame({ ownerAgeVote: 10 }), bggId: null })).toBeNull();
+	});
+
+	it('words the cancel refused because BGG already has part of an age clear', { tags: ['195UC5'] }, () => {
+		const refused = new Error('{"reason":"age-clear-reached-bgg"}');
+
+		expect(sendErrorText('cancel', refused)).toBe(
+			'The change was not cancelled. BGG already has part of it, so it will be sent again by itself.'
+		);
+	});
+
+	it.each([
+		['cancel', new Error('{"reason":"nothing-to-send"}')],
+		['cancel', new Error('Failed to fetch')],
+		['cancel', undefined],
+		['retry', new Error('{"reason":"age-clear-reached-bgg"}')],
+	])('keeps the generic text of a %s that fails for another reason', { tags: ['195UC5'] }, (kind, error) => {
+		expect(sendErrorText(kind, error)).toBe(
+			`The change was not ${kind === 'retry' ? 'retried' : 'cancelled'}. Check that the app is running, then try again.`
+		);
 	});
 
 	it('words the error of a failed weight vote save and clear', { tags: ['194UC11'] }, () => {
