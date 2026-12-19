@@ -165,7 +165,7 @@ export async function seedSentExpansion(
 export async function acceptedAddCollId(mockBgg: MockBgg, bggId: number): Promise<number> {
 	const adds = (await mockBgg.acceptedWrites()).filter((write) => write.action === 'add' && write.bggId === bggId);
 	expect(adds).toHaveLength(1);
-	return adds[0].collId;
+	return Number(adds[0].collId);
 }
 
 /**
