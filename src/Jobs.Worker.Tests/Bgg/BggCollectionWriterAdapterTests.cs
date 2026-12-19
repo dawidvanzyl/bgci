@@ -169,6 +169,76 @@ public sealed class BggCollectionWriterAdapterTests
 	}
 
 	[Fact]
+	[Trait("AC", "194UC4")]
+	public async Task SetWeightVoteAsync_ClientReturns_SetsTheVoteOfTheGame()
+	{
+		await CreateAdapter().SetWeightVoteAsync("owner", 13, 3, CancellationToken.None);
+
+		_client.Verify(c => c.SetWeightVoteAsync(13, 3, It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	[Trait("AC", "194UC6")]
+	public async Task SetWeightVoteAsync_NullVote_ClearsTheVoteOfTheGame()
+	{
+		await CreateAdapter().SetWeightVoteAsync("owner", 13, null, CancellationToken.None);
+
+		_client.Verify(c => c.SetWeightVoteAsync(13, null, It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[Fact]
+	[Trait("AC", "194UC5")]
+	public async Task SetWeightVoteAsync_ExceedsTheTimeLimit_ThrowsAWriteExceptionForTheWeightVoteStep()
+	{
+		_client.Setup(c => c.SetWeightVoteAsync(It.IsAny<int>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
+			.Returns((int _, int? _, CancellationToken token) => Task.Delay(Timeout.Infinite, token));
+
+		var vote = CreateAdapter().SetWeightVoteAsync("owner", 13, 3, CancellationToken.None);
+		vote.IsCompleted.ShouldBeFalse();
+		_time.Advance(TimeSpan.FromSeconds(60));
+
+		(await Should.ThrowAsync<BggWriteException>(() => vote)).Step.ShouldBe("weight vote");
+	}
+
+	[Fact]
+	[Trait("AC", "194UC5")]
+	public async Task SetWeightVoteAsync_NotConfigured_ThrowsWithoutCallingBgg()
+	{
+		await Should.ThrowAsync<BggWriteException>(
+			() => CreateAdapter("", "secret").SetWeightVoteAsync("owner", 13, 3, CancellationToken.None));
+
+		_client.VerifyNoOtherCalls();
+	}
+
+	[Fact]
+	[Trait("AC", "194UC5")]
+	public async Task SetWeightVoteAsync_TestAccountLoginRejected_EndsTheJobAtOnce()
+	{
+		_client.Setup(c => c.SetWeightVoteAsync(It.IsAny<int>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new BggWriteException("login", "BGG login failed with status 401: Invalid login"));
+		var accounts = new Mock<IBggAccountClients>();
+		accounts
+			.Setup(a => a.Get("test"))
+			.Returns(new BggAccountClient(_client.Object, new BggSettings { Username = "tester", Password = "secret", BearerToken = "token" }));
+
+		await Should.ThrowAsync<BggFinalAttemptException>(
+			() => new BggCollectionWriterAdapter(accounts.Object, _time).SetWeightVoteAsync("test", 13, 3, CancellationToken.None));
+	}
+
+	[Fact]
+	[Trait("AC", "194UC5")]
+	public async Task SetWeightVoteAsync_BggUnavailable_ThrowsTheJobExceptionWithTheOriginalAsCause()
+	{
+		var original = new BggWriteUnavailableException("weight vote", "BGG weight vote failed with status 503: try later");
+		_client.Setup(c => c.SetWeightVoteAsync(It.IsAny<int>(), It.IsAny<int?>(), It.IsAny<CancellationToken>())).ThrowsAsync(original);
+
+		var exception = await Should.ThrowAsync<BggWriteUnavailableJobException>(
+			() => CreateAdapter().SetWeightVoteAsync("owner", 13, 3, CancellationToken.None));
+
+		exception.InnerException.ShouldBeSameAs(original);
+	}
+
+	[Fact]
 	[Trait("AC", "192UC7")]
 	public async Task SetRatingAsync_NotConfigured_ThrowsWithoutCallingBgg()
 	{

@@ -15,6 +15,42 @@ public sealed class BggJobTests
 	private readonly RunningJobs _runningJobs = new(new FakeTimeProvider());
 
 	[Fact]
+	[Trait("AC", "194UC4")]
+	public async Task RunAsync_WeightVoteWaitsForAnEarlierRequest_ThrowsTheWaitException()
+	{
+		_mediator
+			.Setup(m => m.Send(It.IsAny<RunBggWeightVoteCommand>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(BggJobRun.Waiting());
+
+		await Should.ThrowAsync<WaitForEarlierRequestException>(
+			() => new BggWeightVoteJob(_mediator.Object, _runningJobs).RunAsync(Guid.NewGuid(), null, CancellationToken.None));
+	}
+
+	[Fact]
+	[Trait("AC", "194UC5")]
+	public async Task RunAsync_WeightVoteWaitsForBgg_ThrowsTheWaitForBggException()
+	{
+		_mediator
+			.Setup(m => m.Send(It.IsAny<RunBggWeightVoteCommand>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(BggJobRun.WaitingForBgg());
+
+		await Should.ThrowAsync<WaitForBggException>(
+			() => new BggWeightVoteJob(_mediator.Object, _runningJobs).RunAsync(Guid.NewGuid(), null, CancellationToken.None));
+	}
+
+	[Fact]
+	[Trait("AC", "194UC4")]
+	public async Task RunAsync_WeightVoteFinishes_ReturnsTheResult()
+	{
+		var voted = Result("weight vote");
+		_mediator
+			.Setup(m => m.Send(It.IsAny<RunBggWeightVoteCommand>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(BggJobRun.Finished(voted));
+
+		(await new BggWeightVoteJob(_mediator.Object, _runningJobs).RunAsync(Guid.NewGuid(), null, CancellationToken.None)).ShouldBeSameAs(voted);
+	}
+
+	[Fact]
 	[Trait("AC", "112UC6")]
 	public async Task RunAsync_AddWaitsForAnEarlierRequest_ThrowsTheWaitException()
 	{

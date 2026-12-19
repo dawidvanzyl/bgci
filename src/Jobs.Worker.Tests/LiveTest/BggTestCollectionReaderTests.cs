@@ -141,6 +141,39 @@ public sealed class BggTestCollectionReaderTests
 		exception.Kind.ShouldBe(BggLiveTestFailureKind.ReadFailed);
 	}
 
+	[Fact]
+	[Trait("AC", "194UC4")]
+	public async Task ReadWeightVoteAsync_ClientReturnsTheVote_ReturnsIt()
+	{
+		var client = new Mock<IBggWriteClient>();
+		client.Setup(c => c.ReadWeightVoteAsync(13, It.IsAny<CancellationToken>())).ReturnsAsync(3);
+		var reader = CreateReaderFor(client.Object);
+
+		(await reader.ReadWeightVoteAsync(13, TestContext.Current.CancellationToken)).ShouldBe(3);
+	}
+
+	[Fact]
+	[Trait("AC", "194UC4")]
+	public async Task ReadWeightVoteAsync_WriteClientFails_ThrowsReadFailed()
+	{
+		var client = new Mock<IBggWriteClient>();
+		client.Setup(c => c.ReadWeightVoteAsync(13, It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new BggWriteUnavailableException("weight vote", "BGG weight vote request failed."));
+		var reader = CreateReaderFor(client.Object);
+
+		var exception = await Should.ThrowAsync<BggTestReadException>(() => reader.ReadWeightVoteAsync(13, TestContext.Current.CancellationToken));
+
+		exception.Kind.ShouldBe(BggLiveTestFailureKind.ReadFailed);
+	}
+
+	private BggTestCollectionReader CreateReaderFor(IBggWriteClient client)
+	{
+		var accounts = new Mock<IBggAccountClients>();
+		accounts.Setup(a => a.Get(BggAccounts.Test))
+			.Returns(new BggAccountClient(client, new BggSettings { Username = "tester", BearerToken = "token" }));
+		return new BggTestCollectionReader(Mock.Of<IHttpClientFactory>(), accounts.Object, _time, new BggCallLock());
+	}
+
 	private void Enqueue(HttpStatusCode status, string body, TimeSpan? retryAfter = null) =>
 		_responses.Enqueue(() =>
 		{

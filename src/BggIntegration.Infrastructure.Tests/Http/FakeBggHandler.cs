@@ -107,6 +107,7 @@ public sealed class FakeBggHandler : HttpMessageHandler
 		"add" => Json(HttpStatusCode.OK, "Item saved"),
 		"remove" => Json(HttpStatusCode.OK, "Item removed from collection"),
 		"rating" => Json(HttpStatusCode.OK, "Item updated"),
+		"pollvote" or "pollclear" => Answer(HttpStatusCode.OK, """{"poll":{"pollid":"w1"}}"""),
 		"lookup" => Lookup(13, 555),
 		_ => Answer(HttpStatusCode.NotFound),
 	};

@@ -252,6 +252,137 @@ public sealed class GamesEndpointTests
 		game.RootElement.GetProperty("ownerRatingStatus").ValueKind.ShouldBe(JsonValueKind.Null);
 	}
 
+	[Fact]
+	[Trait("AC", "194UC3")]
+	public async Task PutWeightVote_BggGame_AnswersNoContentAndTheGameShowsTheVoteAsPendingWithTheRatingUntouched()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var id = await AddBggGameAsync(client);
+
+		var saved = await client.PutAsJsonAsync($"/api/games/{id}/owner-values/weight", new { weightVote = 3 }, TestContext.Current.CancellationToken);
+
+		saved.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+		using var game = JsonDocument.Parse(await client.GetStringAsync($"/api/games/{id}", TestContext.Current.CancellationToken));
+		game.RootElement.GetProperty("ownerWeightVote").GetInt32().ShouldBe(3);
+		game.RootElement.GetProperty("ownerWeightStatus").GetString().ShouldBe("pending");
+		game.RootElement.GetProperty("ownerWeightWaitsForBgg").GetBoolean().ShouldBeFalse();
+		game.RootElement.GetProperty("ownerRatingStatus").ValueKind.ShouldBe(JsonValueKind.Null);
+	}
+
+	[Theory]
+	[Trait("AC", "194UC2")]
+	[InlineData("2.5")]
+	[InlineData("0")]
+	[InlineData("6")]
+	[InlineData("null")]
+	public async Task PutWeightVote_VoteNotAllowed_AnswersConflictWithTheReasonCodeAndKeepsTheGame(string weightVote)
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var id = await AddBggGameAsync(client);
+		using var content = new StringContent($"{{\"weightVote\":{weightVote}}}", System.Text.Encoding.UTF8, "application/json");
+
+		var refused = await client.PutAsync($"/api/games/{id}/owner-values/weight", content, TestContext.Current.CancellationToken);
+
+		refused.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+		(await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("""{"reason":"weight-vote-not-allowed"}""");
+		using var game = JsonDocument.Parse(await client.GetStringAsync($"/api/games/{id}", TestContext.Current.CancellationToken));
+		game.RootElement.GetProperty("ownerWeightStatus").ValueKind.ShouldBe(JsonValueKind.Null);
+	}
+
+	[Fact]
+	[Trait("AC", "194UC2")]
+	public async Task PutAndDeleteWeightVote_GameAddedByHand_AnswerConflictWithTheReasonCode()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var created = await client.PostAsJsonAsync("/api/games", new { name = "Homebrew" }, TestContext.Current.CancellationToken);
+		var id = JsonDocument.Parse(await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).RootElement.GetGuid();
+
+		var saved = await client.PutAsJsonAsync($"/api/games/{id}/owner-values/weight", new { weightVote = 3 }, TestContext.Current.CancellationToken);
+		var cleared = await client.DeleteAsync($"/api/games/{id}/owner-values/weight", TestContext.Current.CancellationToken);
+
+		saved.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+		(await saved.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("""{"reason":"weight-vote-needs-bgg-game"}""");
+		cleared.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+		(await cleared.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("""{"reason":"weight-vote-needs-bgg-game"}""");
+	}
+
+	[Fact]
+	[Trait("AC", "194UC6")]
+	public async Task DeleteWeightVote_GameWithAVote_AnswersNoContentAndTheGameShowsNoVoteAsPending()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var id = await AddBggGameAsync(client);
+		await client.PutAsJsonAsync($"/api/games/{id}/owner-values/weight", new { weightVote = 3 }, TestContext.Current.CancellationToken);
+
+		var cleared = await client.DeleteAsync($"/api/games/{id}/owner-values/weight", TestContext.Current.CancellationToken);
+
+		cleared.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+		using var game = JsonDocument.Parse(await client.GetStringAsync($"/api/games/{id}", TestContext.Current.CancellationToken));
+		game.RootElement.GetProperty("ownerWeightVote").ValueKind.ShouldBe(JsonValueKind.Null);
+		game.RootElement.GetProperty("ownerWeightStatus").GetString().ShouldBe("pending");
+	}
+
+	[Fact]
+	[Trait("AC", "194UC3")]
+	public async Task PutAndDeleteWeightVote_UnknownGame_AnswerNotFound()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var id = Guid.NewGuid();
+
+		var saved = await client.PutAsJsonAsync($"/api/games/{id}/owner-values/weight", new { weightVote = 3 }, TestContext.Current.CancellationToken);
+		var cleared = await client.DeleteAsync($"/api/games/{id}/owner-values/weight", TestContext.Current.CancellationToken);
+
+		saved.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+		cleared.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+	}
+
+	[Fact]
+	[Trait("AC", "194UC5")]
+	public async Task PostWeightRetryAndCancel_UnknownGameAnswersNotFoundAndAGameWithNoUnsentVoteAnswersConflict()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var id = await AddBggGameAsync(client);
+		await client.PutAsJsonAsync($"/api/games/{id}/owner-values/rating", new { rating = 8 }, TestContext.Current.CancellationToken);
+
+		var unknownRetry = await client.PostAsync($"/api/games/{Guid.NewGuid()}/owner-values/weight/retry", null, TestContext.Current.CancellationToken);
+		var nothingRetry = await client.PostAsync($"/api/games/{id}/owner-values/weight/retry", null, TestContext.Current.CancellationToken);
+		var unknownCancel = await client.PostAsync($"/api/games/{Guid.NewGuid()}/owner-values/weight/cancel", null, TestContext.Current.CancellationToken);
+		var nothingCancel = await client.PostAsync($"/api/games/{id}/owner-values/weight/cancel", null, TestContext.Current.CancellationToken);
+
+		unknownRetry.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+		unknownCancel.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+		nothingRetry.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+		(await nothingRetry.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("""{"reason":"nothing-to-send"}""");
+		nothingCancel.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+		(await nothingCancel.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("""{"reason":"nothing-to-send"}""");
+	}
+
+	[Fact]
+	[Trait("AC", "194UC5")]
+	public async Task PostWeightCancel_GameWithAnUnsentVote_AnswersNoContentAndLeavesTheRatingSend()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var id = await AddBggGameAsync(client);
+		await client.PutAsJsonAsync($"/api/games/{id}/owner-values/rating", new { rating = 8 }, TestContext.Current.CancellationToken);
+		await client.PutAsJsonAsync($"/api/games/{id}/owner-values/weight", new { weightVote = 3 }, TestContext.Current.CancellationToken);
+
+		var cancelled = await client.PostAsync($"/api/games/{id}/owner-values/weight/cancel", null, TestContext.Current.CancellationToken);
+
+		cancelled.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+		using var game = JsonDocument.Parse(await client.GetStringAsync($"/api/games/{id}", TestContext.Current.CancellationToken));
+		game.RootElement.GetProperty("ownerWeightVote").ValueKind.ShouldBe(JsonValueKind.Null);
+		game.RootElement.GetProperty("ownerWeightStatus").ValueKind.ShouldBe(JsonValueKind.Null);
+		game.RootElement.GetProperty("ownerRating").GetDecimal().ShouldBe(8m);
+		game.RootElement.GetProperty("ownerRatingStatus").GetString().ShouldBe("pending");
+	}
+
 	private static async Task<Guid> AddBggGameAsync(HttpClient client)
 	{
 		var created = await client.PostAsJsonAsync("/api/games/from-bgg", new { name = "Azul", bggId = 230802 }, TestContext.Current.CancellationToken);
