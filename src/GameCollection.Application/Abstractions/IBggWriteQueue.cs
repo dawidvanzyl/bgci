@@ -10,7 +10,10 @@ namespace GameCollection.Application.Abstractions;
 /// only when that add may have reached BGG.
 /// <see cref="QueueRatingAsync"/> queues the new request first and then cancels the older unsent rating
 /// requests of the game. When it throws, nothing was queued and nothing was cancelled.
-/// <see cref="QueueWeightVoteAsync"/> does the same for the weight votes of the game.
+/// <see cref="QueueWeightVoteAsync"/> does the same for the weight votes of the game, and
+/// <see cref="QueueAgeVoteAsync"/> for the age votes of the game.
+/// <see cref="CancelSendAsync"/> does not cancel an age request whose maximum age was recorded:
+/// it returns <see cref="OwnerValueCancelOutcome.MaximumAgeAtRisk"/>.
 /// </summary>
 public interface IBggWriteQueue
 {
@@ -22,9 +25,11 @@ public interface IBggWriteQueue
 
 	Task QueueWeightVoteAsync(Guid requestId, Guid gameId, int bggId, int? weightVote, CancellationToken cancellationToken = default);
 
+	Task QueueAgeVoteAsync(Guid requestId, Guid gameId, int bggId, int? ageVote, CancellationToken cancellationToken = default);
+
 	Task<bool> RetrySendAsync(OwnerValueSendKind kind, Guid requestId, CancellationToken cancellationToken = default);
 
-	Task<bool> CancelSendAsync(OwnerValueSendKind kind, Guid requestId, CancellationToken cancellationToken = default);
+	Task<OwnerValueCancelOutcome> CancelSendAsync(OwnerValueSendKind kind, Guid requestId, CancellationToken cancellationToken = default);
 
 	Task<IReadOnlyList<int>> GetPendingRemoveBggIdsAsync(CancellationToken cancellationToken = default);
 

@@ -121,7 +121,7 @@ public sealed class OwnerValueSendWeightCommandHandlerTests : IClassFixture<Game
 		_context.Repositories.HasStored(game);
 		_context.Services.BggWriteQueueMock
 			.Setup(q => q.CancelSendAsync(OwnerValueSendKind.Weight, requestId, It.IsAny<CancellationToken>()))
-			.ReturnsAsync(true);
+			.ReturnsAsync(OwnerValueCancelOutcome.Cancelled);
 		var handler = _context.ServiceProvider.GetRequiredService<CancelOwnerValueSendCommandHandler>();
 
 		await handler.Handle(new CancelOwnerValueSendCommand(game.Id.Value, OwnerValueSendKind.Weight), CancellationToken.None);
@@ -142,7 +142,7 @@ public sealed class OwnerValueSendWeightCommandHandlerTests : IClassFixture<Game
 		_context.Repositories.HasStored(game);
 		_context.Services.BggWriteQueueMock
 			.Setup(q => q.CancelSendAsync(OwnerValueSendKind.Weight, requestId, It.IsAny<CancellationToken>()))
-			.ReturnsAsync(false);
+			.ReturnsAsync(OwnerValueCancelOutcome.NothingToCancel);
 		var handler = _context.ServiceProvider.GetRequiredService<CancelOwnerValueSendCommandHandler>();
 
 		await Should.ThrowAsync<NothingToSendException>(

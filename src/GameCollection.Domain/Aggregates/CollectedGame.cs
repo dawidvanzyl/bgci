@@ -56,6 +56,9 @@ public class CollectedGame
 	public Guid? PendingWeightRequestId { get; private set; }
 	public OwnerValueSendState? WeightSendState { get; private set; }
 	public int? WeightKnownOnBgg { get; private set; }
+	public Guid? PendingAgeRequestId { get; private set; }
+	public OwnerValueSendState? AgeSendState { get; private set; }
+	public int? AgeKnownOnBgg { get; private set; }
 
 	public IReadOnlyList<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -295,6 +298,12 @@ public class CollectedGame
 			WeightKnownOnBgg = fromBgg.WeightVote;
 		}
 
+		if (PendingAgeRequestId is not null)
+		{
+			next = next.WithAgeVote(OwnerValues.AgeVote);
+			AgeKnownOnBgg = fromBgg.AgeVote;
+		}
+
 		OwnerValues = next;
 		ImportedOwnerValues = fromBgg;
 		OwnerValuesImportedAt = importedAt;
@@ -324,10 +333,23 @@ public class CollectedGame
 		StartSend(OwnerValueKind.Weight, OwnerValues.WithWeightVote(null), requestId);
 	}
 
+	public void SetOwnerAgeVote(OwnerAgeVote ageVote, Guid requestId)
+	{
+		EnsureBggSourced();
+		StartSend(OwnerValueKind.Age, OwnerValues.WithAgeVote(ageVote.Value), requestId);
+	}
+
+	public void ClearOwnerAgeVote(Guid requestId)
+	{
+		EnsureBggSourced();
+		StartSend(OwnerValueKind.Age, OwnerValues.WithAgeVote(null), requestId);
+	}
+
 	public Guid? PendingRequestIdOf(OwnerValueKind kind) => kind switch
 	{
 		OwnerValueKind.Rating => PendingRatingRequestId,
 		OwnerValueKind.Weight => PendingWeightRequestId,
+		OwnerValueKind.Age => PendingAgeRequestId,
 		_ => throw new ArgumentOutOfRangeException(nameof(kind))
 	};
 
@@ -335,6 +357,7 @@ public class CollectedGame
 	{
 		OwnerValueKind.Rating => RatingSendState,
 		OwnerValueKind.Weight => WeightSendState,
+		OwnerValueKind.Age => AgeSendState,
 		_ => throw new ArgumentOutOfRangeException(nameof(kind))
 	};
 
@@ -342,6 +365,7 @@ public class CollectedGame
 	{
 		OwnerValueKind.Rating => new RatingSendSnapshot(OwnerValues.Rating, RatingKnownOnBgg, PendingRatingRequestId, RatingSendState),
 		OwnerValueKind.Weight => new WeightSendSnapshot(OwnerValues.WeightVote, WeightKnownOnBgg, PendingWeightRequestId, WeightSendState),
+		OwnerValueKind.Age => new AgeSendSnapshot(OwnerValues.AgeVote, AgeKnownOnBgg, PendingAgeRequestId, AgeSendState),
 		_ => throw new ArgumentOutOfRangeException(nameof(kind))
 	};
 
@@ -361,6 +385,12 @@ public class CollectedGame
 				PendingWeightRequestId = weight.RequestId;
 				WeightSendState = weight.State;
 				WeightKnownOnBgg = weight.KnownOnBgg;
+				break;
+			case AgeSendSnapshot age:
+				OwnerValues = OwnerValues.WithAgeVote(age.AgeVote);
+				PendingAgeRequestId = age.RequestId;
+				AgeSendState = age.State;
+				AgeKnownOnBgg = age.KnownOnBgg;
 				break;
 			default:
 				throw new ArgumentOutOfRangeException(nameof(snapshot));
@@ -413,6 +443,7 @@ public class CollectedGame
 		{
 			OwnerValueKind.Rating => OwnerValues.WithRating(RatingKnownOnBgg),
 			OwnerValueKind.Weight => OwnerValues.WithWeightVote(WeightKnownOnBgg),
+			OwnerValueKind.Age => OwnerValues.WithAgeVote(AgeKnownOnBgg),
 			_ => throw new ArgumentOutOfRangeException(nameof(kind))
 		};
 		ClearSend(kind);
@@ -437,6 +468,7 @@ public class CollectedGame
 		{
 			RatingSendSnapshot rating => OwnerValues.WithRating(rating.Rating),
 			WeightSendSnapshot weight => OwnerValues.WithWeightVote(weight.WeightVote),
+			AgeSendSnapshot age => OwnerValues.WithAgeVote(age.AgeVote),
 			_ => throw new ArgumentOutOfRangeException(nameof(snapshot))
 		};
 		return true;
@@ -446,6 +478,7 @@ public class CollectedGame
 	{
 		RatingSendSnapshot => OwnerValueKind.Rating,
 		WeightSendSnapshot => OwnerValueKind.Weight,
+		AgeSendSnapshot => OwnerValueKind.Age,
 		_ => throw new ArgumentOutOfRangeException(nameof(snapshot))
 	};
 
@@ -461,6 +494,9 @@ public class CollectedGame
 				case OwnerValueKind.Weight:
 					WeightKnownOnBgg = OwnerValues.WeightVote;
 					break;
+				case OwnerValueKind.Age:
+					AgeKnownOnBgg = OwnerValues.AgeVote;
+					break;
 			}
 		}
 
@@ -472,6 +508,9 @@ public class CollectedGame
 				break;
 			case OwnerValueKind.Weight:
 				PendingWeightRequestId = requestId;
+				break;
+			case OwnerValueKind.Age:
+				PendingAgeRequestId = requestId;
 				break;
 		}
 
@@ -490,6 +529,10 @@ public class CollectedGame
 				PendingWeightRequestId = null;
 				WeightKnownOnBgg = null;
 				break;
+			case OwnerValueKind.Age:
+				PendingAgeRequestId = null;
+				AgeKnownOnBgg = null;
+				break;
 		}
 
 		WriteSendState(kind, null);
@@ -504,6 +547,9 @@ public class CollectedGame
 				break;
 			case OwnerValueKind.Weight:
 				WeightSendState = state;
+				break;
+			case OwnerValueKind.Age:
+				AgeSendState = state;
 				break;
 		}
 	}
@@ -590,7 +636,10 @@ public class CollectedGame
 		decimal? ratingKnownOnBgg,
 		Guid? pendingWeightRequestId,
 		OwnerValueSendState? weightSendState,
-		int? weightKnownOnBgg)
+		int? weightKnownOnBgg,
+		Guid? pendingAgeRequestId,
+		OwnerValueSendState? ageSendState,
+		int? ageKnownOnBgg)
 	{
 		var game = new CollectedGame
 		{
@@ -627,7 +676,10 @@ public class CollectedGame
 			RatingKnownOnBgg = ratingKnownOnBgg,
 			PendingWeightRequestId = pendingWeightRequestId,
 			WeightSendState = weightSendState,
-			WeightKnownOnBgg = weightKnownOnBgg
+			WeightKnownOnBgg = weightKnownOnBgg,
+			PendingAgeRequestId = pendingAgeRequestId,
+			AgeSendState = ageSendState,
+			AgeKnownOnBgg = ageKnownOnBgg
 		};
 		game._categories.AddRange(categories);
 		game._mechanics.AddRange(mechanics);

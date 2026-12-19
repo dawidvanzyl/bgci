@@ -57,7 +57,14 @@ public static class CollectedGameMappings
 				OwnerValueSendState.Failed => BggStatusNames.Failed,
 				_ => BggStatusNames.Pending
 			},
-			OwnerWeightWaitsForBgg: game.WeightSendState == OwnerValueSendState.WaitingForBgg
+			OwnerWeightWaitsForBgg: game.WeightSendState == OwnerValueSendState.WaitingForBgg,
+			OwnerAgeStatus: game.AgeSendState switch
+			{
+				null => null,
+				OwnerValueSendState.Failed => BggStatusNames.Failed,
+				_ => BggStatusNames.Pending
+			},
+			OwnerAgeWaitsForBgg: game.AgeSendState == OwnerValueSendState.WaitingForBgg
 		);
 
 	public static string ToText(this BggStatus status) => status switch

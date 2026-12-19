@@ -17,7 +17,9 @@ public static class CollectedGameDtoFactory
 		string? ownerRatingStatus = null,
 		bool ownerRatingWaitsForBgg = false,
 		string? ownerWeightStatus = null,
-		bool ownerWeightWaitsForBgg = false)
+		bool ownerWeightWaitsForBgg = false,
+		string? ownerAgeStatus = null,
+		bool ownerAgeWaitsForBgg = false)
 	{
 		return new CollectedGameDto(
 			Id: Guid.NewGuid(),
@@ -59,6 +61,8 @@ public static class CollectedGameDtoFactory
 			OwnerRatingStatus: ownerRatingStatus,
 			OwnerRatingWaitsForBgg: ownerRatingWaitsForBgg,
 			OwnerWeightStatus: ownerWeightStatus,
-			OwnerWeightWaitsForBgg: ownerWeightWaitsForBgg);
+			OwnerWeightWaitsForBgg: ownerWeightWaitsForBgg,
+			OwnerAgeStatus: ownerAgeStatus,
+			OwnerAgeWaitsForBgg: ownerAgeWaitsForBgg);
 	}
 }

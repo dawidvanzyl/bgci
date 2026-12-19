@@ -31,7 +31,7 @@ public sealed class CancelOwnerValueSendCommandHandlerTests : IClassFixture<Game
 		var requestId = Guid.NewGuid();
 		var game = CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(9m, null, [], null), pendingRatingRequestId: requestId, ratingSendState: state, ratingKnownOnBgg: 7m);
 		_context.Repositories.HasStored(game);
-		_context.Services.BggWriteQueueMock.Setup(q => q.CancelSendAsync(OwnerValueSendKind.Rating, requestId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+		_context.Services.BggWriteQueueMock.Setup(q => q.CancelSendAsync(OwnerValueSendKind.Rating, requestId, It.IsAny<CancellationToken>())).ReturnsAsync(OwnerValueCancelOutcome.Cancelled);
 
 		await _handler.Handle(new CancelOwnerValueSendCommand(game.Id.Value, OwnerValueSendKind.Rating), CancellationToken.None);
 
@@ -49,7 +49,7 @@ public sealed class CancelOwnerValueSendCommandHandlerTests : IClassFixture<Game
 		var game = CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(7m, null, [], null));
 		game.ClearOwnerRating(requestId);
 		_context.Repositories.HasStored(game);
-		_context.Services.BggWriteQueueMock.Setup(q => q.CancelSendAsync(OwnerValueSendKind.Rating, requestId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+		_context.Services.BggWriteQueueMock.Setup(q => q.CancelSendAsync(OwnerValueSendKind.Rating, requestId, It.IsAny<CancellationToken>())).ReturnsAsync(OwnerValueCancelOutcome.Cancelled);
 
 		await _handler.Handle(new CancelOwnerValueSendCommand(game.Id.Value, OwnerValueSendKind.Rating), CancellationToken.None);
 
@@ -64,7 +64,7 @@ public sealed class CancelOwnerValueSendCommandHandlerTests : IClassFixture<Game
 		var requestId = Guid.NewGuid();
 		var game = CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(9m, null, [], null), pendingRatingRequestId: requestId, ratingKnownOnBgg: 7m);
 		_context.Repositories.HasStored(game);
-		_context.Services.BggWriteQueueMock.Setup(q => q.CancelSendAsync(OwnerValueSendKind.Rating, requestId, It.IsAny<CancellationToken>())).ReturnsAsync(false);
+		_context.Services.BggWriteQueueMock.Setup(q => q.CancelSendAsync(OwnerValueSendKind.Rating, requestId, It.IsAny<CancellationToken>())).ReturnsAsync(OwnerValueCancelOutcome.NothingToCancel);
 
 		await Should.ThrowAsync<NothingToSendException>(() => _handler.Handle(new CancelOwnerValueSendCommand(game.Id.Value, OwnerValueSendKind.Rating), CancellationToken.None));
 
@@ -86,7 +86,7 @@ public sealed class CancelOwnerValueSendCommandHandlerTests : IClassFixture<Game
 		_context.Services.BggWriteQueueMock
 			.Setup(q => q.CancelSendAsync(OwnerValueSendKind.Rating, requestId, It.IsAny<CancellationToken>()))
 			.Callback(() => order.Add("cancel"))
-			.ReturnsAsync(true);
+			.ReturnsAsync(OwnerValueCancelOutcome.Cancelled);
 
 		await _handler.Handle(new CancelOwnerValueSendCommand(game.Id.Value, OwnerValueSendKind.Rating), CancellationToken.None);
 
@@ -142,6 +142,49 @@ public sealed class CancelOwnerValueSendCommandHandlerTests : IClassFixture<Game
 		await Should.ThrowAsync<NothingToSendException>(() => _handler.Handle(new CancelOwnerValueSendCommand(game.Id.Value, OwnerValueSendKind.Rating), CancellationToken.None));
 
 		_context.Services.BggWriteQueueMock.Verify(q => q.CancelSendAsync(OwnerValueSendKind.Rating, It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task Handle_AgeRequestWithARecordedMaximumAge_RestoresTheGameExactlyAndRefuses()
+	{
+		var requestId = Guid.NewGuid();
+		var game = CollectedGameFactory.CreateStoredBgg(
+			ownerValues: new OwnerValues(null, null, [], null),
+			pendingAgeRequestId: requestId,
+			ageSendState: OwnerValueSendState.Failed,
+			ageKnownOnBgg: 8);
+		_context.Repositories.HasStored(game);
+		_context.Services.BggWriteQueueMock
+			.Setup(q => q.CancelSendAsync(OwnerValueSendKind.Age, requestId, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(OwnerValueCancelOutcome.MaximumAgeAtRisk);
+
+		await Should.ThrowAsync<AgeVoteNotCancellableException>(() => _handler.Handle(new CancelOwnerValueSendCommand(game.Id.Value, OwnerValueSendKind.Age), CancellationToken.None));
+
+		game.OwnerValues.AgeVote.ShouldBeNull();
+		game.PendingAgeRequestId.ShouldBe(requestId);
+		game.AgeSendState.ShouldBe(OwnerValueSendState.Failed);
+		game.AgeKnownOnBgg.ShouldBe(8);
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task Handle_AgeRequestWithNoRecordedMaximumAge_CancelsAsBefore()
+	{
+		var requestId = Guid.NewGuid();
+		var game = CollectedGameFactory.CreateStoredBgg(
+			ownerValues: new OwnerValues(null, null, [], 14),
+			pendingAgeRequestId: requestId,
+			ageKnownOnBgg: 8);
+		_context.Repositories.HasStored(game);
+		_context.Services.BggWriteQueueMock
+			.Setup(q => q.CancelSendAsync(OwnerValueSendKind.Age, requestId, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(OwnerValueCancelOutcome.Cancelled);
+
+		await _handler.Handle(new CancelOwnerValueSendCommand(game.Id.Value, OwnerValueSendKind.Age), CancellationToken.None);
+
+		game.OwnerValues.AgeVote.ShouldBe(8);
+		game.PendingAgeRequestId.ShouldBeNull();
 	}
 
 	[Fact]

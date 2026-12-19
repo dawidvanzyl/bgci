@@ -53,6 +53,26 @@ public sealed class GetGameByIdQueryHandlerTests : IClassFixture<GameCollectionT
 	}
 
 	[Theory]
+	[Trait("AC", "195UC11")]
+	[InlineData(OwnerValueSendState.Pending, "pending", false)]
+	[InlineData(OwnerValueSendState.WaitingForBgg, "pending", true)]
+	[InlineData(OwnerValueSendState.Failed, "failed", false)]
+	public async Task Handle_GameWithAnUnsentAgeVote_ReturnsTheAgeStatusAndWhetherItWaitsForBggAndLeavesTheOtherStatuses(OwnerValueSendState state, string status, bool waits)
+	{
+		var game = CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(null, null, [], 10), pendingAgeRequestId: Guid.NewGuid(), ageSendState: state);
+		_context.Repositories.HasStored(game);
+
+		var result = await _handler.Handle(new GetGameByIdQuery(game.Id.Value), CancellationToken.None);
+
+		result.ShouldNotBeNull();
+		result.OwnerAgeStatus.ShouldBe(status);
+		result.OwnerAgeWaitsForBgg.ShouldBe(waits);
+		result.OwnerAgeVote.ShouldBe(10);
+		result.OwnerRatingStatus.ShouldBeNull();
+		result.OwnerWeightStatus.ShouldBeNull();
+	}
+
+	[Theory]
 	[Trait("AC", "194UC11")]
 	[InlineData(OwnerValueSendState.Pending, "pending", false)]
 	[InlineData(OwnerValueSendState.WaitingForBgg, "pending", true)]
