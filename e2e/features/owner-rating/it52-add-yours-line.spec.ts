@@ -15,7 +15,8 @@ async function expectLineOpensTable(gamePage: GamePage): Promise<void> {
 	await expect(gamePage.yoursTable).toBeVisible();
 	await expect(gamePage.yoursHeadings.first()).toHaveText('Rating');
 	await expect(gamePage.yoursCell('rating')).toHaveText(addYoursText);
-	await expect(gamePage.yoursTable.getByRole('cell')).toHaveCount(1);
+	await expect(gamePage.yoursCell('weight')).toHaveText(addYoursText);
+	await expect(gamePage.yoursTable.getByRole('cell')).toHaveCount(2);
 }
 
 test.describe('Rating — the Add yours line opens the table', { tag: ['@75IT52'] }, () => {

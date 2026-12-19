@@ -20,8 +20,8 @@ test.describe('Yours — BGG unavailable changes nothing', { tag: ['@75IT5'] }, 
 		await expect(page.getByTestId('state-error')).toHaveCount(0);
 		await expect(gamePage.goneState).toBeHidden();
 		const shown = (await gamePage.yoursSection.textContent()) ?? '';
-		// The rating control adds its own texts: the Change control, + Add yours and the Pending chip.
-		const controlTexts = ['Change', 'Add yours', 'Pending'];
+		// The controls of the Yours table add their own texts, once for each cell: Change, + Add yours and the chips.
+		const controlTexts = ['Change', 'Add yours', 'Pending', 'Failed'];
 		const rest = [
 			'Yours',
 			'Rating',
@@ -30,7 +30,7 @@ test.describe('Yours — BGG unavailable changes nothing', { tag: ['@75IT5'] }, 
 			'Age',
 			...Object.values(catanYoursTexts),
 			...controlTexts,
-		].reduce((text, known) => text.replace(known, ''), shown);
+		].reduce((text, known) => text.split(known).join(''), shown);
 		expect(rest.trim()).toBe('');
 	});
 });

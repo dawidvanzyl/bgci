@@ -47,15 +47,15 @@ export async function saveGame(payload, id) {
 	if (!res.ok) throw new Error(await res.text());
 }
 
-/** Saves my rating, or clears it when the payload says so. */
-export async function saveRating(id, payload) {
-	const url = `${API}/games/${id}/owner-values/rating`;
+/** Saves my rating or my weight vote, or clears it when the payload says so. */
+export async function saveOwnerValue(id, key, payload) {
+	const url = `${API}/games/${id}/owner-values/${key}`;
 	const res = payload.clear
 		? await fetch(url, { method: 'DELETE' })
 		: await fetch(url, {
 				method: 'PUT',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ rating: payload.rating }),
+				body: JSON.stringify(key === 'weight' ? { weightVote: payload.weightVote } : { rating: payload.rating }),
 			});
 	if (!res.ok) throw new Error(await res.text());
 }

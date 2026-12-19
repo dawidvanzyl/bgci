@@ -611,6 +611,8 @@ body.m .rg.opt { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .sheet-actions .end { margin-left: auto; }
 .scrim h2:has(+ .rv) { margin-bottom: 2px; }
 .rv ~ .sheet-actions { margin-top: 18px; }
+.scrim h2:has(~ .opt:not(.rg)) { margin-bottom: 2px; }
+.opt:not(.rg) ~ .sheet-actions { margin-top: 16px; }
 
 /* ── Phone game page ──────────────────────────────────────── */
 .mhead { position: sticky; top: 0; z-index: 85; display: flex; align-items: center; height: 50px; padding: 0 4px; background: var(--bg); }

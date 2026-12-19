@@ -53,6 +53,7 @@ const initialState = () => ({
 	collectionReadError: false,
 	ownerValues: new Map(),
 	signedOutVotes: false,
+	signedOutVotePosts: false,
 });
 
 let state = initialState();
@@ -467,6 +468,65 @@ const handleRating = async (req, url, res) => {
 	});
 };
 
+/**
+ * The two vote POSTs of the poll, as the reference table "Poll votes" records them. A signed-in vote is one write
+ * attempt with the action `weight`. A vote with no valid session, or while signed-out vote posts or signed-out votes
+ * are on, answers HTTP 200 with the login page, changes nothing and is recorded as a rejected attempt.
+ */
+const handleVote = async (req, res) => {
+	if (!state.available) {
+		return send(res, 503, 'BGG unavailable', 'text/plain');
+	}
+	const body = await readJson(req);
+	const pollId = String(body.pollid ?? '');
+	const split = pollId.lastIndexOf('-');
+	const type = pollId.slice(0, split);
+	const bggId = Number(pollId.slice(split + 1));
+	const answer = body['q90859r' + weightRow];
+	let level;
+	if (body.action === 'clear') {
+		level = 'clear';
+	} else if (typeof answer === 'string') {
+		// The column id is stored as sent, so a bad send is seen. BGG does not validate it here.
+		level = Number(/^c(\d+)r/.exec(answer)?.[1]) - weightColumnBase;
+	}
+	const session = validSession(req);
+	const signedIn = signedInForPolls(req) && !state.signedOutVotePosts;
+	if (type !== 'boardgameweight' || level === undefined) {
+		return signedIn ? send(res, 200, { poll: { pollid: pollId } }) : send(res, 200, signedOutPage, 'text/html');
+	}
+	if (!signedIn) {
+		const now = Date.now();
+		state.rejectedWrites++;
+		state.attempts.push({
+			action: 'weight',
+			level,
+			username: null,
+			bggId,
+			collId: null,
+			outcome: 'rejected',
+			startedAt: now,
+			endedAt: now,
+		});
+		return send(res, 200, signedOutPage, 'text/html');
+	}
+	const attempt = {
+		action: 'weight',
+		level,
+		username: session.username,
+		bggId,
+		collId: null,
+		outcome: null,
+		startedAt: Date.now(),
+		endedAt: null,
+	};
+	return runWrite(req, res, session, attempt, (own) => {
+		own.ownerValues.set(bggId, { ...own.ownerValues.get(bggId), weightVote: level === 'clear' ? null : level });
+		own.writes.push({ action: 'weight', username: session.username, bggId, collId: null, level });
+		return { poll: { pollid: pollId } };
+	});
+};
+
 const handleControl = async (req, url, res) => {
 	if (url.pathname === '/__control/reset') {
 		const previous = state;
@@ -570,6 +630,11 @@ const handleControl = async (req, url, res) => {
 		return send(res, 200, {});
 	}
 
+	if (url.pathname === '/__control/signed-out-vote-posts') {
+		state.signedOutVotePosts = Boolean((await readJson(req)).on);
+		return send(res, 200, {});
+	}
+
 	if (url.pathname === '/__control/omit-from-thing') {
 		const { bggId } = await readJson(req);
 		if (!games.some((g) => g.id === bggId)) {
@@ -626,6 +691,10 @@ createServer(async (req, res) => {
 				url.pathname === '/geekpoll.php')
 		) {
 			return handleOwnerRead(req, url, res);
+		}
+
+		if (req.method === 'POST' && (url.pathname === '/poll/answer' || url.pathname === '/geekpoll.php')) {
+			return await handleVote(req, res);
 		}
 
 		if (url.pathname.startsWith('/api/collectionitem/') && req.method === 'DELETE') {

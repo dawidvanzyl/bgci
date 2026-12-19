@@ -634,6 +634,10 @@ Desktop components
   - the value with `out of 10`, then the group `Whole number` (1 to 10), then the `+ ½` toggle, which is not offered at 10;
   - the value reads `Pick a number` until a whole number is picked, when the game has no rating;
   - actions: `Save` (primary), `Cancel`, and `Clear rating` at the far end of the row. `Clear rating` shows only when the game has a rating. A clear has no confirm step.
+- Weight sheet:
+  - `role="dialog"`, `aria-modal="true"`, heading `Your weight vote`;
+  - the group `Your weight vote` with five buttons, `1 · Apprentice` to `5 · Grandmaster`, and `aria-pressed` on the picked one;
+  - actions: `Save` (primary, disabled until a level is picked), `Cancel`, and `Clear vote` at the far end of the row. `Clear vote` shows only when the game has a weight vote. A clear has no confirm step.
 - States: idle, saving (`Saving…`), clearing (`Clearing…`), removing (`Removing…`) and error (the form error line).
 - Rules:
   - `Escape`, `Cancel` and `Keep it` close the sheet without a change.
@@ -841,6 +845,7 @@ Phone covers (`mgc`):
   - The close button has `aria-label="Close"`.
   - The primary action fills the footer row.
   - The phone rating sheet has the footer `Clear rating`, then `Save`. Its close button is Cancel.
+  - The phone weight sheet has the footer `Clear vote`, then `Save`. Its close button is Cancel.
   - The close button, `Escape` and the backdrop close the sheet. A sheet with a form is the
     exception for the backdrop (§6.12).
   - The sheet for a game added by hand has the title `Add by hand` and the action `Add to shelf`.
@@ -904,12 +909,14 @@ Phone covers (`mgc`):
 #### Yours table
 
 - Parts: a second `ht` section under the BGG table, with the heading `Yours` and the same columns. It has no notes.
-  The Rating cell has a control and a chip:
-  - a rating shows its value with a `Change` control (`hc`, label `Change your rating: {value}`);
-  - no rating, beside another value, shows `+ Add yours` (`hc add`, label `Add your rating`);
-  - a rating that was cleared shows `Cleared` in `--muted` with no control;
-  - a rating whose change waits to be sent shows the `Pending` chip under the value;
-  - a rating whose send failed shows the `Failed` chip under the value, and a cleared one shows `Cleared` with the
+  The Rating cell and the Weight cell have a control and a chip:
+  - a rating shows its value with a `Change` control (`hc`, label `Change your rating: {value}`), and a weight vote
+    does the same (label `Change your weight vote: {value}`, such as `Change your weight vote: 2 · Journeyman`);
+  - no rating, beside another value, shows `+ Add yours` (`hc add`, label `Add your rating`), and no weight vote does
+    the same (label `Add your weight vote`);
+  - a rating or a weight vote that was cleared shows `Cleared` in `--muted` with no control;
+  - a value whose change waits to be sent shows the `Pending` chip under the value;
+  - a value whose send failed shows the `Failed` chip under the value, and a cleared one shows `Cleared` with the
     `Failed` chip.
   A value in a `Change` control starts at the top of its cell, as a plain value does.
 - Cells:
@@ -923,9 +930,9 @@ Phone covers (`mgc`):
 
 - Layout: the layout of the BGG table, with the same rows of two on a phone.
 - States:
-  - A value I do not have is left out with its heading, and the table has fewer columns. The Rating cell is the exception: it shows `+ Add yours` when another value exists.
+  - A value I do not have is left out with its heading, and the table has fewer columns. The Rating and Weight cells are the exception: they show `+ Add yours` when another value exists.
   - With none of the four values, the one line `You have not rated or voted on this game yet.` (`hz`) with the button `Add yours`
-    (`pill sm`) replaces the table. The heading `Yours` stays. The button opens the table with `+ Add yours` for the rating.
+    (`pill sm`) replaces the table. The heading `Yours` stays. The button opens the table with `+ Add yours` for the rating and the weight vote.
   - A game added by hand has no Yours section.
 
 ### 6.25 Back bar with the actions menu (`mhead`, `mact`)

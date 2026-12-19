@@ -98,6 +98,21 @@ public sealed partial class BggTestCollectionReader : IBggTestCollectionReader
 		}
 	}
 
+	public async Task<int?> ReadWeightVoteAsync(int bggId, CancellationToken cancellationToken = default)
+	{
+		var client = _accounts.Get(BggAccounts.Test).Client;
+
+		using var call = await _bggCalls.EnterAsync(cancellationToken);
+		try
+		{
+			return await client.ReadWeightVoteAsync(bggId, cancellationToken);
+		}
+		catch (BggWriteException ex)
+		{
+			throw new BggTestReadException(BggLiveTestFailureKind.ReadFailed, ex.Message, ex);
+		}
+	}
+
 	// BGG answers 202 while it builds the collection and 429 when it limits the rate. A Retry-After header wins over the backoff.
 	private static TimeSpan RetryDelay(HttpStatusCode status, int attempt, TimeSpan? retryAfter)
 	{

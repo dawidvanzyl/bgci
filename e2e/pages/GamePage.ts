@@ -98,6 +98,22 @@ export class GamePage {
 	readonly ratingRetry: Locator;
 	/** `Cancel send` in the rating sheet. It is not the Cancel of the sheet. */
 	readonly ratingCancelSend: Locator;
+	/** The control of the Weight cell with a weight vote: `Change`. */
+	readonly weightChange: Locator;
+	/** The control of the Weight cell with no weight vote: `+ Add yours`. */
+	readonly weightAdd: Locator;
+	/** The chip of the Weight cell while its send waits or after it failed. */
+	readonly weightChip: Locator;
+	/** The weight sheet: the desktop modal or the phone bottom sheet. */
+	readonly weightSheet: Locator;
+	/** The group of the five level buttons. */
+	readonly weightGroup: Locator;
+	readonly weightSave: Locator;
+	/** Desktop only. */
+	readonly weightCancel: Locator;
+	readonly weightClear: Locator;
+	/** Phone: the close button of the bottom sheet. It cancels. */
+	readonly weightClose: Locator;
 	/** The `Add yours` button of the line with no values. */
 	readonly yoursAdd: Locator;
 	/** The rating sheet: the desktop modal or the phone bottom sheet. */
@@ -153,6 +169,9 @@ export class GamePage {
 		this.ratingAdd = this.root.getByTestId('yours-rating-add');
 		this.ratingChip = this.root.getByTestId('yours-rating-chip');
 		this.yoursAdd = this.root.getByTestId('yours-add');
+		this.weightChange = this.root.getByTestId('yours-weight-change');
+		this.weightAdd = this.root.getByTestId('yours-weight-add');
+		this.weightChip = this.root.getByTestId('yours-weight-chip');
 		this.valuesFailed = this.root.getByTestId('values-failed');
 		this.valuesPending = this.root.getByTestId('values-pending');
 		this.valuesRetry = this.root.getByTestId('values-retry');
@@ -164,6 +183,12 @@ export class GamePage {
 		this.ratingCancel = this.ratingSheet.getByTestId('rating-cancel');
 		this.ratingClear = this.ratingSheet.getByTestId('rating-clear');
 		this.ratingClose = this.ratingSheet.getByTestId('sheet-close');
+		this.weightSheet = sheets.getByTestId('weight-sheet');
+		this.weightGroup = this.weightSheet.getByRole('group', { name: 'Your weight vote' });
+		this.weightSave = this.weightSheet.getByTestId('weight-save');
+		this.weightCancel = this.weightSheet.getByTestId('weight-cancel');
+		this.weightClear = this.weightSheet.getByTestId('weight-clear');
+		this.weightClose = this.weightSheet.getByTestId('sheet-close');
 		this.ratingSendPending = this.ratingSheet.getByTestId('rating-send-pending');
 		this.ratingSendFailed = this.ratingSheet.getByTestId('rating-send-failed');
 		this.ratingRetry = this.ratingSheet.getByTestId('rating-retry');
@@ -280,6 +305,51 @@ export class GamePage {
 			await this.ratingClose.click();
 		}
 		await this.ratingSheet.waitFor({ state: 'hidden' });
+	}
+
+	/** The five level buttons of the weight sheet, in order. */
+	get weightLevels(): Locator {
+		return this.weightGroup.getByRole('button');
+	}
+
+	/** The level button of the weight sheet, 1 to 5. */
+	weightLevel(n: number): Locator {
+		return this.weightSheet.getByTestId(`weight-level-${n}`);
+	}
+
+	/** Opens the weight sheet from `Change`, or from `+ Add yours` when the game has no weight vote. */
+	async openWeightSheet(): Promise<void> {
+		await this.weightChange.or(this.weightAdd).first().waitFor();
+		if (await this.weightChange.isVisible()) {
+			await this.weightChange.click();
+		} else {
+			await this.weightAdd.click();
+		}
+		await this.weightSheet.waitFor();
+	}
+
+	async pickLevel(n: number): Promise<void> {
+		await this.weightLevel(n).click();
+	}
+
+	async saveWeight(): Promise<void> {
+		await this.weightSave.click();
+		await this.weightSheet.waitFor({ state: 'hidden' });
+	}
+
+	async clearWeightVote(): Promise<void> {
+		await this.weightClear.click();
+		await this.weightSheet.waitFor({ state: 'hidden' });
+	}
+
+	/** Cancel on the desktop, the close button on a phone. */
+	async cancelWeightSheet(): Promise<void> {
+		if (await this.weightCancel.isVisible()) {
+			await this.weightCancel.click();
+		} else {
+			await this.weightClose.click();
+		}
+		await this.weightSheet.waitFor({ state: 'hidden' });
 	}
 
 	/** Picks `Retry now` in the page callout. */

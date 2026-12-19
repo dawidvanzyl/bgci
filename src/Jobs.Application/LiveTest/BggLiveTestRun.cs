@@ -12,6 +12,12 @@ internal sealed class BggLiveTestRun
 
 	public bool ConfirmedGone { get; set; }
 
+	public bool WeightVoteQueued { get; set; }
+
+	public List<Guid> WeightVoteRequestIds { get; } = [];
+
+	public bool WeightVoteCleared { get; set; }
+
 	public Guid? AddRequestId { get; set; }
 
 	public long? AddedCollectionItemId { get; set; }

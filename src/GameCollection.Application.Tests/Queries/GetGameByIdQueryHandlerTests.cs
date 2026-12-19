@@ -52,6 +52,25 @@ public sealed class GetGameByIdQueryHandlerTests : IClassFixture<GameCollectionT
 		result.OwnerRating.ShouldBe(8.5m);
 	}
 
+	[Theory]
+	[Trait("AC", "194UC11")]
+	[InlineData(OwnerValueSendState.Pending, "pending", false)]
+	[InlineData(OwnerValueSendState.WaitingForBgg, "pending", true)]
+	[InlineData(OwnerValueSendState.Failed, "failed", false)]
+	public async Task Handle_GameWithAnUnsentWeightVote_ReturnsTheWeightStatusAndWhetherItWaitsForBggAndLeavesTheRatingStatus(OwnerValueSendState state, string status, bool waits)
+	{
+		var game = CollectedGameFactory.CreateStoredBgg(ownerValues: new OwnerValues(null, 3, [], null), pendingWeightRequestId: Guid.NewGuid(), weightSendState: state);
+		_context.Repositories.HasStored(game);
+
+		var result = await _handler.Handle(new GetGameByIdQuery(game.Id.Value), CancellationToken.None);
+
+		result.ShouldNotBeNull();
+		result.OwnerWeightStatus.ShouldBe(status);
+		result.OwnerWeightWaitsForBgg.ShouldBe(waits);
+		result.OwnerWeightVote.ShouldBe(3);
+		result.OwnerRatingStatus.ShouldBeNull();
+	}
+
 	[Fact]
 	[Trait("AC", "191UC12")]
 	public async Task Handle_GameWithOwnerValues_ReturnsTheFourValues()

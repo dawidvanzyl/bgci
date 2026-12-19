@@ -1,9 +1,11 @@
 /** A write that mock BGG accepted. The username comes from the login of the session. */
 export interface BggWrite {
-	action: 'add' | 'remove' | 'rating';
+	action: 'add' | 'remove' | 'rating' | 'weight';
 	username: string;
 	bggId?: number;
-	collId: number;
+	collId: number | null;
+	/** The level of a weight write, 1 to 5, or `clear`. */
+	level?: number | 'clear';
 	/** The rating of a rating write, as the request sent it. */
 	rating?: number | string | null;
 	/** True when the rating request still held the comment and the status of the item. */
@@ -12,7 +14,9 @@ export interface BggWrite {
 
 /** One add or remove that reached mock BGG, accepted or not. The times are milliseconds since the epoch. */
 export interface BggAttempt {
-	action: 'add' | 'remove' | 'rating';
+	action: 'add' | 'remove' | 'rating' | 'weight';
+	/** The level of a weight attempt, 1 to 5, or `clear`. */
+	level?: number | 'clear';
 	/** The rating of a rating attempt, as the request sent it. */
 	rating?: number | string | null;
 	/** Null when the session was not valid. */
@@ -244,6 +248,14 @@ export class MockBgg {
 		await this.post('/__control/signed-out-votes', { enabled });
 	}
 
+	/**
+	 * While on, the two vote POSTs answer HTTP 200 with the login page and change nothing, and each is recorded as a
+	 * rejected `weight` attempt. The poll view, the results read and the login stay signed in. `reset()` turns it off.
+	 */
+	async setSignedOutVotePosts(on: boolean): Promise<void> {
+		await this.post('/__control/signed-out-vote-posts', { on });
+	}
+
 	/** Every later `thing` answer leaves the game out. `reset()` clears it. */
 	async omitFromThing(bggId: number): Promise<void> {
 		await this.post('/__control/omit-from-thing', { bggId });
@@ -256,7 +268,7 @@ export class MockBgg {
 
 	/** The write attempts of the given kind that have started, in start order. */
 	async attempts(
-		action: 'add' | 'remove' | 'rating',
+		action: 'add' | 'remove' | 'rating' | 'weight',
 		predicate: (attempt: BggAttempt) => boolean = () => true
 	): Promise<BggAttempt[]> {
 		return (await this.report()).attempts.filter((attempt) => attempt.action === action && predicate(attempt));
@@ -270,6 +282,11 @@ export class MockBgg {
 	/** The rating writes that mock BGG accepted for the game, in order. */
 	async ratingWrites(bggId: number): Promise<BggWrite[]> {
 		return (await this.acceptedWrites()).filter((write) => write.action === 'rating' && write.bggId === bggId);
+	}
+
+	/** The weight writes that mock BGG accepted for the game, in order, with their level or `clear`. */
+	async weightWrites(bggId: number): Promise<BggWrite[]> {
+		return (await this.acceptedWrites()).filter((write) => write.action === 'weight' && write.bggId === bggId);
 	}
 
 	/** Calls the BGG thing endpoint and returns every item in the response. */

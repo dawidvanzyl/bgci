@@ -2,7 +2,8 @@ import { type Locator, type Page } from '@playwright/test';
 import { expect } from '../fixtures/expect';
 import { jobsUrl } from '../fixtures/urls';
 
-export type JobName = 'BGG add' | 'BGG remove' | 'BGG refresh' | 'BGG sync' | 'BGG owner import' | 'BGG rating';
+export type JobName =
+	'BGG add' | 'BGG remove' | 'BGG refresh' | 'BGG sync' | 'BGG owner import' | 'BGG rating' | 'BGG weight vote';
 
 export interface WaitOptions {
 	/** The longest wait in milliseconds. */

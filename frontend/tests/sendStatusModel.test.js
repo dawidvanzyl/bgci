@@ -22,6 +22,38 @@ describe('valueSends', () => {
 	});
 });
 
+describe('valueSends of a weight vote', () => {
+	it('lists the unsent weight vote after the rating', { tags: ['194UC11'] }, () => {
+		const game = createGame({
+			bggId: 13,
+			ownerRating: 8,
+			ownerRatingStatus: 'pending',
+			ownerWeightVote: null,
+			ownerWeightStatus: 'failed',
+		});
+
+		expect(valueSends(game)).toEqual([
+			{ key: 'rating', status: 'pending', cleared: false, waitsForBgg: false },
+			{ key: 'weight', status: 'failed', cleared: true, waitsForBgg: false },
+		]);
+	});
+
+	it('names the weight vote in the failed page callout', { tags: ['194UC11'] }, () => {
+		const [weight] = valueSends(createGame({ bggId: 13, ownerWeightVote: 3, ownerWeightStatus: 'failed' }));
+
+		const callout = statusCallout([weight], { bggReachable: true });
+
+		expect(callout.key).toBe('weight');
+		expect(callout.text).toBe('Your weight vote was not sent to BGG. Box Dragon tries again by itself.');
+		expect(callout.phoneText).toBe('Weight not sent. Box Dragon retries.');
+	});
+
+	it('moves the focus to the weight cell after a redraw', { tags: ['193UC15'] }, () => {
+		expect(focusTargetAfterRedraw('weight', (testId) => testId === 'yours-weight-change')).toBe('yours-weight-change');
+		expect(focusTargetAfterRedraw('weight', (testId) => testId === 'yours-weight-add')).toBe('yours-weight-add');
+	});
+});
+
 describe('statusCallout', () => {
 	it('builds a fail callout with Retry now and Cancel send for one failed value', { tags: ['193UC10'] }, () => {
 		const callout = statusCallout([send('players', 'failed')], { bggReachable: true });

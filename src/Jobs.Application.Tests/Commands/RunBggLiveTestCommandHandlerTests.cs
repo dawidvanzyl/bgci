@@ -24,6 +24,8 @@ public sealed class RunBggLiveTestCommandHandlerTests : IClassFixture<JobsTestFi
 	private readonly Guid _addedRemoveId = Guid.NewGuid();
 	private readonly Guid _ratingSetId = Guid.NewGuid();
 	private readonly Guid _ratingClearId = Guid.NewGuid();
+	private readonly Guid _weightSetId = Guid.NewGuid();
+	private readonly Guid _weightClearId = Guid.NewGuid();
 
 	public RunBggLiveTestCommandHandlerTests(JobsTestFixture fixture)
 	{
@@ -35,6 +37,10 @@ public sealed class RunBggLiveTestCommandHandlerTests : IClassFixture<JobsTestFi
 			new Dictionary<long, Guid> { [_leftoverItemId] = _leftoverRemoveId, [_addedItemId] = _addedRemoveId });
 		_context.Services.TestRatingQueueReturns(_ratingSetId, _ratingClearId);
 		_context.Services.TestRatingReads(7.5m, null);
+		_context.Services.TestWeightVoteQueueReturns(_weightSetId, _weightClearId);
+		_context.Services.TestWeightVoteReads(3, null);
+		_context.Repositories.Finds(BggWriteRequestFactory.CreateTestWeightVote(id: _weightSetId, weightVote: 3));
+		_context.Repositories.Finds(BggWriteRequestFactory.CreateTestWeightVote(id: _weightClearId, weightVote: null));
 		_context.Repositories.Finds(BggWriteRequestFactory.CreateTestRating(id: _ratingSetId, rating: 7.5m));
 		_context.Repositories.Finds(BggWriteRequestFactory.CreateTestRating(id: _ratingClearId, rating: null));
 		_context.Repositories.Finds(BggWriteRequestFactory.CreateTestAdd(id: _addRequestId, status: BggWriteRequestStatus.Sent) with { CollectionItemId = _addedItemId });
@@ -55,7 +61,7 @@ public sealed class RunBggLiveTestCommandHandlerTests : IClassFixture<JobsTestFi
 		result.GameName.ShouldBe("Action Test");
 		result.CollectionItemId.ShouldBe(_addedItemId);
 		result.RemovedCollectionItemIds.ShouldBe([_leftoverItemId, _addedItemId]);
-		result.RequestIds.ShouldBe([_leftoverRemoveId, _addRequestId, _ratingSetId, _ratingClearId, _addedRemoveId]);
+		result.RequestIds.ShouldBe([_leftoverRemoveId, _addRequestId, _ratingSetId, _ratingClearId, _weightSetId, _weightClearId, _addedRemoveId]);
 	}
 
 	[Fact]
@@ -81,7 +87,7 @@ public sealed class RunBggLiveTestCommandHandlerTests : IClassFixture<JobsTestFi
 		var exception = await Should.ThrowAsync<BggLiveTestFailedException>(RunToTheEndAsync);
 
 		exception.Message.ShouldBe(
-			$"Run {LoggedRunId()}, BGG id {_bggId}, step remove, write requests {_leftoverRemoveId}, {_addRequestId}, {_ratingSetId}, {_ratingClearId}, {_addedRemoveId}, "
+			$"Run {LoggedRunId()}, BGG id {_bggId}, step remove, write requests {_leftoverRemoveId}, {_addRequestId}, {_ratingSetId}, {_ratingClearId}, {_weightSetId}, {_weightClearId}, {_addedRemoveId}, "
 			+ $"collection items {_addedItemId}, {_leftoverItemId}: "
 			+ "BGG live write failed at step 'remove': Outage. BGG remove failed with status 500: Boom");
 	}
@@ -139,6 +145,85 @@ public sealed class RunBggLiveTestCommandHandlerTests : IClassFixture<JobsTestFi
 
 		exception.Message.ShouldContain("step rating");
 		exception.Message.ShouldContain("The rating read back is 7.5, not empty.");
+	}
+
+	[Fact]
+	[Trait("AC", "194UC4")]
+	public async Task Handle_WeightVoteSentAndReadBack_QueuesTheVoteOnTheGame()
+	{
+		_context.Services.TestCollectionLists([_leftoverItemId], [], [_addedItemId], []);
+
+		await RunToTheEndAsync();
+
+		_context.Services.BggTestWriteQueueMock.Verify(
+			q => q.QueueWeightVoteAsync(_bggId, 3, It.IsAny<CancellationToken>()),
+			Times.Once);
+		_context.Services.BggTestCollectionReaderMock.Verify(
+			r => r.ReadWeightVoteAsync(_bggId, It.IsAny<CancellationToken>()),
+			Times.Exactly(2));
+	}
+
+	[Fact]
+	[Trait("AC", "194UC6")]
+	public async Task Handle_ClearQueuedAfterTheWeightVote_QueuesANullVoteOnTheGame()
+	{
+		_context.Services.TestCollectionLists([_leftoverItemId], [], [_addedItemId], []);
+
+		await RunToTheEndAsync();
+
+		_context.Services.BggTestWriteQueueMock.Verify(
+			q => q.QueueWeightVoteAsync(_bggId, null, It.IsAny<CancellationToken>()),
+			Times.Once);
+	}
+
+	[Fact]
+	[Trait("AC", "194UC4")]
+	public async Task Handle_WeightVoteReadBackIsWrong_FailsTheWeightVoteStepAndClearsTheVote()
+	{
+		_context.Services.TestCollectionLists([_leftoverItemId], [], [_addedItemId], []);
+		_context.Services.TestWeightVoteReads(2, null);
+
+		var exception = await Should.ThrowAsync<BggLiveTestFailedException>(RunToTheEndAsync);
+
+		exception.Message.ShouldContain("step weight vote");
+		exception.Message.ShouldContain("The weight vote read back is 2, not 3.");
+		_context.Services.BggTestWriteQueueMock.Verify(
+			q => q.QueueWeightVoteAsync(_bggId, null, It.IsAny<CancellationToken>()),
+			Times.Once);
+	}
+
+	[Fact]
+	[Trait("AC", "194UC6")]
+	public async Task Handle_WeightVoteStepFails_CancelsTheUnsentVoteRequestsBeforeItQueuesTheCleanupClear()
+	{
+		_context.Services.TestCollectionLists([_leftoverItemId], [], [_addedItemId], []);
+		_context.Services.TestWeightVoteReads(2, null);
+		var calls = new List<string>();
+		_context.Services.BggTestWriteQueueMock
+			.Setup(q => q.CancelWeightVoteAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+			.Callback((Guid id, CancellationToken _) => calls.Add(id == _weightSetId ? "cancel-vote" : "cancel-other"))
+			.ReturnsAsync(true);
+		_context.Services.BggTestWriteQueueMock
+			.Setup(q => q.QueueWeightVoteAsync(_bggId, null, It.IsAny<CancellationToken>()))
+			.Callback((int _, int? _, CancellationToken _) => calls.Add("queue-clear"))
+			.ReturnsAsync(_weightClearId);
+
+		await Should.ThrowAsync<BggLiveTestFailedException>(RunToTheEndAsync);
+
+		calls.ShouldBe(["cancel-vote", "queue-clear"]);
+	}
+
+	[Fact]
+	[Trait("AC", "194UC6")]
+	public async Task Handle_WeightVoteStillThereAfterTheClear_FailsTheWeightVoteStep()
+	{
+		_context.Services.TestCollectionLists([_leftoverItemId], [], [_addedItemId], []);
+		_context.Services.TestWeightVoteReads(3, 3, null);
+
+		var exception = await Should.ThrowAsync<BggLiveTestFailedException>(RunToTheEndAsync);
+
+		exception.Message.ShouldContain("step weight vote");
+		exception.Message.ShouldContain("The weight vote read back is 3, not empty.");
 	}
 
 	[Fact]

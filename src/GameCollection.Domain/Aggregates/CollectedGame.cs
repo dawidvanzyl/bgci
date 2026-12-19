@@ -53,6 +53,9 @@ public class CollectedGame
 	public Guid? PendingRatingRequestId { get; private set; }
 	public OwnerValueSendState? RatingSendState { get; private set; }
 	public decimal? RatingKnownOnBgg { get; private set; }
+	public Guid? PendingWeightRequestId { get; private set; }
+	public OwnerValueSendState? WeightSendState { get; private set; }
+	public int? WeightKnownOnBgg { get; private set; }
 
 	public IReadOnlyList<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -279,16 +282,20 @@ public class CollectedGame
 	public void ImportOwnerValues(OwnerValues fromBgg, DateTime importedAt)
 	{
 		EnsureBggSourced();
-		if (PendingRatingRequestId is null)
+		var next = fromBgg;
+		if (PendingRatingRequestId is not null)
 		{
-			OwnerValues = fromBgg;
-		}
-		else
-		{
-			OwnerValues = fromBgg.WithRating(OwnerValues.Rating);
+			next = next.WithRating(OwnerValues.Rating);
 			RatingKnownOnBgg = fromBgg.Rating;
 		}
 
+		if (PendingWeightRequestId is not null)
+		{
+			next = next.WithWeightVote(OwnerValues.WeightVote);
+			WeightKnownOnBgg = fromBgg.WeightVote;
+		}
+
+		OwnerValues = next;
 		ImportedOwnerValues = fromBgg;
 		OwnerValuesImportedAt = importedAt;
 	}
@@ -296,112 +303,217 @@ public class CollectedGame
 	public void SetOwnerRating(OwnerRating rating, Guid requestId)
 	{
 		EnsureBggSourced();
-		StartRatingSend(rating.Value, requestId);
+		StartSend(OwnerValueKind.Rating, OwnerValues.WithRating(rating.Value), requestId);
 	}
 
 	public void ClearOwnerRating(Guid requestId)
 	{
 		EnsureBggSourced();
-		StartRatingSend(null, requestId);
+		StartSend(OwnerValueKind.Rating, OwnerValues.WithRating(null), requestId);
 	}
 
-	public void RestoreOwnerRating(decimal? rating, Guid? pendingRequestId, OwnerValueSendState? sendState, decimal? knownOnBgg)
+	public void SetOwnerWeightVote(OwnerWeightVote weightVote, Guid requestId)
 	{
 		EnsureBggSourced();
-		OwnerValues = OwnerValues.WithRating(rating);
-		PendingRatingRequestId = pendingRequestId;
-		RatingSendState = sendState;
-		RatingKnownOnBgg = knownOnBgg;
+		StartSend(OwnerValueKind.Weight, OwnerValues.WithWeightVote(weightVote.Value), requestId);
 	}
 
-	public bool MarkOwnerRatingSent(Guid requestId)
+	public void ClearOwnerWeightVote(Guid requestId)
 	{
-		if (PendingRatingRequestId != requestId)
+		EnsureBggSourced();
+		StartSend(OwnerValueKind.Weight, OwnerValues.WithWeightVote(null), requestId);
+	}
+
+	public Guid? PendingRequestIdOf(OwnerValueKind kind) => kind switch
+	{
+		OwnerValueKind.Rating => PendingRatingRequestId,
+		OwnerValueKind.Weight => PendingWeightRequestId,
+		_ => throw new ArgumentOutOfRangeException(nameof(kind))
+	};
+
+	public OwnerValueSendState? SendStateOf(OwnerValueKind kind) => kind switch
+	{
+		OwnerValueKind.Rating => RatingSendState,
+		OwnerValueKind.Weight => WeightSendState,
+		_ => throw new ArgumentOutOfRangeException(nameof(kind))
+	};
+
+	public OwnerValueSendSnapshot TakeSendSnapshot(OwnerValueKind kind) => kind switch
+	{
+		OwnerValueKind.Rating => new RatingSendSnapshot(OwnerValues.Rating, RatingKnownOnBgg, PendingRatingRequestId, RatingSendState),
+		OwnerValueKind.Weight => new WeightSendSnapshot(OwnerValues.WeightVote, WeightKnownOnBgg, PendingWeightRequestId, WeightSendState),
+		_ => throw new ArgumentOutOfRangeException(nameof(kind))
+	};
+
+	public void RestoreSend(OwnerValueSendSnapshot snapshot)
+	{
+		EnsureBggSourced();
+		switch (snapshot)
+		{
+			case RatingSendSnapshot rating:
+				OwnerValues = OwnerValues.WithRating(rating.Rating);
+				PendingRatingRequestId = rating.RequestId;
+				RatingSendState = rating.State;
+				RatingKnownOnBgg = rating.KnownOnBgg;
+				break;
+			case WeightSendSnapshot weight:
+				OwnerValues = OwnerValues.WithWeightVote(weight.WeightVote);
+				PendingWeightRequestId = weight.RequestId;
+				WeightSendState = weight.State;
+				WeightKnownOnBgg = weight.KnownOnBgg;
+				break;
+			default:
+				throw new ArgumentOutOfRangeException(nameof(snapshot));
+		}
+	}
+
+	public bool MarkOwnerValueSent(OwnerValueKind kind, Guid requestId)
+	{
+		if (PendingRequestIdOf(kind) != requestId)
 			return false;
 
-		ClearRatingSend();
+		ClearSend(kind);
 		return true;
 	}
 
-	public bool MarkOwnerRatingFailed(Guid requestId) =>
-		ChangeRatingSendState(requestId, OwnerValueSendState.Failed, OwnerValueSendState.Pending, OwnerValueSendState.WaitingForBgg);
+	public bool MarkOwnerValueFailed(OwnerValueKind kind, Guid requestId) =>
+		ChangeSendState(kind, requestId, OwnerValueSendState.Failed, OwnerValueSendState.Pending, OwnerValueSendState.WaitingForBgg);
 
-	public bool MarkOwnerRatingWaiting(Guid requestId) =>
-		ChangeRatingSendState(requestId, OwnerValueSendState.WaitingForBgg, OwnerValueSendState.Pending);
+	public bool MarkOwnerValueWaiting(OwnerValueKind kind, Guid requestId) =>
+		ChangeSendState(kind, requestId, OwnerValueSendState.WaitingForBgg, OwnerValueSendState.Pending);
 
-	public bool MarkOwnerRatingPending(Guid requestId) =>
-		ChangeRatingSendState(requestId, OwnerValueSendState.Pending, OwnerValueSendState.WaitingForBgg);
+	public bool MarkOwnerValuePending(OwnerValueKind kind, Guid requestId) =>
+		ChangeSendState(kind, requestId, OwnerValueSendState.Pending, OwnerValueSendState.WaitingForBgg);
 
-	public OwnerValueSendState? MarkOwnerRatingRetried(Guid requestId)
+	public OwnerValueSendState? MarkOwnerValueRetried(OwnerValueKind kind, Guid requestId)
 	{
-		if (PendingRatingRequestId != requestId || RatingSendState is null or OwnerValueSendState.Pending)
+		if (PendingRequestIdOf(kind) != requestId || SendStateOf(kind) is null or OwnerValueSendState.Pending)
 			return null;
 
-		var earlier = RatingSendState;
-		RatingSendState = OwnerValueSendState.Pending;
+		var earlier = SendStateOf(kind);
+		WriteSendState(kind, OwnerValueSendState.Pending);
 		return earlier;
 	}
 
-	public bool UndoOwnerRatingRetry(Guid requestId, OwnerValueSendState earlier)
+	public bool UndoOwnerValueRetry(OwnerValueKind kind, Guid requestId, OwnerValueSendState earlier)
 	{
-		if (PendingRatingRequestId != requestId || RatingSendState != OwnerValueSendState.Pending)
+		if (PendingRequestIdOf(kind) != requestId || SendStateOf(kind) != OwnerValueSendState.Pending)
 			return false;
 
-		RatingSendState = earlier;
+		WriteSendState(kind, earlier);
 		return true;
 	}
 
-	public bool CancelOwnerRatingSend(Guid requestId)
+	public bool CancelOwnerValueSend(OwnerValueKind kind, Guid requestId)
 	{
-		if (PendingRatingRequestId != requestId)
+		if (PendingRequestIdOf(kind) != requestId)
 			return false;
 
-		OwnerValues = OwnerValues.WithRating(RatingKnownOnBgg);
-		ClearRatingSend();
+		OwnerValues = kind switch
+		{
+			OwnerValueKind.Rating => OwnerValues.WithRating(RatingKnownOnBgg),
+			OwnerValueKind.Weight => OwnerValues.WithWeightVote(WeightKnownOnBgg),
+			_ => throw new ArgumentOutOfRangeException(nameof(kind))
+		};
+		ClearSend(kind);
 		return true;
 	}
 
-	public bool UndoOwnerRatingCancel(Guid requestId, decimal? rating, OwnerValueSendState? sendState, decimal? knownOnBgg)
+	public bool UndoOwnerValueCancel(Guid requestId, OwnerValueSendSnapshot snapshot)
 	{
-		if (PendingRatingRequestId is not null)
+		if (PendingRequestIdOf(KindOf(snapshot)) is not null)
 			return false;
 
-		RestoreOwnerRating(rating, requestId, sendState, knownOnBgg);
+		RestoreSend(snapshot with { RequestId = requestId });
 		return true;
 	}
 
-	public bool KeepSentOwnerRating(decimal? rating)
+	public bool KeepSentOwnerValue(OwnerValueSendSnapshot snapshot)
 	{
-		if (PendingRatingRequestId is not null)
+		if (PendingRequestIdOf(KindOf(snapshot)) is not null)
 			return false;
 
-		OwnerValues = OwnerValues.WithRating(rating);
+		OwnerValues = snapshot switch
+		{
+			RatingSendSnapshot rating => OwnerValues.WithRating(rating.Rating),
+			WeightSendSnapshot weight => OwnerValues.WithWeightVote(weight.WeightVote),
+			_ => throw new ArgumentOutOfRangeException(nameof(snapshot))
+		};
 		return true;
 	}
 
-	private void StartRatingSend(decimal? rating, Guid requestId)
+	private static OwnerValueKind KindOf(OwnerValueSendSnapshot snapshot) => snapshot switch
 	{
-		if (PendingRatingRequestId is null)
-			RatingKnownOnBgg = OwnerValues.Rating;
+		RatingSendSnapshot => OwnerValueKind.Rating,
+		WeightSendSnapshot => OwnerValueKind.Weight,
+		_ => throw new ArgumentOutOfRangeException(nameof(snapshot))
+	};
 
-		OwnerValues = OwnerValues.WithRating(rating);
-		PendingRatingRequestId = requestId;
-		RatingSendState = OwnerValueSendState.Pending;
+	private void StartSend(OwnerValueKind kind, OwnerValues next, Guid requestId)
+	{
+		if (PendingRequestIdOf(kind) is null)
+		{
+			switch (kind)
+			{
+				case OwnerValueKind.Rating:
+					RatingKnownOnBgg = OwnerValues.Rating;
+					break;
+				case OwnerValueKind.Weight:
+					WeightKnownOnBgg = OwnerValues.WeightVote;
+					break;
+			}
+		}
+
+		OwnerValues = next;
+		switch (kind)
+		{
+			case OwnerValueKind.Rating:
+				PendingRatingRequestId = requestId;
+				break;
+			case OwnerValueKind.Weight:
+				PendingWeightRequestId = requestId;
+				break;
+		}
+
+		WriteSendState(kind, OwnerValueSendState.Pending);
 	}
 
-	private void ClearRatingSend()
+	private void ClearSend(OwnerValueKind kind)
 	{
-		PendingRatingRequestId = null;
-		RatingSendState = null;
-		RatingKnownOnBgg = null;
+		switch (kind)
+		{
+			case OwnerValueKind.Rating:
+				PendingRatingRequestId = null;
+				RatingKnownOnBgg = null;
+				break;
+			case OwnerValueKind.Weight:
+				PendingWeightRequestId = null;
+				WeightKnownOnBgg = null;
+				break;
+		}
+
+		WriteSendState(kind, null);
 	}
 
-	private bool ChangeRatingSendState(Guid requestId, OwnerValueSendState target, params OwnerValueSendState[] allowedFrom)
+	private void WriteSendState(OwnerValueKind kind, OwnerValueSendState? state)
 	{
-		if (PendingRatingRequestId != requestId || RatingSendState is not { } current || !allowedFrom.Contains(current))
+		switch (kind)
+		{
+			case OwnerValueKind.Rating:
+				RatingSendState = state;
+				break;
+			case OwnerValueKind.Weight:
+				WeightSendState = state;
+				break;
+		}
+	}
+
+	private bool ChangeSendState(OwnerValueKind kind, Guid requestId, OwnerValueSendState target, params OwnerValueSendState[] allowedFrom)
+	{
+		if (PendingRequestIdOf(kind) != requestId || SendStateOf(kind) is not { } current || !allowedFrom.Contains(current))
 			return false;
 
-		RatingSendState = target;
+		WriteSendState(kind, target);
 		return true;
 	}
 
@@ -475,7 +587,10 @@ public class CollectedGame
 		DateTime? ownerValuesImportedAt,
 		Guid? pendingRatingRequestId,
 		OwnerValueSendState? ratingSendState,
-		decimal? ratingKnownOnBgg)
+		decimal? ratingKnownOnBgg,
+		Guid? pendingWeightRequestId,
+		OwnerValueSendState? weightSendState,
+		int? weightKnownOnBgg)
 	{
 		var game = new CollectedGame
 		{
@@ -509,7 +624,10 @@ public class CollectedGame
 			OwnerValuesImportedAt = ownerValuesImportedAt,
 			PendingRatingRequestId = pendingRatingRequestId,
 			RatingSendState = ratingSendState,
-			RatingKnownOnBgg = ratingKnownOnBgg
+			RatingKnownOnBgg = ratingKnownOnBgg,
+			PendingWeightRequestId = pendingWeightRequestId,
+			WeightSendState = weightSendState,
+			WeightKnownOnBgg = weightKnownOnBgg
 		};
 		game._categories.AddRange(categories);
 		game._mechanics.AddRange(mechanics);

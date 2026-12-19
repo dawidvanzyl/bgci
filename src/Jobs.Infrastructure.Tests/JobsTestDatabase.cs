@@ -65,7 +65,7 @@ internal sealed class JobsTestDatabase
 		var rows = await connection.QueryAsync<RequestRow>(new CommandDefinition(
 			"""
 			select id, kind, bgg_id as BggId, game_id as GameId, name, collection_item_id as CollectionItemId, account,
-				idempotency_key as IdempotencyKey, status, job_id as JobId, attempts, rating
+				idempotency_key as IdempotencyKey, status, job_id as JobId, attempts, rating, weight_vote::integer as WeightVote
 			from bgg_write_requests
 			order by created_at
 			"""));
@@ -97,7 +97,8 @@ internal sealed class JobsTestDatabase
 		string Status,
 		string? JobId,
 		int Attempts,
-		decimal? Rating);
+		decimal? Rating,
+		int? WeightVote);
 
 	public sealed record LogRow(
 		Guid? RequestId,

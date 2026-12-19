@@ -4,5 +4,6 @@ public enum BggWriteKind
 {
 	Add,
 	Remove,
-	Rating
+	Rating,
+	Weight
 }

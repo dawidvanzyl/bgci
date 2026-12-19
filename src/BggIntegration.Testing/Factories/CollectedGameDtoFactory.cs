@@ -15,7 +15,9 @@ public static class CollectedGameDtoFactory
 		DateTime? lastChangedAt = null,
 		string name = "Catan",
 		string? ownerRatingStatus = null,
-		bool ownerRatingWaitsForBgg = false)
+		bool ownerRatingWaitsForBgg = false,
+		string? ownerWeightStatus = null,
+		bool ownerWeightWaitsForBgg = false)
 	{
 		return new CollectedGameDto(
 			Id: Guid.NewGuid(),
@@ -55,6 +57,8 @@ public static class CollectedGameDtoFactory
 			OwnerBestPlayerCounts: [],
 			OwnerAgeVote: null,
 			OwnerRatingStatus: ownerRatingStatus,
-			OwnerRatingWaitsForBgg: ownerRatingWaitsForBgg);
+			OwnerRatingWaitsForBgg: ownerRatingWaitsForBgg,
+			OwnerWeightStatus: ownerWeightStatus,
+			OwnerWeightWaitsForBgg: ownerWeightWaitsForBgg);
 	}
 }

@@ -35,7 +35,8 @@ BEGIN
 			'name', cancelled.name,
 			'collectionItemId', cancelled.collection_item_id,
 			'account', cancelled.account,
-			'rating', cancelled.rating
+			'rating', cancelled.rating,
+			'weightVote', cancelled.weight_vote
 		),
 		'cancelled by the owner',
 		NULL,

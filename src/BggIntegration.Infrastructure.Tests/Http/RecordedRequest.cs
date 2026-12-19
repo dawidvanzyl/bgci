@@ -14,6 +14,8 @@ public sealed record RecordedRequest(
 		("POST", "/api/collectionitem") => "add",
 		("PUT", _) when Path.StartsWith("/api/collectionitem/", StringComparison.Ordinal) => "rating",
 		("DELETE", _) when Path.StartsWith("/api/collectionitem/", StringComparison.Ordinal) => "remove",
+		("POST", "/poll/answer") => "pollvote",
+		("POST", "/geekpoll.php") => "pollclear",
 		("GET", "/xmlapi2/collection") => "lookup",
 		("GET", "/geekitempoll.php") => "pollview",
 		("GET", "/geekpoll.php") => "pollresults",

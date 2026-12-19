@@ -1,3 +1,4 @@
+using GameCollection.Application.Abstractions;
 using GameCollection.Application.Commands;
 using GameCollection.Application.DTOs;
 using Jobs.Application.Commands;
@@ -23,7 +24,7 @@ public sealed class RunBggRatingCommandHandlerTests : IClassFixture<JobsTestFixt
 		_context = fixture.CreateContext();
 		_handler = _context.ServiceProvider.GetRequiredService<RunBggRatingCommandHandler>();
 		_context.Services.GameIs(CollectedGameDtoFactory.CreateFromBgg(Guid.NewGuid()));
-		_context.Services.MarkRatingSentReturns(true);
+		_context.Services.MarkOwnerValueSentReturns(true);
 	}
 
 	[Fact]
@@ -37,7 +38,7 @@ public sealed class RunBggRatingCommandHandlerTests : IClassFixture<JobsTestFixt
 		run.Outcome.ShouldBe(BggJobOutcome.Finished);
 		_context.Services.BggCollectionWriterMock.Verify(w => w.SetRatingAsync("owner", 777, 8.5m, It.IsAny<CancellationToken>()), Times.Once);
 		_context.Services.MediatorMock.Verify(
-			m => m.Send(It.Is<MarkOwnerRatingSentCommand>(c => c.GameId == request.GameId && c.RequestId == request.Id), It.IsAny<CancellationToken>()),
+			m => m.Send(It.Is<MarkOwnerValueSentCommand>(c => c.GameId == request.GameId && c.RequestId == request.Id && c.Kind == OwnerValueSendKind.Rating), It.IsAny<CancellationToken>()),
 			Times.Once);
 		var completion = _context.Repositories.Completions().ShouldHaveSingleItem();
 		completion.Status.ShouldBe(BggWriteRequestStatus.Sent);
@@ -223,9 +224,9 @@ public sealed class RunBggRatingCommandHandlerTests : IClassFixture<JobsTestFixt
 		exception.InnerException.ShouldBeOfType<InvalidOperationException>();
 		_context.Repositories.Completions().ShouldHaveSingleItem().Status.ShouldBe(BggWriteRequestStatus.Failed);
 		_context.Services.MediatorMock.Verify(
-			m => m.Send(It.Is<MarkOwnerRatingFailedCommand>(c => c.GameId == request.GameId && c.RequestId == request.Id), CancellationToken.None),
+			m => m.Send(It.Is<MarkOwnerValueFailedCommand>(c => c.GameId == request.GameId && c.RequestId == request.Id && c.Kind == OwnerValueSendKind.Rating), CancellationToken.None),
 			Times.Once);
-		_context.Services.MediatorMock.Verify(m => m.Send(It.IsAny<MarkOwnerRatingSentCommand>(), It.IsAny<CancellationToken>()), Times.Never);
+		_context.Services.MediatorMock.Verify(m => m.Send(It.IsAny<MarkOwnerValueSentCommand>(), It.IsAny<CancellationToken>()), Times.Never);
 	}
 
 	[Fact]
@@ -239,8 +240,8 @@ public sealed class RunBggRatingCommandHandlerTests : IClassFixture<JobsTestFixt
 		await Should.ThrowAsync<BggWriteAttemptException>(
 			() => _handler.Handle(new RunBggRatingCommand(request.Id, 2), CancellationToken.None));
 
-		_context.Services.MediatorMock.Verify(m => m.Send(It.IsAny<MarkOwnerRatingFailedCommand>(), It.IsAny<CancellationToken>()), Times.Never);
-		_context.Services.MediatorMock.Verify(m => m.Send(It.IsAny<MarkOwnerRatingPendingCommand>(), It.IsAny<CancellationToken>()), Times.Never);
+		_context.Services.MediatorMock.Verify(m => m.Send(It.IsAny<MarkOwnerValueFailedCommand>(), It.IsAny<CancellationToken>()), Times.Never);
+		_context.Services.MediatorMock.Verify(m => m.Send(It.IsAny<MarkOwnerValuePendingCommand>(), It.IsAny<CancellationToken>()), Times.Never);
 	}
 
 	[Fact]
@@ -254,7 +255,7 @@ public sealed class RunBggRatingCommandHandlerTests : IClassFixture<JobsTestFixt
 		run.Outcome.ShouldBe(BggJobOutcome.Finished);
 		_context.Repositories.Completions().ShouldHaveSingleItem().Status.ShouldBe(BggWriteRequestStatus.Sent);
 		_context.Services.MediatorMock.Verify(
-			m => m.Send(It.Is<MarkOwnerRatingSentCommand>(c => c.RequestId == request.Id), It.IsAny<CancellationToken>()),
+			m => m.Send(It.Is<MarkOwnerValueSentCommand>(c => c.RequestId == request.Id && c.Kind == OwnerValueSendKind.Rating), It.IsAny<CancellationToken>()),
 			Times.Once);
 	}
 
@@ -273,9 +274,9 @@ public sealed class RunBggRatingCommandHandlerTests : IClassFixture<JobsTestFixt
 		_context.Repositories.Completions().ShouldBeEmpty();
 		_context.Repositories.LoggedAttempts().ShouldHaveSingleItem().Error.ShouldBe("BGG unavailable");
 		_context.Services.MediatorMock.Verify(
-			m => m.Send(It.Is<MarkOwnerRatingWaitingCommand>(c => c.GameId == request.GameId && c.RequestId == request.Id), CancellationToken.None),
+			m => m.Send(It.Is<MarkOwnerValueWaitingCommand>(c => c.GameId == request.GameId && c.RequestId == request.Id && c.Kind == OwnerValueSendKind.Rating), CancellationToken.None),
 			Times.Once);
-		_context.Services.MediatorMock.Verify(m => m.Send(It.IsAny<MarkOwnerRatingFailedCommand>(), It.IsAny<CancellationToken>()), Times.Never);
+		_context.Services.MediatorMock.Verify(m => m.Send(It.IsAny<MarkOwnerValueFailedCommand>(), It.IsAny<CancellationToken>()), Times.Never);
 	}
 
 	[Fact]
@@ -289,7 +290,7 @@ public sealed class RunBggRatingCommandHandlerTests : IClassFixture<JobsTestFixt
 		await Should.ThrowAsync<BggWriteAttemptException>(
 			() => _handler.Handle(new RunBggRatingCommand(request.Id, 0), CancellationToken.None));
 
-		_context.Services.MediatorMock.Verify(m => m.Send(It.IsAny<MarkOwnerRatingWaitingCommand>(), It.IsAny<CancellationToken>()), Times.Never);
+		_context.Services.MediatorMock.Verify(m => m.Send(It.IsAny<MarkOwnerValueWaitingCommand>(), It.IsAny<CancellationToken>()), Times.Never);
 	}
 
 	[Fact]
@@ -303,7 +304,7 @@ public sealed class RunBggRatingCommandHandlerTests : IClassFixture<JobsTestFixt
 			() => _handler.Handle(new RunBggRatingCommand(request.Id, 0), CancellationToken.None));
 
 		_context.Services.MediatorMock.Verify(
-			m => m.Send(It.Is<MarkOwnerRatingPendingCommand>(c => c.RequestId == request.Id), CancellationToken.None),
+			m => m.Send(It.Is<MarkOwnerValuePendingCommand>(c => c.RequestId == request.Id && c.Kind == OwnerValueSendKind.Rating), CancellationToken.None),
 			Times.Once);
 	}
 

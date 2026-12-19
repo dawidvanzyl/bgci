@@ -10,6 +10,7 @@ namespace GameCollection.Application.Abstractions;
 /// only when that add may have reached BGG.
 /// <see cref="QueueRatingAsync"/> queues the new request first and then cancels the older unsent rating
 /// requests of the game. When it throws, nothing was queued and nothing was cancelled.
+/// <see cref="QueueWeightVoteAsync"/> does the same for the weight votes of the game.
 /// </summary>
 public interface IBggWriteQueue
 {
@@ -19,9 +20,11 @@ public interface IBggWriteQueue
 
 	Task QueueRatingAsync(Guid requestId, Guid gameId, int bggId, long? bggCollId, decimal? rating, CancellationToken cancellationToken = default);
 
-	Task<bool> RetryRatingAsync(Guid requestId, CancellationToken cancellationToken = default);
+	Task QueueWeightVoteAsync(Guid requestId, Guid gameId, int bggId, int? weightVote, CancellationToken cancellationToken = default);
 
-	Task<bool> CancelRatingAsync(Guid requestId, CancellationToken cancellationToken = default);
+	Task<bool> RetrySendAsync(OwnerValueSendKind kind, Guid requestId, CancellationToken cancellationToken = default);
+
+	Task<bool> CancelSendAsync(OwnerValueSendKind kind, Guid requestId, CancellationToken cancellationToken = default);
 
 	Task<IReadOnlyList<int>> GetPendingRemoveBggIdsAsync(CancellationToken cancellationToken = default);
 

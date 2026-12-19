@@ -565,6 +565,188 @@ public sealed class BggWriteHttpClientTests
 		exception.Message.ShouldEndWith(": ***");
 	}
 
+	[Theory]
+	[Trait("AC", "194UC1")]
+	[InlineData(1, 844145)]
+	[InlineData(3, 844147)]
+	[InlineData(5, 844149)]
+	public async Task SetWeightVoteAsync_LevelFromOneToFive_AnswersTheColumnOfThatLevel(int level, long column)
+	{
+		_handler.Script("pollview", PollView("w1"));
+
+		await CreateClient().SetWeightVoteAsync(13, level, Token);
+
+		_handler.Of("pollvote").Single().Body.ShouldBe($$$"""{"pollid":"w1","action":"answer","q90859r844150":"c{{{column}}}r844150"}""");
+	}
+
+	[Fact]
+	[Trait("AC", "194UC4")]
+	public async Task SetWeightVoteAsync_Level_LooksUpThePollThenPostsTheAnswerWithTheSessionAndTheWriteHeaders()
+	{
+		_handler.Script("pollview", PollView("w1"));
+
+		await CreateClient().SetWeightVoteAsync(13, 3, Token);
+
+		_handler.Requests.Select(r => r.Route).ShouldBe(["login", "pollview", "pollvote"]);
+		var view = _handler.Of("pollview").Single();
+		view.Query.ShouldBe("?action=view&itempolltype=boardgameweight&objectid=13&objecttype=thing");
+		view.Cookie.ShouldBe("SessionID=session-1; bggusername=qa-user");
+		var vote = _handler.Of("pollvote").Single();
+		vote.Method.ShouldBe("POST");
+		vote.ContentType.ShouldBe("application/json");
+		vote.Headers["Accept"].ShouldBe("application/json");
+		vote.Headers["X-KL-Ajax-Request"].ShouldBe("Ajax_Request");
+		vote.Headers["Origin"].ShouldBe("http://bgg.test");
+		vote.Cookie.ShouldBe(view.Cookie);
+	}
+
+	[Theory]
+	[Trait("AC", "194UC2")]
+	[InlineData(0)]
+	[InlineData(6)]
+	[InlineData(-1)]
+	[InlineData(844145)]
+	public async Task SetWeightVoteAsync_LevelOutsideOneToFive_ThrowsBeforeAnyCall(int level)
+	{
+		await Should.ThrowAsync<ArgumentOutOfRangeException>(() => CreateClient().SetWeightVoteAsync(13, level, Token));
+
+		_handler.Requests.ShouldBeEmpty();
+	}
+
+	[Fact]
+	[Trait("AC", "194UC6")]
+	public async Task SetWeightVoteAsync_NullVote_PostsTheClearToThePollEndpoint()
+	{
+		_handler.Script("pollview", PollView("w1"));
+
+		await CreateClient().SetWeightVoteAsync(13, null, Token);
+
+		_handler.Requests.Select(r => r.Route).ShouldBe(["login", "pollview", "pollclear"]);
+		var clear = _handler.Of("pollclear").Single();
+		clear.Body.ShouldBe("""{"pollid":"w1","action":"clear"}""");
+		clear.Headers["X-KL-Ajax-Request"].ShouldBe("Ajax_Request");
+		clear.Headers["Origin"].ShouldBe("http://bgg.test");
+	}
+
+	[Theory]
+	[Trait("AC", "194UC4")]
+	[InlineData(HttpStatusCode.Unauthorized)]
+	[InlineData(HttpStatusCode.Forbidden)]
+	public async Task SetWeightVoteAsync_PollLookupSessionRejected_LogsInAgainAndRepeatsTheLookup(HttpStatusCode rejection)
+	{
+		_handler.Script("pollview", Json(rejection, "Unauthorized"), PollView("w1"));
+
+		await CreateClient().SetWeightVoteAsync(13, 3, Token);
+
+		_handler.Count("login").ShouldBe(2);
+		_handler.Of("pollview").Select(r => r.Cookie).ShouldBe(["SessionID=session-1; bggusername=qa-user", "SessionID=session-2; bggusername=qa-user"]);
+		_handler.Of("pollvote").Single().Cookie.ShouldBe("SessionID=session-2; bggusername=qa-user");
+	}
+
+	[Fact]
+	[Trait("AC", "194UC4")]
+	public async Task SetWeightVoteAsync_PollLookupSignedOutOnce_LogsInAgainAndRepeatsTheLookup()
+	{
+		_handler.Script("pollview", Answer(HttpStatusCode.OK, "<html>requires you to login</html>"), PollView("w1"));
+
+		await CreateClient().SetWeightVoteAsync(13, 3, Token);
+
+		_handler.Count("login").ShouldBe(2);
+		_handler.Of("pollvote").Count.ShouldBe(1);
+	}
+
+	[Fact]
+	[Trait("AC", "194UC5")]
+	public async Task SetWeightVoteAsync_PollLookupSignedOutTwice_FailsForTheWeightVoteStepAndSendsNoVote()
+	{
+		_handler.Script("pollview", Answer(HttpStatusCode.OK, "<html>requires you to login</html>"), Answer(HttpStatusCode.OK, "<html>requires you to login</html>"));
+
+		var exception = await Should.ThrowAsync<BggWriteException>(() => CreateClient().SetWeightVoteAsync(13, 3, Token));
+
+		exception.Step.ShouldBe("weight vote");
+		_handler.Count("login").ShouldBe(2);
+		_handler.Of("pollvote").ShouldBeEmpty();
+	}
+
+	[Fact]
+	[Trait("AC", "194UC5")]
+	public async Task SetWeightVoteAsync_PollLookupNotFound_FailsForTheWeightVoteStepAsAWriteFailureAndSendsNoVote()
+	{
+		_handler.Script("pollview", Answer(HttpStatusCode.NotFound, "no poll"));
+
+		var exception = await Should.ThrowAsync<BggWriteException>(() => CreateClient().SetWeightVoteAsync(13, 3, Token));
+
+		exception.ShouldNotBeOfType<BggOwnerValuesReadException>();
+		exception.Step.ShouldBe("weight vote");
+		_handler.Of("pollvote").ShouldBeEmpty();
+	}
+
+	[Theory]
+	[Trait("AC", "194UC5")]
+	[InlineData("<html>requires you to login</html>")]
+	[InlineData("{}")]
+	public async Task SetWeightVoteAsync_AnswerOfOkWithNoPollTwice_FailsAfterOneNewLoginAndOneRepeat(string body)
+	{
+		_handler.Script("pollview", PollView("w1"));
+		_handler.Script("pollvote", Answer(HttpStatusCode.OK, body), Answer(HttpStatusCode.OK, body));
+
+		var exception = await Should.ThrowAsync<BggWriteException>(() => CreateClient().SetWeightVoteAsync(13, 3, Token));
+
+		exception.Step.ShouldBe("weight vote");
+		exception.Message.ShouldContain("was not stored");
+		_handler.Count("login").ShouldBe(2);
+		_handler.Of("pollvote").Select(r => r.Cookie).ShouldBe(["SessionID=session-1; bggusername=qa-user", "SessionID=session-2; bggusername=qa-user"]);
+	}
+
+	[Fact]
+	[Trait("AC", "194UC5")]
+	public async Task SetWeightVoteAsync_AnswerOfOkWithNoPollOnce_LogsInAgainAndRepeatsTheVote()
+	{
+		_handler.Script("pollview", PollView("w1"));
+		_handler.Script("pollvote", Answer(HttpStatusCode.OK, "<html>requires you to login</html>"), Answer(HttpStatusCode.OK, """{"poll":{"pollid":"w1"}}"""));
+
+		await CreateClient().SetWeightVoteAsync(13, 3, Token);
+
+		_handler.Count("login").ShouldBe(2);
+		_handler.Of("pollvote").Count.ShouldBe(2);
+	}
+
+	[Fact]
+	[Trait("AC", "194UC5")]
+	public async Task SetWeightVoteAsync_VoteRefusedWithAnotherStatus_FailsWithTheStatusAndNoRepeat()
+	{
+		_handler.Script("pollview", PollView("w1"));
+		_handler.Script("pollvote", Answer(HttpStatusCode.BadRequest, "bad"));
+
+		var exception = await Should.ThrowAsync<BggWriteException>(() => CreateClient().SetWeightVoteAsync(13, 3, Token));
+
+		exception.Message.ShouldContain("400");
+		_handler.Of("pollvote").Count.ShouldBe(1);
+		_handler.Count("login").ShouldBe(1);
+	}
+
+	[Fact]
+	[Trait("AC", "194UC5")]
+	public async Task SetWeightVoteAsync_BggUnavailableAtTheVote_ThrowsTheUnavailableFailure()
+	{
+		_handler.Script("pollview", PollView("w1"));
+		_handler.Script("pollvote", Answer(HttpStatusCode.ServiceUnavailable, "down"));
+
+		await Should.ThrowAsync<BggWriteUnavailableException>(() => CreateClient().SetWeightVoteAsync(13, 3, Token));
+	}
+
+	[Fact]
+	[Trait("AC", "194UC4")]
+	public async Task ReadWeightVoteAsync_VoteOnRowOfTheWeightPoll_ReturnsTheLevel()
+	{
+		ScriptOwnerReads();
+
+		var vote = await CreateClient().ReadWeightVoteAsync(13, Token);
+
+		vote.ShouldBe(2);
+		_handler.Of("pollview").Single().Query.ShouldBe("?action=view&itempolltype=boardgameweight&objectid=13&objecttype=thing");
+	}
+
 	[Fact]
 	[Trait("AC", "191UC7")]
 	public async Task ReadOwnerValuesAsync_WeightPollUnanswered_KeepsTheOtherValues()

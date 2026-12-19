@@ -172,6 +172,17 @@ The jobs service sends a rating in three steps, all under the step name `rating`
 BGG stores bad values without an error, so the client refuses a rating that is not 1 to 10 in steps of 0.5 before any call.
 A rating of a game with no collection item is not sent: the rating waits for the add of the game. The live writer suite adds a rating of 7.5 to the test item, reads it back, clears it with `0` and reads that back, before it removes the item.
 
+### Writing my weight vote (#194)
+
+The jobs service sends a weight vote in three steps, all under the step name `weight vote`. It needs no collection item.
+
+1. `GET /geekitempoll.php?action=view&itempolltype=boardgameweight&objectid={id}&objecttype=thing` finds `poll.pollid`. A 401 or 403 gets one new login and one repeat. A 200 with no `poll` is a signed-out answer and gets the same one new login and one repeat. Any other status fails the step.
+2. A vote is `POST /poll/answer` with `{"pollid":"{id}","action":"answer","q90859r844150":"c{column}r844150"}`, where the column is 844145 to 844149 for the levels 1 to 5. A clear is `POST /geekpoll.php` with `{"pollid":"{id}","action":"clear"}`. Both send `Content-Type: application/json`, `X-KL-Ajax-Request: Ajax_Request`, the session cookie and an `Origin` header with the origin of the BGG address.
+3. The answer must be HTTP 200 with a `poll` field in the JSON body. A 200 with no `poll` is a signed-out vote and gets one new login and one repeat. If the repeat has no `poll` either, the step fails with `BGG weight vote was not stored`, and the request is not marked sent. A 429, 502, 503 or 504, a transport failure or a time out is "BGG unavailable", so the send waits and retries.
+
+BGG stores an unknown column id without an error, so the client refuses a level that is not 1 to 5 before any call.
+The live writer suite votes 3 on the test game, reads the vote back, clears it and reads back no vote, and queues one more clear when a vote may be left. This step also confirms the poll read shapes. It runs only with the LiveTest settings.
+
 ### Verified from Bruno
 
 Confirmed on BGG on 2026-12-13: the rating change (request 8), the weight, minimum age, maximum age and player-count votes (13, 14, 16), clearing the three polls (15) and removing the collection item (4). Request 1 must set the `bggusername` cookie. Without it the writes ran signed out.

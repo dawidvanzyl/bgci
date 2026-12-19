@@ -6,6 +6,7 @@ internal static class BggOwnerPollIds
 	internal const string AgePoll = "playerage";
 	internal const string PlayerCountPoll = "numplayers";
 
+	internal const long WeightQuestion = 90859;
 	internal const long WeightRow = 844150;
 	internal const long MinimumAgeRow = 68233;
 	internal const long BestColumn = 24621;
@@ -20,6 +21,8 @@ internal static class BggOwnerPollIds
 		[844148] = 4,
 		[844149] = 5,
 	};
+
+	internal static readonly IReadOnlyDictionary<int, long> WeightLevelColumns = WeightColumns.ToDictionary(c => c.Value, c => c.Key);
 
 	internal static readonly IReadOnlyDictionary<long, int> MinimumAgeColumns = new Dictionary<long, int>
 	{

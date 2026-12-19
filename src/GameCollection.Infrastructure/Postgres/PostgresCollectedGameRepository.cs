@@ -126,6 +126,9 @@ public sealed class PostgresCollectedGameRepository : ICollectedGameRepository
 		parameters.Add("p_pending_rating_request_id", game.PendingRatingRequestId);
 		parameters.Add("p_rating_send_state", game.RatingSendState is { } sendState ? SendStateText(sendState) : null);
 		parameters.Add("p_rating_known_on_bgg", game.RatingKnownOnBgg);
+		parameters.Add("p_pending_weight_request_id", game.PendingWeightRequestId);
+		parameters.Add("p_weight_send_state", game.WeightSendState is { } weightState ? SendStateText(weightState) : null);
+		parameters.Add("p_weight_known_on_bgg", game.WeightKnownOnBgg);
 		await connection.ExecuteAsync(Call("update_collected_game_owner_values", parameters, cancellationToken));
 	}
 
@@ -261,7 +264,10 @@ public sealed class PostgresCollectedGameRepository : ICollectedGameRepository
 			ownerValuesImportedAt: row.OwnerValuesImportedAt,
 			pendingRatingRequestId: row.PendingRatingRequestId,
 			ratingSendState: row.RatingSendState is null ? null : ParseSendState(row.RatingSendState),
-			ratingKnownOnBgg: row.RatingKnownOnBgg
+			ratingKnownOnBgg: row.RatingKnownOnBgg,
+			pendingWeightRequestId: row.PendingWeightRequestId,
+			weightSendState: row.WeightSendState is null ? null : ParseSendState(row.WeightSendState),
+			weightKnownOnBgg: row.WeightKnownOnBgg
 		);
 
 		game.SetExpansionCount(row.ExpansionCount);

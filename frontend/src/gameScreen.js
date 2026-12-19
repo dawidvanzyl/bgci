@@ -1,17 +1,17 @@
-import { cancelSend, deleteGame, fetchGameHistory, retrySend, saveGame, saveRating } from './api.js';
+import { cancelSend, deleteGame, fetchGameHistory, retrySend, saveGame, saveOwnerValue } from './api.js';
 import { coverFlag } from './coverFlag.js';
 import { freshnessReader } from './freshness.js';
 import {
 	editPayload,
 	gamePageModel,
-	ratingErrorText,
 	removalOrder,
 	removeErrorText,
 	saveErrorText,
 	sendErrorText,
+	valueErrorText,
 } from './gameModel.js';
 import * as phone from './gamePhone.js';
-import { actionsSheetHtml, editSheetHtml, ratingSheetHtml, removeSheetHtml } from './gameSheets.js';
+import { actionsSheetHtml, editSheetHtml, ratingSheetHtml, removeSheetHtml, weightSheetHtml } from './gameSheets.js';
 import * as desktop from './gameView.js';
 import { clearButtonLoading, setButtonLoading } from './helpers.js';
 import { renderHistory } from './historyView.js';
@@ -27,6 +27,7 @@ import { DASHBOARD_URL } from './runtimeConfig.js';
 import { focusTargetAfterRedraw, sheetCallout, valueSends } from './sendStatusModel.js';
 import { currentRoute, isPhone } from './shell.js';
 import { allGames, bggReachable, jobsStatus, shelfLoad, shelfLoadError } from './state.js';
+import { pickLevel, weightPayload, weightSheetState, weightSheetView } from './weightModel.js';
 import { createSheetSlot } from './writeReports.js';
 
 const page = document.getElementById('page-game');
@@ -36,6 +37,7 @@ const FIRST_CONTROL = {
 	remove: () => 'cancel-remove',
 	actions: () => 'sheet-close',
 	rating: (sheet) => (sheet.rating.whole == null ? 'rating-whole-1' : `rating-whole-${sheet.rating.whole}`),
+	weight: (sheet) => (sheet.weight.level == null ? 'weight-level-1' : `weight-level-${sheet.weight.level}`),
 };
 
 let handlers;
@@ -153,21 +155,26 @@ export function renderGame() {
 
 export const closeGameSheet = () => sheets.close();
 
-function sheetHtml(kind, game, rating) {
+function sheetHtml(kind, game, states) {
 	const { model } = context(game);
 	if (kind === 'edit') return editSheetHtml(game);
 	if (kind === 'remove') return removeSheetHtml(game, model.removeNote);
 	if (kind === 'rating') {
-		const send = valueSends(game).find((candidate) => candidate.key === 'rating');
-		const callout = sheetCallout(send, { phone: isPhone() });
-		return ratingSheetHtml(rating, ratingSheetView(rating, game), { phone: isPhone(), callout });
+		const callout = sheetCallout(sendOf(game, 'rating'), { phone: isPhone() });
+		return ratingSheetHtml(states.rating, ratingSheetView(states.rating, game), { phone: isPhone(), callout });
+	}
+	if (kind === 'weight') {
+		const callout = sheetCallout(sendOf(game, 'weight'), { phone: isPhone() });
+		return weightSheetHtml(states.weight, weightSheetView(states.weight, game), { phone: isPhone(), callout });
 	}
 	return actionsSheetHtml(game, model);
 }
 
-function sheetElements(kind, game, rating) {
+const sendOf = (game, key) => valueSends(game).find((candidate) => candidate.key === key);
+
+function sheetElements(kind, game, states) {
 	const template = document.createElement('template');
-	template.innerHTML = sheetHtml(kind, game, rating);
+	template.innerHTML = sheetHtml(kind, game, states);
 	return [...template.content.children];
 }
 
@@ -175,8 +182,11 @@ function openSheet(kind, control) {
 	const game = gameById(visit?.id);
 	if (!game) return;
 	const opener = sheets.current()?.opener ?? control.dataset.testid;
-	const rating = kind === 'rating' ? ratingSheetState(game) : null;
-	const sheet = { kind, id: game.id, opener, busy: false, rating, elements: sheetElements(kind, game, rating) };
+	const states = {
+		rating: kind === 'rating' ? ratingSheetState(game) : null,
+		weight: kind === 'weight' ? weightSheetState(game) : null,
+	};
+	const sheet = { kind, id: game.id, opener, busy: false, ...states, elements: sheetElements(kind, game, states) };
 	sheets.open(sheet);
 	byTestId(sheetRoot, FIRST_CONTROL[kind](sheet)).focus();
 }
@@ -248,41 +258,41 @@ async function remove(button) {
 	await handlers.onRefresh();
 }
 
-function redrawRatingSheet(sheet, game) {
+function redrawValueSheet(sheet, game) {
 	const focused = document.activeElement?.dataset.testid;
-	sheet.elements = sheetElements('rating', game, sheet.rating);
+	sheet.elements = sheetElements(sheet.kind, game, sheet);
 	sheetRoot.replaceChildren(...sheet.elements);
-	(byTestId(sheetRoot, focused ?? '') ?? byTestId(sheetRoot, FIRST_CONTROL.rating(sheet))).focus();
+	(byTestId(sheetRoot, focused ?? '') ?? byTestId(sheetRoot, FIRST_CONTROL[sheet.kind](sheet))).focus();
 }
 
-function changeRating(change) {
+function changeValue(key, change) {
 	const sheet = sheets.current();
 	const game = gameById(sheet?.id);
 	if (!game || sheet.busy) return;
-	sheet.rating = change(sheet.rating);
-	redrawRatingSheet(sheet, game);
+	sheet[key] = change(sheet[key]);
+	redrawValueSheet(sheet, game);
 }
 
-async function writeRating(button, payload, label, clearing) {
+async function writeOwnerValue(button, key, payload, label, clearing) {
 	const sheet = sheets.current();
 	const game = gameById(sheet?.id);
 	if (!game || sheet.busy || !payload) return;
 	const write = startWrite(button, label);
 	try {
-		await saveRating(game.id, payload);
+		await saveOwnerValue(game.id, key, payload);
 	} catch {
-		write.fail(ratingErrorText(clearing));
+		write.fail(valueErrorText(key, clearing));
 		return;
 	}
 	write.succeed();
 	await handlers.onRefresh();
-	restoreFocus();
+	restoreFocus(key);
 }
 
-function restoreFocus() {
+function restoreFocus(key) {
 	const active = document.activeElement;
 	if (active && active !== document.body && page.contains(active)) return;
-	const target = focusTargetAfterRedraw('rating', (testId) => byTestId(page, testId));
+	const target = focusTargetAfterRedraw(key, (testId) => byTestId(page, testId));
 	if (target) byTestId(page, target).focus({ preventScroll: true });
 }
 
@@ -305,6 +315,7 @@ const SEND_ACTIONS = {
 };
 
 async function sendAction(control, kind) {
+	const { key } = control.dataset;
 	const inSheet = sheetRoot.contains(control);
 	const sheet = inSheet ? sheets.current() : null;
 	const game = gameById(inSheet ? sheet?.id : visit?.id);
@@ -313,7 +324,7 @@ async function sendAction(control, kind) {
 	if (inSheet) {
 		const write = startWrite(control, label);
 		try {
-			await call(game.id, 'rating');
+			await call(game.id, key);
 		} catch {
 			write.fail(sendErrorText(kind));
 			return;
@@ -323,7 +334,7 @@ async function sendAction(control, kind) {
 		page.querySelectorAll('.callout .acts button').forEach((button) => (button.disabled = true));
 		setButtonLoading(control, label);
 		try {
-			await call(game.id, 'rating');
+			await call(game.id, key);
 		} catch {
 			page.querySelectorAll('.callout .acts button').forEach((button) => (button.disabled = false));
 			showPageSendError(control, sendErrorText(kind));
@@ -331,7 +342,7 @@ async function sendAction(control, kind) {
 		}
 	}
 	await handlers.onRefresh();
-	restoreFocus();
+	restoreFocus(key);
 }
 
 function openYoursTable() {
@@ -355,14 +366,19 @@ const ACTIONS = {
 	actions: (control) => openSheet('actions', control),
 	'close-sheet': () => sheets.dismiss(),
 	'confirm-remove': (control) => remove(control),
-	rate: (control) => openSheet('rating', control),
+	'edit-value': (control) => openSheet(control.dataset.key, control),
 	'add-yours': () => openYoursTable(),
 	'retry-send': (control) => sendAction(control, 'retry'),
 	'cancel-send': (control) => sendAction(control, 'cancel'),
-	'rating-whole': (control) => changeRating((state) => pickWhole(state, Number(control.dataset.value))),
-	'rating-half': () => changeRating(toggleHalf),
-	'save-rating': (control) => writeRating(control, ratingPayload(sheets.current().rating), 'Saving…', false),
-	'clear-rating': (control) => writeRating(control, clearPayload(), 'Clearing…', true),
+	'rating-whole': (control) => changeValue('rating', (state) => pickWhole(state, Number(control.dataset.value))),
+	'rating-half': () => changeValue('rating', toggleHalf),
+	'save-rating': (control) =>
+		writeOwnerValue(control, 'rating', ratingPayload(sheets.current().rating), 'Saving…', false),
+	'clear-rating': (control) => writeOwnerValue(control, 'rating', clearPayload(), 'Clearing…', true),
+	'weight-level': (control) => changeValue('weight', (state) => pickLevel(state, Number(control.dataset.value))),
+	'save-weight': (control) =>
+		writeOwnerValue(control, 'weight', weightPayload(sheets.current().weight), 'Saving…', false),
+	'clear-weight': (control) => writeOwnerValue(control, 'weight', clearPayload(), 'Clearing…', true),
 };
 
 function onClick(event) {

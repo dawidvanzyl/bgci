@@ -32,6 +32,7 @@ public sealed class HangfireBggTestWriteQueue : IBggTestWriteQueue
 			name,
 			null,
 			null,
+			null,
 			requestId => _jobs.Create<IBggAddJob>(j => j.RunAsync(requestId, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
 			cancellationToken);
 
@@ -41,6 +42,7 @@ public sealed class HangfireBggTestWriteQueue : IBggTestWriteQueue
 			bggId,
 			string.Empty,
 			collectionItemId,
+			null,
 			null,
 			requestId => _jobs.Create<IBggRemoveJob>(j => j.RunAsync(requestId, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
 			cancellationToken);
@@ -52,8 +54,23 @@ public sealed class HangfireBggTestWriteQueue : IBggTestWriteQueue
 			string.Empty,
 			collectionItemId,
 			rating,
+			null,
 			requestId => _jobs.Create<IBggRatingJob>(j => j.RunAsync(requestId, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
 			cancellationToken);
+
+	public Task<Guid> QueueWeightVoteAsync(int bggId, int? weightVote, CancellationToken cancellationToken = default) =>
+		QueueAsync(
+			BggWriteKind.Weight,
+			bggId,
+			string.Empty,
+			null,
+			null,
+			weightVote,
+			requestId => _jobs.Create<IBggWeightVoteJob>(j => j.RunAsync(requestId, null, CancellationToken.None), new EnqueuedState(BggQueue.Name)),
+			cancellationToken);
+
+	public Task<bool> CancelWeightVoteAsync(Guid requestId, CancellationToken cancellationToken = default) =>
+		_requests.CancelAsync(requestId, RunBggWeightVoteCommandHandler.JobType, _timeProvider.GetUtcNow(), cancellationToken);
 
 	public Task<bool> CancelAsync(Guid requestId, CancellationToken cancellationToken = default) =>
 		_requests.CancelAsync(requestId, RunBggAddCommandHandler.JobType, _timeProvider.GetUtcNow(), cancellationToken);
@@ -64,6 +81,7 @@ public sealed class HangfireBggTestWriteQueue : IBggTestWriteQueue
 		string name,
 		long? collectionItemId,
 		decimal? rating,
+		int? weightVote,
 		Func<Guid, string> createJob,
 		CancellationToken cancellationToken)
 	{
@@ -79,6 +97,7 @@ public sealed class HangfireBggTestWriteQueue : IBggTestWriteQueue
 			BggAccounts.Test,
 			key,
 			rating,
+			weightVote,
 			createJob,
 			cancellationToken);
 

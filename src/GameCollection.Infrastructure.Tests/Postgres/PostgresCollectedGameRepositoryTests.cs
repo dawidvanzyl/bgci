@@ -482,9 +482,9 @@ public sealed class PostgresCollectedGameRepositoryTests
 		game.ImportOwnerValues(new OwnerValues(6m, null, [], null), DateTime.UtcNow);
 		game.SetOwnerRating(new OwnerRating(8.5m), requestId);
 		if (state == OwnerValueSendState.WaitingForBgg)
-			game.MarkOwnerRatingWaiting(requestId);
+			game.MarkOwnerValueWaiting(OwnerValueKind.Rating, requestId);
 		if (state == OwnerValueSendState.Failed)
-			game.MarkOwnerRatingFailed(requestId);
+			game.MarkOwnerValueFailed(OwnerValueKind.Rating, requestId);
 
 		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
 
@@ -501,6 +501,65 @@ public sealed class PostgresCollectedGameRepositoryTests
 		byIds.RatingKnownOnBgg.ShouldBe(6m);
 	}
 
+	[Theory]
+	[Trait("AC", "194UC3")]
+	[InlineData(OwnerValueSendState.Pending)]
+	[InlineData(OwnerValueSendState.WaitingForBgg)]
+	[InlineData(OwnerValueSendState.Failed)]
+	public async Task UpdateOwnerValuesAsync_UnsentWeightVote_RoundTripsTheSendStateAndTheVoteKnownFromBggInEveryReadAndLeavesTheRating(OwnerValueSendState state)
+	{
+		var repository = await NewRepositoryAsync();
+		var game = CollectedGameFactory.CreateFromBgg("Voted", bggId: 103);
+		await repository.AddAsync(game, TestContext.Current.CancellationToken);
+		var requestId = Guid.NewGuid();
+		game.ImportOwnerValues(new OwnerValues(6.25m, 2, [], null), DateTime.UtcNow);
+		game.SetOwnerWeightVote(new OwnerWeightVote(4), requestId);
+		if (state == OwnerValueSendState.WaitingForBgg)
+			game.MarkOwnerValueWaiting(OwnerValueKind.Weight, requestId);
+		if (state == OwnerValueSendState.Failed)
+			game.MarkOwnerValueFailed(OwnerValueKind.Weight, requestId);
+
+		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
+
+		var byId = await repository.GetByIdAsync(game.Id, TestContext.Current.CancellationToken);
+		byId.ShouldNotBeNull();
+		byId.PendingWeightRequestId.ShouldBe(requestId);
+		byId.WeightSendState.ShouldBe(state);
+		byId.WeightKnownOnBgg.ShouldBe(2);
+		byId.OwnerValues.WeightVote.ShouldBe(4);
+		byId.RatingSendState.ShouldBeNull();
+		byId.OwnerValues.Rating.ShouldBe(6.25m);
+		var all = (await repository.GetAllAsync(TestContext.Current.CancellationToken)).Single(g => g.Id == game.Id);
+		all.WeightSendState.ShouldBe(state);
+		all.WeightKnownOnBgg.ShouldBe(2);
+		var byIds = (await repository.GetByIdsAsync([game.Id], TestContext.Current.CancellationToken)).Single();
+		byIds.WeightSendState.ShouldBe(state);
+		byIds.WeightKnownOnBgg.ShouldBe(2);
+	}
+
+	[Fact]
+	[Trait("AC", "194UC3")]
+	public async Task UpdateOwnerValuesAsync_CancelledWeightSend_StoresNoSendStateAndTheVoteKnownFromBgg()
+	{
+		var repository = await NewRepositoryAsync();
+		var game = CollectedGameFactory.CreateFromBgg("Voted", bggId: 103);
+		await repository.AddAsync(game, TestContext.Current.CancellationToken);
+		game.ImportOwnerValues(new OwnerValues(null, 2, [], null), DateTime.UtcNow);
+		var requestId = Guid.NewGuid();
+		game.SetOwnerWeightVote(new OwnerWeightVote(4), requestId);
+		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
+		game.CancelOwnerValueSend(OwnerValueKind.Weight, requestId);
+
+		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
+
+		var stored = await repository.GetByIdAsync(game.Id, TestContext.Current.CancellationToken);
+		stored.ShouldNotBeNull();
+		stored.OwnerValues.WeightVote.ShouldBe(2);
+		stored.WeightSendState.ShouldBeNull();
+		stored.WeightKnownOnBgg.ShouldBeNull();
+		stored.PendingWeightRequestId.ShouldBeNull();
+	}
+
 	[Fact]
 	[Trait("AC", "193UC9")]
 	public async Task UpdateOwnerValuesAsync_CancelledSend_StoresNoSendStateAndTheRatingKnownFromBgg()
@@ -512,7 +571,7 @@ public sealed class PostgresCollectedGameRepositoryTests
 		var requestId = Guid.NewGuid();
 		game.SetOwnerRating(new OwnerRating(8.5m), requestId);
 		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
-		game.CancelOwnerRatingSend(requestId);
+		game.CancelOwnerValueSend(OwnerValueKind.Rating, requestId);
 
 		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
 
@@ -580,7 +639,7 @@ public sealed class PostgresCollectedGameRepositoryTests
 		var requestId = Guid.NewGuid();
 		game.SetOwnerRating(new OwnerRating(8.5m), requestId);
 		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
-		game.MarkOwnerRatingSent(requestId);
+		game.MarkOwnerValueSent(OwnerValueKind.Rating, requestId);
 
 		await repository.UpdateOwnerValuesAsync(game, TestContext.Current.CancellationToken);
 

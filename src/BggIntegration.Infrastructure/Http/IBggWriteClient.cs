@@ -14,6 +14,12 @@ public interface IBggWriteClient
 	/// <summary>Reads my rating of a collection item. It is null when there is none.</summary>
 	Task<decimal?> ReadRatingAsync(long collId, CancellationToken cancellationToken = default);
 
+	/// <summary>Sets my weight vote on a game, or clears my votes in its weight poll when <paramref name="weightVote"/> is null. BGG stores an unknown column id, so a vote other than 1 to 5 throws before any call. It needs no collection item.</summary>
+	Task SetWeightVoteAsync(int bggId, int? weightVote, CancellationToken cancellationToken = default);
+
+	/// <summary>Reads my weight vote on a game. It is null when there is none.</summary>
+	Task<int?> ReadWeightVoteAsync(int bggId, CancellationToken cancellationToken = default);
+
 	Task<long?> FindCollectionItemIdAsync(int bggId, CancellationToken cancellationToken = default);
 
 	/// <summary>Reads my rating and my three poll votes for one game. Either every value is returned or the call throws.</summary>
