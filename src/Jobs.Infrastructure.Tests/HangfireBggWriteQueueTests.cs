@@ -240,7 +240,7 @@ public sealed class HangfireBggWriteQueueTests
 		var cancellationToken = TestContext.Current.CancellationToken;
 		await Queue(database).QueueRemoveAsync(Guid.NewGuid(), 230802, null, cancellationToken);
 		await database.Repository.CreateAsync(
-			Guid.NewGuid(), BggWriteKind.Remove, 13, null, string.Empty, null, "test", "remove:other", DateTimeOffset.UtcNow, null, null, cancellationToken);
+			Guid.NewGuid(), BggWriteKind.Remove, 13, null, string.Empty, null, "test", "remove:other", DateTimeOffset.UtcNow, null, null, null, cancellationToken);
 
 		var ids = await Queue(database).GetPendingRemoveBggIdsAsync(cancellationToken);
 
@@ -489,7 +489,7 @@ public sealed class HangfireBggWriteQueueTests
 		await queue.QueueWeightVoteAsync(cancelled, Guid.NewGuid(), 230802, 4, cancellationToken);
 
 		(await queue.RetrySendAsync(OwnerValueSendKind.Weight, retried, cancellationToken)).ShouldBeTrue();
-		(await queue.CancelSendAsync(OwnerValueSendKind.Weight, cancelled, cancellationToken)).ShouldBeTrue();
+		(await queue.CancelSendAsync(OwnerValueSendKind.Weight, cancelled, cancellationToken)).ShouldBe(OwnerValueCancelOutcome.Cancelled);
 
 		var log = (await database.LogAsync()).Where(l => l.Result is "retried by the owner" or "cancelled by the owner").ToList();
 		log.Count.ShouldBe(2);
@@ -565,7 +565,7 @@ public sealed class HangfireBggWriteQueueTests
 
 		var cancelled = await queue.CancelSendAsync(OwnerValueSendKind.Rating, requestId, cancellationToken);
 
-		cancelled.ShouldBeTrue();
+		cancelled.ShouldBe(OwnerValueCancelOutcome.Cancelled);
 		(await database.RequestsAsync()).ShouldHaveSingleItem().Status.ShouldBe("cancelled");
 		_jobs.Verify(c => c.ChangeState("101", It.IsAny<IState>(), It.IsAny<string>()), Times.Once);
 		var log = (await database.LogAsync()).Where(l => l.Result == "cancelled by the owner").ShouldHaveSingleItem();
@@ -586,7 +586,7 @@ public sealed class HangfireBggWriteQueueTests
 
 		var cancelled = await queue.CancelSendAsync(OwnerValueSendKind.Rating, requestId, cancellationToken);
 
-		cancelled.ShouldBeFalse();
+		cancelled.ShouldBe(OwnerValueCancelOutcome.NothingToCancel);
 		(await database.RequestsAsync()).ShouldHaveSingleItem().Status.ShouldBe("sent");
 		_jobs.Verify(c => c.ChangeState(It.IsAny<string>(), It.IsAny<IState>(), It.IsAny<string>()), Times.Never);
 		(await database.LogAsync()).ShouldBeEmpty();

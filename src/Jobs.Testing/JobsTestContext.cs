@@ -226,6 +226,22 @@ public sealed class JobsTestContext
 				.ReturnsAsync((int _, int? weightVote, CancellationToken _) => weightVote is null ? clearRequestId : setRequestId);
 		}
 
+		public void TestAgeVoteQueueReturns(Guid setRequestId, Guid clearRequestId)
+		{
+			BggTestWriteQueueMock
+				.Setup(q => q.QueueAgeVoteAsync(It.IsAny<int>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
+				.ReturnsAsync((int _, int? ageVote, CancellationToken _) => ageVote is null ? clearRequestId : setRequestId);
+		}
+
+		/// <summary>Answers one pair of age votes (minimum, maximum) per entry, in the order the live test reads them.</summary>
+		public void TestAgeVoteReads(params (int? Minimum, int? Maximum)[] ageVotes)
+		{
+			var remaining = new Queue<(int? Minimum, int? Maximum)>(ageVotes);
+			BggTestCollectionReaderMock
+				.Setup(r => r.ReadAgeVotesAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+				.ReturnsAsync(() => remaining.Dequeue());
+		}
+
 		/// <summary>Answers one weight vote read per entry, in the order the live test reads them.</summary>
 		public void TestWeightVoteReads(params int?[] weightVotes)
 		{
@@ -269,6 +285,16 @@ public sealed class JobsTestContext
 		{
 			BggCollectionWriterMock
 				.Setup(w => w.SetWeightVoteAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
+				.ThrowsAsync(exception);
+		}
+
+		public void BggAgeVoteThrows(Exception exception)
+		{
+			BggCollectionWriterMock
+				.Setup(w => w.SetAgeVoteAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
+				.ThrowsAsync(exception);
+			BggCollectionWriterMock
+				.Setup(w => w.ClearAgeVoteAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int?>(), It.IsAny<CancellationToken>()))
 				.ThrowsAsync(exception);
 		}
 

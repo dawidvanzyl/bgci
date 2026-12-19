@@ -383,6 +383,169 @@ public sealed class GamesEndpointTests
 		game.RootElement.GetProperty("ownerRatingStatus").GetString().ShouldBe("pending");
 	}
 
+	[Fact]
+	[Trait("AC", "195UC3")]
+	public async Task PutAgeVote_BggGame_AnswersNoContentAndTheGameShowsTheVoteAsPendingWithTheOtherVotesUntouched()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var id = await AddBggGameAsync(client);
+		await client.PutAsJsonAsync($"/api/games/{id}/owner-values/weight", new { weightVote = 3 }, TestContext.Current.CancellationToken);
+
+		var saved = await client.PutAsJsonAsync($"/api/games/{id}/owner-values/age", new { ageVote = 10 }, TestContext.Current.CancellationToken);
+
+		saved.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+		using var game = JsonDocument.Parse(await client.GetStringAsync($"/api/games/{id}", TestContext.Current.CancellationToken));
+		game.RootElement.GetProperty("ownerAgeVote").GetInt32().ShouldBe(10);
+		game.RootElement.GetProperty("ownerAgeStatus").GetString().ShouldBe("pending");
+		game.RootElement.GetProperty("ownerAgeWaitsForBgg").GetBoolean().ShouldBeFalse();
+		game.RootElement.GetProperty("ownerWeightVote").GetInt32().ShouldBe(3);
+		game.RootElement.GetProperty("ownerWeightStatus").GetString().ShouldBe("pending");
+	}
+
+	[Theory]
+	[Trait("AC", "195UC2")]
+	[InlineData("7")]
+	[InlineData("0")]
+	[InlineData("22")]
+	[InlineData("10.5")]
+	[InlineData("null")]
+	public async Task PutAgeVote_AgeNotAllowed_AnswersConflictWithTheReasonCodeAndKeepsTheGame(string ageVote)
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var id = await AddBggGameAsync(client);
+		using var content = new StringContent($"{{\"ageVote\":{ageVote}}}", System.Text.Encoding.UTF8, "application/json");
+
+		var refused = await client.PutAsync($"/api/games/{id}/owner-values/age", content, TestContext.Current.CancellationToken);
+
+		refused.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+		(await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("""{"reason":"age-vote-not-allowed"}""");
+		using var game = JsonDocument.Parse(await client.GetStringAsync($"/api/games/{id}", TestContext.Current.CancellationToken));
+		game.RootElement.GetProperty("ownerAgeStatus").ValueKind.ShouldBe(JsonValueKind.Null);
+	}
+
+	[Fact]
+	[Trait("AC", "195UC2")]
+	public async Task PutAndDeleteAgeVote_GameAddedByHand_AnswerConflictWithTheReasonCode()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var created = await client.PostAsJsonAsync("/api/games", new { name = "Homebrew" }, TestContext.Current.CancellationToken);
+		var id = JsonDocument.Parse(await created.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).RootElement.GetGuid();
+
+		var saved = await client.PutAsJsonAsync($"/api/games/{id}/owner-values/age", new { ageVote = 10 }, TestContext.Current.CancellationToken);
+		var cleared = await client.DeleteAsync($"/api/games/{id}/owner-values/age", TestContext.Current.CancellationToken);
+
+		saved.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+		(await saved.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("""{"reason":"age-vote-needs-bgg-game"}""");
+		cleared.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+		(await cleared.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("""{"reason":"age-vote-needs-bgg-game"}""");
+	}
+
+	[Fact]
+	[Trait("AC", "195UC6")]
+	public async Task DeleteAgeVote_GameWithAVote_AnswersNoContentAndTheGameShowsNoVoteAsPending()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var id = await AddBggGameAsync(client);
+		await client.PutAsJsonAsync($"/api/games/{id}/owner-values/age", new { ageVote = 10 }, TestContext.Current.CancellationToken);
+
+		var cleared = await client.DeleteAsync($"/api/games/{id}/owner-values/age", TestContext.Current.CancellationToken);
+
+		cleared.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+		using var game = JsonDocument.Parse(await client.GetStringAsync($"/api/games/{id}", TestContext.Current.CancellationToken));
+		game.RootElement.GetProperty("ownerAgeVote").ValueKind.ShouldBe(JsonValueKind.Null);
+		game.RootElement.GetProperty("ownerAgeStatus").GetString().ShouldBe("pending");
+	}
+
+	[Fact]
+	[Trait("AC", "195UC3")]
+	public async Task PutAndDeleteAgeVote_UnknownGame_AnswerNotFound()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var id = Guid.NewGuid();
+
+		var saved = await client.PutAsJsonAsync($"/api/games/{id}/owner-values/age", new { ageVote = 10 }, TestContext.Current.CancellationToken);
+		var cleared = await client.DeleteAsync($"/api/games/{id}/owner-values/age", TestContext.Current.CancellationToken);
+
+		saved.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+		cleared.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task PostAgeRetryAndCancel_UnknownGameAnswersNotFoundAndAGameWithNoUnsentVoteAnswersConflict()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var id = await AddBggGameAsync(client);
+		await client.PutAsJsonAsync($"/api/games/{id}/owner-values/weight", new { weightVote = 3 }, TestContext.Current.CancellationToken);
+
+		var unknownRetry = await client.PostAsync($"/api/games/{Guid.NewGuid()}/owner-values/age/retry", null, TestContext.Current.CancellationToken);
+		var nothingRetry = await client.PostAsync($"/api/games/{id}/owner-values/age/retry", null, TestContext.Current.CancellationToken);
+		var unknownCancel = await client.PostAsync($"/api/games/{Guid.NewGuid()}/owner-values/age/cancel", null, TestContext.Current.CancellationToken);
+		var nothingCancel = await client.PostAsync($"/api/games/{id}/owner-values/age/cancel", null, TestContext.Current.CancellationToken);
+
+		unknownRetry.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+		unknownCancel.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+		nothingRetry.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+		(await nothingRetry.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("""{"reason":"nothing-to-send"}""");
+		nothingCancel.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+		(await nothingCancel.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("""{"reason":"nothing-to-send"}""");
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task PostAgeCancel_GameWithAnUnsentVote_AnswersNoContentAndLeavesTheWeightSend()
+	{
+		await using var factory = await StartAsync();
+		using var client = factory.CreateClient();
+		var id = await AddBggGameAsync(client);
+		await client.PutAsJsonAsync($"/api/games/{id}/owner-values/weight", new { weightVote = 3 }, TestContext.Current.CancellationToken);
+		await client.PutAsJsonAsync($"/api/games/{id}/owner-values/age", new { ageVote = 10 }, TestContext.Current.CancellationToken);
+
+		var cancelled = await client.PostAsync($"/api/games/{id}/owner-values/age/cancel", null, TestContext.Current.CancellationToken);
+
+		cancelled.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+		using var game = JsonDocument.Parse(await client.GetStringAsync($"/api/games/{id}", TestContext.Current.CancellationToken));
+		game.RootElement.GetProperty("ownerAgeVote").ValueKind.ShouldBe(JsonValueKind.Null);
+		game.RootElement.GetProperty("ownerAgeStatus").ValueKind.ShouldBe(JsonValueKind.Null);
+		game.RootElement.GetProperty("ownerWeightVote").GetInt32().ShouldBe(3);
+		game.RootElement.GetProperty("ownerWeightStatus").GetString().ShouldBe("pending");
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task PostAgeCancel_ClearWhoseMaximumAgeWasRecorded_AnswersConflictWithTheReasonCodeAndKeepsTheGameExactly()
+	{
+		var database = await _postgres.CreateDatabaseAsync();
+		var jobsDatabase = await _postgres.CreateDatabaseAsync();
+		await using var factory = new ApiFactory(database, jobsDatabase);
+		using var client = factory.CreateClient();
+		var id = await AddBggGameAsync(client);
+		await client.PutAsJsonAsync($"/api/games/{id}/owner-values/age", new { ageVote = 10 }, TestContext.Current.CancellationToken);
+		await client.DeleteAsync($"/api/games/{id}/owner-values/age", TestContext.Current.CancellationToken);
+		await using (var connection = new Npgsql.NpgsqlConnection(jobsDatabase))
+		{
+			await connection.OpenAsync(TestContext.Current.CancellationToken);
+			await using var command = new Npgsql.NpgsqlCommand(
+				"update bgg_write_requests set kept_maximum_age = 14, maximum_age_read_at = now() where kind = 'age' and status = 'queued'",
+				connection);
+			await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+		}
+
+		var refused = await client.PostAsync($"/api/games/{id}/owner-values/age/cancel", null, TestContext.Current.CancellationToken);
+
+		refused.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+		(await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBe("""{"reason":"age-clear-reached-bgg"}""");
+		using var game = JsonDocument.Parse(await client.GetStringAsync($"/api/games/{id}", TestContext.Current.CancellationToken));
+		game.RootElement.GetProperty("ownerAgeVote").ValueKind.ShouldBe(JsonValueKind.Null);
+		game.RootElement.GetProperty("ownerAgeStatus").GetString().ShouldBe("pending");
+	}
+
 	private static async Task<Guid> AddBggGameAsync(HttpClient client)
 	{
 		var created = await client.PostAsJsonAsync("/api/games/from-bgg", new { name = "Azul", bggId = 230802 }, TestContext.Current.CancellationToken);

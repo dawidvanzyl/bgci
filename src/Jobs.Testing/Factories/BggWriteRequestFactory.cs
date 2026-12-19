@@ -129,6 +129,41 @@ public static class BggWriteRequestFactory
 			weightVote);
 	}
 
+	public static BggWriteRequest CreateAgeVote(
+		Guid? id = null,
+		Guid? gameId = null,
+		int bggId = DefaultBggId,
+		int? ageVote = 10,
+		BggWriteRequestStatus status = BggWriteRequestStatus.Queued,
+		int attempts = 0,
+		int? keptMaximumAge = null,
+		bool maximumAgeRead = false)
+	{
+		return new BggWriteRequest(
+			id ?? Guid.NewGuid(),
+			BggWriteKind.Age,
+			bggId,
+			gameId ?? Guid.NewGuid(),
+			string.Empty,
+			null,
+			"owner",
+			status,
+			attempts,
+			null,
+			null,
+			ageVote,
+			keptMaximumAge,
+			maximumAgeRead || keptMaximumAge is not null);
+	}
+
+	public static BggWriteRequest CreateTestAgeVote(
+		Guid? id = null,
+		int? ageVote = 10,
+		BggWriteRequestStatus status = BggWriteRequestStatus.Sent)
+	{
+		return CreateAgeVote(id: id, ageVote: ageVote, status: status) with { GameId = null, Account = "test" };
+	}
+
 	public static BggWriteRequest CreateTestWeightVote(
 		Guid? id = null,
 		int? weightVote = 3,

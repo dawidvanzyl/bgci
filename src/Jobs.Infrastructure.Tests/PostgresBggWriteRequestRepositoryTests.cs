@@ -854,6 +854,229 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 		(await database.Repository.HasUnfinishedEarlierRequestAsync(weight, TestContext.Current.CancellationToken)).ShouldBe(expected);
 	}
 
+	[Theory]
+	[Trait("AC", "195UC2")]
+	[InlineData(7)]
+	[InlineData(0)]
+	[InlineData(22)]
+	public async Task CreateAsync_AgeVoteNotOneOfTheBggAges_IsRefusedByTheDatabase(int ageVote)
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+
+		await Should.ThrowAsync<Npgsql.PostgresException>(
+			() => CreateAsync(database, kind: BggWriteKind.Age, ageVote: ageVote));
+	}
+
+	[Fact]
+	[Trait("AC", "195UC2")]
+	public async Task CreateAsync_AgeVoteOnAWeightRequest_IsRefusedByTheDatabase()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+
+		await Should.ThrowAsync<Npgsql.PostgresException>(
+			() => CreateAsync(database, kind: BggWriteKind.Weight, weightVote: 3, ageVote: 10));
+	}
+
+	[Fact]
+	[Trait("AC", "195UC3")]
+	public async Task GetAsync_AgeRequest_ReturnsTheVoteAndNoRecordedMaximumAge()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var id = Guid.NewGuid();
+		await CreateAsync(database, id, Guid.NewGuid(), BggWriteKind.Age, ageVote: 10);
+
+		var request = await database.Repository.GetAsync(id, TestContext.Current.CancellationToken);
+
+		request.ShouldNotBeNull();
+		request.Kind.ShouldBe(BggWriteKind.Age);
+		request.AgeVote.ShouldBe(10);
+		request.MaximumAgeRead.ShouldBeFalse();
+		request.KeptMaximumAge.ShouldBeNull();
+		request.WeightVote.ShouldBeNull();
+	}
+
+	[Fact]
+	[Trait("AC", "195UC3")]
+	public async Task CreateAsync_AgeRequestWhileAnOlderOneOfTheGameHasARecordedMaximumAge_CarriesTheValue()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var gameId = Guid.NewGuid();
+		var older = Guid.NewGuid();
+		var newer = Guid.NewGuid();
+		await CreateAsync(database, older, gameId, BggWriteKind.Age);
+		await database.Repository.RecordKeptMaximumAgeAsync(older, 14, _createdAt, cancellationToken);
+
+		await CreateAsync(database, newer, gameId, BggWriteKind.Age, ageVote: 8, idempotencyKey: $"age:{newer}");
+
+		var request = await database.Repository.GetAsync(newer, cancellationToken);
+		request.ShouldNotBeNull();
+		request.MaximumAgeRead.ShouldBeTrue();
+		request.KeptMaximumAge.ShouldBe(14);
+	}
+
+	[Fact]
+	[Trait("AC", "195UC3")]
+	public async Task CreateAsync_AgeRequestAfterASentAgeRequest_CarriesNothing()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var gameId = Guid.NewGuid();
+		var older = Guid.NewGuid();
+		var newer = Guid.NewGuid();
+		await CreateAsync(database, older, gameId, BggWriteKind.Age);
+		await database.Repository.RecordKeptMaximumAgeAsync(older, 14, _createdAt, cancellationToken);
+		await database.ExecuteAsync("update bgg_write_requests set status = 'sent'");
+
+		await CreateAsync(database, newer, gameId, BggWriteKind.Age, ageVote: 8, idempotencyKey: $"age:{newer}");
+
+		var request = await database.Repository.GetAsync(newer, cancellationToken);
+		request.ShouldNotBeNull();
+		request.MaximumAgeRead.ShouldBeFalse();
+		request.KeptMaximumAge.ShouldBeNull();
+	}
+
+	[Fact]
+	[Trait("AC", "195UC3")]
+	public async Task CreateAsync_AgeRequestOfAnotherGame_CarriesNothing()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var older = Guid.NewGuid();
+		var newer = Guid.NewGuid();
+		await CreateAsync(database, older, Guid.NewGuid(), BggWriteKind.Age);
+		await database.Repository.RecordKeptMaximumAgeAsync(older, 14, _createdAt, cancellationToken);
+
+		await CreateAsync(database, newer, Guid.NewGuid(), BggWriteKind.Age, ageVote: 8);
+
+		(await database.Repository.GetAsync(newer, cancellationToken))!.MaximumAgeRead.ShouldBeFalse();
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task RecordKeptMaximumAgeAsync_SecondRecord_KeepsTheFirstValue()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var id = Guid.NewGuid();
+		await CreateAsync(database, id, Guid.NewGuid(), BggWriteKind.Age);
+
+		var first = await database.Repository.RecordKeptMaximumAgeAsync(id, 14, _createdAt, cancellationToken);
+		var second = await database.Repository.RecordKeptMaximumAgeAsync(id, 8, _createdAt.AddMinutes(1), cancellationToken);
+
+		first.ShouldBe(14);
+		second.ShouldBe(14);
+		var request = await database.Repository.GetAsync(id, cancellationToken);
+		request!.KeptMaximumAge.ShouldBe(14);
+		request.MaximumAgeRead.ShouldBeTrue();
+	}
+
+	[Fact]
+	[Trait("AC", "195UC6")]
+	public async Task RecordKeptMaximumAgeAsync_NoMaximumAge_RecordsThatBggWasReadAndHoldsNone()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var id = Guid.NewGuid();
+		await CreateAsync(database, id, Guid.NewGuid(), BggWriteKind.Age);
+
+		var stored = await database.Repository.RecordKeptMaximumAgeAsync(id, null, _createdAt, cancellationToken);
+
+		stored.ShouldBeNull();
+		var request = await database.Repository.GetAsync(id, cancellationToken);
+		request!.MaximumAgeRead.ShouldBeTrue();
+		request.KeptMaximumAge.ShouldBeNull();
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task CarryKeptMaximumAgeAsync_ValueRecordedAfterTheRequestWasCreated_PicksItUp()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var gameId = Guid.NewGuid();
+		var older = Guid.NewGuid();
+		var newer = Guid.NewGuid();
+		await CreateAsync(database, older, gameId, BggWriteKind.Age);
+		await CreateAsync(database, newer, gameId, BggWriteKind.Age, ageVote: 8, idempotencyKey: $"age:{newer}");
+		await database.Repository.RecordKeptMaximumAgeAsync(older, 14, _createdAt, cancellationToken);
+
+		var (read, kept) = await database.Repository.CarryKeptMaximumAgeAsync(newer, cancellationToken);
+
+		read.ShouldBeTrue();
+		kept.ShouldBe(14);
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task CarryKeptMaximumAgeAsync_NothingRecordedBefore_ReturnsNotRead()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var id = Guid.NewGuid();
+		await CreateAsync(database, id, Guid.NewGuid(), BggWriteKind.Age, ageVote: 8);
+
+		var (read, kept) = await database.Repository.CarryKeptMaximumAgeAsync(id, TestContext.Current.CancellationToken);
+
+		read.ShouldBeFalse();
+		kept.ShouldBeNull();
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task CancelUnsentAsync_FailedAgeRequestWithARecordedMaximumAge_CancelsNothing()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var id = Guid.NewGuid();
+		await CreateAsync(database, id, Guid.NewGuid(), BggWriteKind.Age);
+		await database.Repository.RecordKeptMaximumAgeAsync(id, 14, _createdAt, cancellationToken);
+		await database.ExecuteAsync("update bgg_write_requests set status = 'failed', job_id = '7'");
+
+		var jobId = await database.Repository.CancelUnsentAsync(id, "owner", "BGG age vote", _createdAt, cancellationToken);
+
+		jobId.ShouldBeNull();
+		(await database.RequestsAsync()).ShouldHaveSingleItem().Status.ShouldBe("failed");
+		(await database.LogAsync()).ShouldBeEmpty();
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task CancelUnsentAsync_AgeRequestWithNoRecordedMaximumAge_CancelsItAndLogsTheVote()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var id = Guid.NewGuid();
+		await CreateAsync(database, id, Guid.NewGuid(), BggWriteKind.Age, ageVote: 10);
+
+		await database.Repository.CancelUnsentAsync(id, "owner", "BGG age vote", _createdAt, TestContext.Current.CancellationToken);
+
+		(await database.RequestsAsync()).ShouldHaveSingleItem().Status.ShouldBe("cancelled");
+		var log = (await database.LogAsync()).ShouldHaveSingleItem();
+		log.JobType.ShouldBe("BGG age vote");
+		using var payload = JsonDocument.Parse(log.Payload);
+		payload.RootElement.GetProperty("kind").GetString().ShouldBe("age");
+		payload.RootElement.GetProperty("ageVote").GetInt32().ShouldBe(10);
+		payload.RootElement.GetProperty("keptMaximumAge").ValueKind.ShouldBe(JsonValueKind.Null);
+	}
+
+	[Fact]
+	[Trait("AC", "195UC5")]
+	public async Task ReopenAsync_FailedAgeRequestWithARecordedMaximumAge_KeepsTheRecordedValue()
+	{
+		var database = await JobsTestDatabase.CreateAsync(_postgres);
+		var cancellationToken = TestContext.Current.CancellationToken;
+		var id = Guid.NewGuid();
+		await CreateAsync(database, id, Guid.NewGuid(), BggWriteKind.Age);
+		await database.Repository.RecordKeptMaximumAgeAsync(id, 14, _createdAt, cancellationToken);
+		await database.ExecuteAsync("update bgg_write_requests set status = 'failed', job_id = '7'");
+
+		await database.Repository.ReopenAsync(id, "owner", "BGG age vote", _createdAt, cancellationToken);
+
+		var request = await database.Repository.GetAsync(id, cancellationToken);
+		request!.Status.ShouldBe(BggWriteRequestStatus.Queued);
+		request.KeptMaximumAge.ShouldBe(14);
+		request.MaximumAgeRead.ShouldBeTrue();
+	}
+
 	private static Task CompleteAsync(JobsTestDatabase database, Guid id, BggWriteRequestStatus status) =>
 		database.Repository.CompleteAsync(
 			new BggWriteCompletion(id, status, null, "BGG remove", "owner", "{}", null, null, 1, _createdAt, _createdAt),
@@ -868,7 +1091,9 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 		int bggId = 230802,
 		string account = "owner",
 		decimal? rating = null,
-		int? weightVote = null)
+		int? weightVote = null,
+		int? ageVote = null,
+		string? idempotencyKey = null)
 	{
 		var game = gameId ?? Guid.NewGuid();
 		Guid? rowGame = account == "owner" ? game : null;
@@ -880,10 +1105,11 @@ public sealed class PostgresBggWriteRequestRepositoryTests
 			"Azul",
 			collectionItemId,
 			account,
-			$"{kind.ToString().ToLowerInvariant()}:{game}",
+			idempotencyKey ?? $"{kind.ToString().ToLowerInvariant()}:{game}",
 			_createdAt,
 			rating,
 			weightVote,
+			ageVote,
 			TestContext.Current.CancellationToken);
 	}
 }
