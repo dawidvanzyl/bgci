@@ -183,6 +183,32 @@ The jobs service sends a weight vote in three steps, all under the step name `we
 BGG stores an unknown column id without an error, so the client refuses a level that is not 1 to 5 before any call.
 The live writer suite votes 3 on the test game, reads the vote back, clears it and reads back no vote, and queues one more clear when a vote may be left. This step also confirms the poll read shapes. It runs only with the LiveTest settings.
 
+### Writing my age vote (#195)
+
+The jobs service sends an age vote in the steps below, all under the step name `age vote`. It needs no collection item. The age poll holds two questions: the minimum age (question 6930, row 68233) and the maximum age (question 6931, row 68246). Box Dragon sets and clears only the minimum age. The maximum age stays as the owner set it on the BGG website.
+
+1. `GET /geekitempoll.php?action=view&itempolltype=playerage&objectid={id}&objecttype=thing` finds `poll.pollid`, with the same login repeat rules as the weight vote.
+2. A vote is `POST /poll/answer` with `{"pollid":"{id}","action":"answer","q6930r68233":"c{column}r68233"}`, where the column is 68221 to 68232 for the ages 2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 18 and 21. It sends only the minimum age answer, because an answer for one question keeps the other.
+3. A clear removes every answer of the poll, so it removes the maximum age too. The job therefore:
+   1. reads the poll results (`GET /geekpoll.php?action=results&pollid={pollid}`) and takes the answer on row 68246, columns 68234 to 68245 for the same twelve ages;
+   2. records that value (or none) on the request row (`kept_maximum_age` and `maximum_age_read_at`) before it clears;
+   3. sends `POST /geekpoll.php` with `{"pollid":"{id}","action":"clear"}`;
+   4. when a maximum age was read, sends `POST /poll/answer` with `{"pollid":"{id}","action":"answer","q6931r68246":"c{column}r68246"}`, so the maximum age is kept.
+   If the maximum age cannot be read, the attempt fails and no clear is sent.
+4. Each post must answer HTTP 200 with a `poll` field in the JSON body, as for the weight vote.
+
+A recorded maximum age is the one source of truth for "BGG's poll may be cleared and the maximum age must be sent again":
+
+- a retry of the clear (the slow retry or `Retry now`) answers the recorded value again and never reads BGG again, because BGG may already have lost it;
+- a newer age request for the same game that replaces a failed clear carries the recorded value, until an age request is sent. A vote that carries a value sends the minimum age answer and then the maximum age answer;
+- a Cancel send or Cancel clear of an age request that has a recorded value is refused with `409 age-clear-reached-bgg`. The game keeps its value and its chip.
+
+BGG stores an unknown column id without an error, so the client refuses an age, or a maximum age to keep, that is not one of the twelve before any call. The API refuses a vote that is not one of the twelve ages before it stores or queues anything.
+
+In the job log, `keptMaximumAge` is the maximum age the attempt used. A sent row of a first attempt that kept 14 holds 14, and a vote with nothing to keep holds null. A failed row is built from the request as it was loaded at the start of the attempt, so it holds the value recorded before that attempt. The value an attempt records is in the request row and in the rows of the next attempt.
+
+The live writer suite puts a maximum age of 14 on the test game first (a clear that keeps 14), votes 10 and reads back 10 and 14, clears the vote and reads back no minimum age and 14, then clears the poll and reads back neither age. This step also confirms the shapes of the `playerage` results. It runs only with the LiveTest settings.
+
 ### Verified from Bruno
 
 Confirmed on BGG on 2026-12-13: the rating change (request 8), the weight, minimum age, maximum age and player-count votes (13, 14, 16), clearing the three polls (15) and removing the collection item (4). Request 1 must set the `bggusername` cookie. Without it the writes ran signed out.

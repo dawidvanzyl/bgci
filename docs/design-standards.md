@@ -602,6 +602,8 @@ Desktop components
     - When a Retry now or Cancel is refused, a `role="alert"` `callout fail` under it says
       `The change was not retried.` or `The change was not cancelled.`, then
       `Check that the app is running, then try again.`
+    - A Cancel send or Cancel clear of an age vote is refused when BGG already has part of the clear. The same alert
+      then says `The change was not cancelled. BGG already has part of it, so it will be sent again by itself.`
   - A button of `acts` that finishes its action leaves the page. Focus moves to the value control of the same
     value, else to its add control, else to the `Yours` heading.
   - With BGG search off, the known expansions show a `stale` callout:
@@ -638,6 +640,12 @@ Desktop components
   - `role="dialog"`, `aria-modal="true"`, heading `Your weight vote`;
   - the group `Your weight vote` with five buttons, `1 · Apprentice` to `5 · Grandmaster`, and `aria-pressed` on the picked one;
   - actions: `Save` (primary, disabled until a level is picked), `Cancel`, and `Clear vote` at the far end of the row. `Clear vote` shows only when the game has a weight vote. A clear has no confirm step.
+- Age sheet:
+  - `role="dialog"`, `aria-modal="true"`, heading `Your age vote`;
+  - the label `Age, and up` over the group `Age` with twelve buttons, `2`, `3`, `4`, `5`, `6`, `8`, `10`, `12`, `14`, `16`, `18` and `21`, and `aria-pressed` on the picked one;
+  - when the box age is known, the note `The box says {n}+` (no full stop) under the group;
+  - actions: `Save` (primary, disabled until an age is picked), `Cancel`, and `Clear vote` at the far end of the row. `Clear vote` shows only when the game has an age vote. A clear has no confirm step;
+  - a maximum age is neither shown nor edited.
 - States: idle, saving (`Saving…`), clearing (`Clearing…`), removing (`Removing…`) and error (the form error line).
 - Rules:
   - `Escape`, `Cancel` and `Keep it` close the sheet without a change.
@@ -846,6 +854,7 @@ Phone covers (`mgc`):
   - The primary action fills the footer row.
   - The phone rating sheet has the footer `Clear rating`, then `Save`. Its close button is Cancel.
   - The phone weight sheet has the footer `Clear vote`, then `Save`. Its close button is Cancel.
+  - The phone age sheet has the footer `Clear vote`, then `Save`. Its close button is Cancel.
   - The close button, `Escape` and the backdrop close the sheet. A sheet with a form is the
     exception for the backdrop (§6.12).
   - The sheet for a game added by hand has the title `Add by hand` and the action `Add to shelf`.
@@ -909,12 +918,13 @@ Phone covers (`mgc`):
 #### Yours table
 
 - Parts: a second `ht` section under the BGG table, with the heading `Yours` and the same columns. It has no notes.
-  The Rating cell and the Weight cell have a control and a chip:
+  The Rating, Weight and Age cells have a control and a chip:
   - a rating shows its value with a `Change` control (`hc`, label `Change your rating: {value}`), and a weight vote
-    does the same (label `Change your weight vote: {value}`, such as `Change your weight vote: 2 · Journeyman`);
+    does the same (label `Change your weight vote: {value}`, such as `Change your weight vote: 2 · Journeyman`), and
+    so does an age vote (label `Change your age vote: {value}`, such as `Change your age vote: 10 and up`);
   - no rating, beside another value, shows `+ Add yours` (`hc add`, label `Add your rating`), and no weight vote does
-    the same (label `Add your weight vote`);
-  - a rating or a weight vote that was cleared shows `Cleared` in `--muted` with no control;
+    the same (label `Add your weight vote`), and so does no age vote (label `Add your age vote`);
+  - a rating, a weight vote or an age vote that was cleared shows `Cleared` in `--muted` with no control;
   - a value whose change waits to be sent shows the `Pending` chip under the value;
   - a value whose send failed shows the `Failed` chip under the value, and a cleared one shows `Cleared` with the
     `Failed` chip.
@@ -930,9 +940,9 @@ Phone covers (`mgc`):
 
 - Layout: the layout of the BGG table, with the same rows of two on a phone.
 - States:
-  - A value I do not have is left out with its heading, and the table has fewer columns. The Rating and Weight cells are the exception: they show `+ Add yours` when another value exists.
+  - A value I do not have is left out with its heading, and the table has fewer columns. The Rating, Weight and Age cells are the exception: they show `+ Add yours` when another value exists.
   - With none of the four values, the one line `You have not rated or voted on this game yet.` (`hz`) with the button `Add yours`
-    (`pill sm`) replaces the table. The heading `Yours` stays. The button opens the table with `+ Add yours` for the rating and the weight vote.
+    (`pill sm`) replaces the table. The heading `Yours` stays. The button opens the table with `+ Add yours` for the rating, the weight vote and the age vote.
   - A game added by hand has no Yours section.
 
 ### 6.25 Back bar with the actions menu (`mhead`, `mact`)
